@@ -5822,6 +5822,19 @@
                     "has_more": {
                       "type": "boolean",
                       "description": "True when another page is available: this page returned items and carried a usable next_cursor. False on the final page. Follower-graph endpoints keep sending a non-null next_cursor past the end, but has_more still flips to false once the item array comes back empty, so it is the reliable loop-stop signal."
+                    },
+                    "coverage": {
+                      "type": "string",
+                      "description": "Present only when X ended the profile timeline short of the account's own post total, on the response where next_cursor is null. Value \"unknown\": the posts returned may not be the whole history. Absent for an account with about 900 posts or fewer, and whenever next_cursor is non-null."
+                    },
+                    "coverage_hint": {
+                      "type": "string",
+                      "description": "Present with coverage. Plain text naming the GET /tweet/advanced_search query that reads older posts: from:<handle> until:<day after the oldest post returned>. That day is included on purpose, so the search overlaps the posts you already hold; drop the ids you already have."
+                    },
+                    "timeline_end": {
+                      "type": "object",
+                      "description": "Present with coverage, as { reason, author_total_posts, returned }. reason is \"x_timeline_end\"; author_total_posts is the account's own post total as X reports it (replies and reposts included); returned is the number of posts in this response.",
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -9659,7 +9672,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Auto-paginate a large batch of a user's tweet history per call, resuming with a cursor up to Twitter's ~3200 ceiling.",
+            "description": "Auto-paginate a large batch of a user's tweet history per call, resuming with a cursor until X's profile timeline ends (roughly the newest 800 to 900 posts).",
             "content": {
               "application/json": {
                 "schema": {
@@ -9671,12 +9684,12 @@
                     },
                     "next_cursor": {
                       "type": "string",
-                      "description": "Non-null means MORE HISTORY REMAINS and this call was truncated (by max, or by the server-side time budget): call again with cursor set to this value. Null means the history is genuinely exhausted. A client that ignores this field will silently receive only part of the history.",
+                      "description": "Non-null means MORE HISTORY REMAINS and this call was truncated (by max, or by the server-side time budget): call again with cursor set to this value. Null means X returned no more posts on this endpoint. That is the whole history only for a small account: X's profile timeline serves roughly the newest 800 to 900 posts, and when it ended short of the account's own total the response also carries coverage, coverage_hint and timeline_end. A client that ignores this field will silently receive only part of the history.",
                       "nullable": true
                     },
                     "has_more": {
                       "type": "boolean",
-                      "description": "True when more history remains: this page returned tweets and next_cursor is non-null. False once the history is exhausted. Equivalent to testing next_cursor, provided as a convenience loop-stop flag."
+                      "description": "True when more history remains: this page returned tweets and next_cursor is non-null. False once X returns no more posts on this endpoint. Equivalent to testing next_cursor, provided as a convenience loop-stop flag."
                     },
                     "tweets": {
                       "type": "array",
@@ -9684,6 +9697,19 @@
                       "items": {
                         "$ref": "#/components/schemas/Tweet"
                       }
+                    },
+                    "coverage": {
+                      "type": "string",
+                      "description": "Present only when X ended the profile timeline short of the account's own post total, on the response where next_cursor is null. Value \"unknown\": the posts returned may not be the whole history. Absent for an account with about 900 posts or fewer, and whenever next_cursor is non-null."
+                    },
+                    "coverage_hint": {
+                      "type": "string",
+                      "description": "Present with coverage. Plain text naming the GET /tweet/advanced_search query that reads older posts: from:<handle> until:<day after the oldest post returned>. That day is included on purpose, so the search overlaps the posts you already hold; drop the ids you already have."
+                    },
+                    "timeline_end": {
+                      "type": "object",
+                      "description": "Present with coverage, as { reason, author_total_posts, returned }. reason is \"x_timeline_end\"; author_total_posts is the account's own post total as X reports it (replies and reposts included); returned is the number of posts in this response.",
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -9830,10 +9856,10 @@
             "name": "max",
             "in": "query",
             "required": false,
-            "description": "Target number of tweets to collect in this call. Defaults to 200. This is a MINIMUM target, not a hard cap: pages arrive in whole chunks, so a response may contain up to one page (<=100) more than requested. Twitter's ~3200-per-user history ceiling still applies overall.",
+            "description": "Target number of tweets to collect in this call. Defaults to 200. This is a MINIMUM target, not a hard cap: pages arrive in whole chunks, so a response may contain up to one page (<=100) more than requested. X's profile timeline still ends at roughly the newest 800 to 900 posts overall.",
             "schema": {
               "type": "integer",
-              "description": "Target number of tweets to collect in this call. Defaults to 200. This is a MINIMUM target, not a hard cap: pages arrive in whole chunks, so a response may contain up to one page (<=100) more than requested. Twitter's ~3200-per-user history ceiling still applies overall.",
+              "description": "Target number of tweets to collect in this call. Defaults to 200. This is a MINIMUM target, not a hard cap: pages arrive in whole chunks, so a response may contain up to one page (<=100) more than requested. X's profile timeline still ends at roughly the newest 800 to 900 posts overall.",
               "example": "200"
             },
             "example": "200"
@@ -26450,7 +26476,7 @@
                   "properties": {
                     "deliveries": {
                       "type": "string",
-                      "description": "Array of delivery events: id, monitor_id, tweet_id, status, tweet_created_at, detected_at, delivered_at, detected_lag_ms, delivery_lag_ms, total_lag_ms, attempts, last_status_code, last_error."
+                      "description": "Array of delivery events: id, monitor_id, tweet_id, status, tweet_created_at, detected_at, delivered_at, detected_lag_ms, delivery_lag_ms, total_lag_ms, attempts, last_status_code, last_error, last_response_excerpt, last_error_code."
                     },
                     "count": {
                       "type": "integer",
@@ -26473,7 +26499,9 @@
                       "total_lag_ms": 37580,
                       "attempts": 1,
                       "last_status_code": 204,
-                      "last_error": null
+                      "last_error": null,
+                      "last_response_excerpt": null,
+                      "last_error_code": null
                     },
                     {
                       "id": "9a0f6041-2c7e-4f4a-9c2d-0b1e6d3a4672",
@@ -26488,7 +26516,9 @@
                       "total_lag_ms": null,
                       "attempts": 8,
                       "last_status_code": 400,
-                      "last_error": "non-2xx status 400"
+                      "last_error": "non-2xx status 400",
+                      "last_response_excerpt": "Bad Request: unknown field tweet_id",
+                      "last_error_code": null
                     }
                   ],
                   "count": 2
