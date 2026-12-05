@@ -42,7 +42,7 @@ export const VERSION = createRequire(import.meta.url)("../package.json").version
 export const DEFAULT_BASE_URL = "https://api.twitterapis.com";
 export const DEFAULT_TIMEOUT_MS = 30000;
 
-// PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY (row 2718).
+// PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
 //
 // The password login drives a real browser session and runs up to 120s on the
 // API's side. Under the 30s default the client gave up while the login was still

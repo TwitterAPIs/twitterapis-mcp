@@ -10,7 +10,7 @@ No new tools, so a patch release. Still 121 tools.
 
 ### Changed
 
-- **`twitter_user_login` lists the errors the API really sends.** The description no longer promises `captcha_required` (422) or `acid_challenge` (409), which the login never returns. It now lists, by status: 400 `two_factor_required`, `two_factor_failed`, `bad_request`; 401 `bad_credentials`; 409 `account_suspended`, `account_locked`, `session_mismatch`, `verification_required`, `email_code_required`, `identifier_required`; 429 `rate_limited`; 502 `login_interrupted`, `login_timeout`, `proxy_unreachable`, `login_failed`; 503 `login_unavailable`.
+- **`twitter_user_login` lists the errors the API really sends.** The description no longer promises `captcha_required` (422) or `acid_challenge` (409), which the hosted login path does not return. It now lists, by status: 400 `two_factor_required`, `two_factor_failed`, `bad_request` (a missing or blank username or password, or an unparseable `proxy_url`); 401 `bad_credentials`; 409 `account_suspended`, `account_locked`, `session_mismatch`, `verification_required`, `email_code_required`, `identifier_required`; 429 `rate_limited` (X limiting the account, or this key's 10-an-hour login cap, with `retry_after_seconds`); 502 `login_interrupted`, `login_timeout`, `proxy_unreachable`, `login_failed`; 503 `login_unavailable`.
 - **`proxy_url` on `twitter_user_login` describes the default correctly.** With no proxy the login runs through the service's own residential proxy pool, not the service's own IP.
 
 ## 0.29.1 (2026-11-23)

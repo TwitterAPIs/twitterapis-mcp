@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// login-timeout.test.mjs: the password login gets its own call timeout (row 2718).
+// login-timeout.test.mjs: the password login gets its own call timeout.
 //
 // The login runs up to 120s on the API's side. Under the 30s default the client
 // gave up first, reported a failure, and a retry spent a second real login
