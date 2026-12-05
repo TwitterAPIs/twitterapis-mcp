@@ -220,12 +220,17 @@ capped at 10 attempts an hour per key.
 
 ## 3. The login timing problem, if you use the password path
 
-The login can take up to 120 seconds, and a tool call times out at 30 by default.
+The login can take up to 120 seconds. Every other tool call times out at 30
+seconds by default, but this server gives \`twitter_user_login\` its own 150-second
+wait, so a login that is still running is not cut off at 30.
+\`TWITTERAPIS_TIMEOUT_MS\` can raise that wait further, never lower it. Your MCP
+client may also stop waiting sooner on its own side; if it does, raise its
+tool-call timeout to at least 150 seconds.
+
 A login that times out at the client has not necessarily failed at the server, so
-the correct move after a timeout is to raise the client timeout
-(\`TWITTERAPIS_TIMEOUT_MS\`) and check \`twitter_customer_session_status\` before
-retrying. Retrying blind burns one of the ten hourly attempts and can link an
-account that was already linked a moment earlier.
+the correct move after any timeout is to check \`twitter_customer_session_status\`
+before retrying. Retrying blind burns one of the ten hourly attempts and can link
+an account that was already linked a moment earlier.
 
 Two-factor accounts need \`totp_secret\` supplied up front, in the same call. The
 secret is used to generate the code server side. There is no endpoint that accepts
@@ -361,7 +366,7 @@ export const PLAYBOOKS = [
     name: "link-x-account",
     title: "Link an X account",
     description:
-      "The account-linking sequence for this server: how to read the current link state, the two ways to link (stored cookies or a password login), the login's 120-second ceiling against a 30-second call timeout, the outcomes that need attention on X itself, and what a linked session unlocks.",
+      "The account-linking sequence for this server: how to read the current link state, the two ways to link (stored cookies or a password login), the login's 120-second ceiling and the 150-second wait this server gives it, the outcomes that need attention on X itself, and what a linked session unlocks.",
     text: LINK_X_ACCOUNT,
   },
   {
