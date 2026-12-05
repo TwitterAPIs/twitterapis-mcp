@@ -1743,11 +1743,22 @@ export const TOOL_OVERRIDES = [
     // docs/website change. Note this is a RESPONSE-shape error, which is why the
     // build cannot catch it: the generator reads request params only, and no gate
     // in this repo reads the live API. Keep the note until the spec is corrected.
+    //
+    // ERROR LIST (2026-12-05): taken from the backend's worker error map
+    // (scraper/src/server/routes/login-error-map.ts WORKER_ERROR_MAP), the only
+    // vocabulary the login path answers with. The previous text promised
+    // captcha_required (422) and acid_challenge (409), which that path never
+    // sends, so a client matching on them never matched anything.
+    //
+    // TIMING: the login runs up to 120s server side. src/server.js gives this
+    // tool its own longer call timeout (callTimeoutFor) instead of the
+    // 30s default, because a client that gave up at 30s and retried spent a
+    // second real login attempt against the account.
     name: "twitter_user_login",
     endpoint: "/user/user_login",
     write: true, jsonBody: true,
     description:
-      "Logs in to X with a username and password (plus totp_secret if the account has 2FA) and stores the resulting session against the API key, so the authenticated-account reads and the write actions then act as that account. On success returns { ok, username, message }; it does not return the session cookies (auth_token/ct0 are minted and kept server-side, not sent back). Typical failures: bad_credentials (401), two_factor_required (400, needs totp_secret), captcha_required (422), acid_challenge (409, the login has to be confirmed from the account before a retry). Handles real account credentials.",
+      "Logs in to X with a username and password (plus totp_secret if the account has 2FA) and stores the resulting session against the API key, so the authenticated-account reads and the write actions then act as that account. On success returns { ok, username, message }; it does not return the session cookies (auth_token/ct0 are minted and kept server-side, not sent back). A login takes up to 120 seconds; this server waits 150 seconds for it rather than its 30-second default. Errors, by status: 400 two_factor_required (the account has 2FA and no totp_secret was sent), two_factor_failed (the totp_secret produced no accepted code) or bad_request (a missing or blank username or password, or a proxy_url that could not be parsed); 401 bad_credentials (wrong password, or no such account); 409 account_suspended, account_locked, session_mismatch, verification_required, email_code_required or identifier_required (X wants something only the account owner can clear, so a retry fails the same way until it is cleared); 429 rate_limited (X temporarily limited logins for this account, or this key's 10-an-hour login cap (see retry_after_seconds)); 502 login_interrupted (the connection dropped mid-login and the outcome is unknown: the login may have reached X, and the session status read for this key shows whether a session was linked before any retry), login_timeout, proxy_unreachable or login_failed; 503 login_unavailable (the login service is temporarily unavailable). Handles real account credentials.",
     args: [
       { name: "username",
         describe:
@@ -1765,7 +1776,7 @@ export const TOOL_OVERRIDES = [
       // not merely the one login call.
       { name: "proxy_url",
         describe:
-          "Optional. HTTP or SOCKS proxy URL to perform the login through, in the form scheme://user:pass@host:port. Stored with the session and reused for its later requests. Absent: the login runs directly from the service's own IP. X treats datacenter logins as automated, so a residential proxy fares better." },
+          "Optional. HTTP or SOCKS proxy URL to perform the login through, in the form scheme://user:pass@host:port. Stored with the session and reused for its later requests. Absent: the login runs through the service's own residential proxy pool. X treats datacenter logins as automated, so a supplied proxy fares better when it is residential." },
       { name: "user_agent",
         describe:
           "Optional. Browser User-Agent to mint and use the session with. Defaults to a current Chrome UA. A mismatch between the UA and the environment the account normally signs in from is itself a signal to X." },

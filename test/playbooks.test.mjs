@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { GetPromptResultSchema } from "@modelcontextprotocol/sdk/types.js";
-import { createServer } from "../src/server.js";
+import { createServer, LOGIN_TIMEOUT_MS } from "../src/server.js";
 import { PLAYBOOKS, PLAYBOOK_MIME, provenanceFor, provenanceUri, PROVENANCE_URI_TEMPLATE } from "../src/playbooks.js";
 import { TOOLS } from "../src/tools.js";
 
@@ -183,7 +183,11 @@ const client = await connect();
   for (const fact of ["twitter_customer_session_status", "twitter_customer_session", "twitter_user_login", "120", "totp_secret"]) {
     assert.ok(text.includes(fact), `the linking playbook must state "${fact}"`);
   }
-  ok("the linking playbook states the status read, both link routes, the 120s ceiling and the up-front 2FA secret");
+  // The login's own wait is the number the server really uses, and the old
+  // sentence that read as "the login times out at 30" is gone.
+  assert.ok(text.includes(`${LOGIN_TIMEOUT_MS / 1000}-second`), `the linking playbook must state the login's ${LOGIN_TIMEOUT_MS / 1000}-second wait`);
+  assert.ok(!/a tool call times out at 30 by default/.test(text), "the linking playbook still says the login is cut off at 30 seconds");
+  ok(`the linking playbook states the status read, both link routes, the 120s ceiling, the login's own ${LOGIN_TIMEOUT_MS / 1000}s wait and the up-front 2FA secret`);
 }
 
 // ── the egress playbook describes only what the API actually takes ───────────

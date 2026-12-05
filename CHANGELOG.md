@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.29.2 (2026-12-05)
+
+No new tools, so a patch release. Still 121 tools.
+
+### Fixed
+
+- **`twitter_user_login` gets its own 150-second call timeout.** A password login runs up to 120 seconds on the API's side, but this server stopped every call at the 30-second default, so a login that was still running came back as a timeout and a retry spent a second real login attempt against the account. The login now waits the larger of 150 seconds and `TWITTERAPIS_TIMEOUT_MS`; every other tool keeps the 30-second default. A login that still times out says the outcome is unknown and points at `twitter_customer_session_status` before any retry. The x_session error payload and the `playbook://link-x-account` playbook state the new wait.
+
+### Changed
+
+- **`twitter_user_login` lists the errors the API really sends.** The description no longer promises `captcha_required` (422) or `acid_challenge` (409), which the hosted login path does not return. It now lists, by status: 400 `two_factor_required`, `two_factor_failed`, `bad_request` (a missing or blank username or password, or an unparseable `proxy_url`); 401 `bad_credentials`; 409 `account_suspended`, `account_locked`, `session_mismatch`, `verification_required`, `email_code_required`, `identifier_required`; 429 `rate_limited` (X limiting the account, or this key's 10-an-hour login cap, with `retry_after_seconds`); 502 `login_interrupted`, `login_timeout`, `proxy_unreachable`, `login_failed`; 503 `login_unavailable`.
+- **`proxy_url` on `twitter_user_login` describes the default correctly.** With no proxy the login runs through the service's own residential proxy pool, not the service's own IP.
+
 ## 0.29.1 (2026-11-23)
 
 No new tools, so a patch release. Still 121 tools.

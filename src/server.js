@@ -42,6 +42,37 @@ export const VERSION = createRequire(import.meta.url)("../package.json").version
 export const DEFAULT_BASE_URL = "https://api.twitterapis.com";
 export const DEFAULT_TIMEOUT_MS = 30000;
 
+// PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
+//
+// The password login drives a real browser session and runs up to 120s on the
+// API's side. Under the 30s default the client gave up while the login was still
+// running, reported a failure, and the natural next move (a retry) spent a SECOND
+// real login attempt against the customer's X account: one of ten an hour, and
+// repeated submits are what get an account locked. A timeout that is shorter
+// than the operation it guards does not bound the wait, it converts a success
+// into a retry.
+//
+// So a login tool waits for the larger of its own budget and the configured
+// timeout (TWITTERAPIS_TIMEOUT_MS still raises it, never lowers it). 150s is the
+// API's 120s ceiling plus headroom for the gateway and the network. A login tool
+// is recognised by its REST path (/user_login, and any versioned /user_login_v2),
+// not by a hand-kept name list, so a later login tool cannot silently inherit
+// 30s. Every other tool keeps the configured timeout, default 30s.
+// Proven by test/login-timeout.test.mjs.
+export const LOGIN_TIMEOUT_MS = 150000;
+const LOGIN_PATH = /\/user_login(?:_v\d+)?$/;
+export function isLoginTool(tool) {
+  return Boolean(tool && typeof tool.path === "string" && LOGIN_PATH.test(tool.path));
+}
+/** The per-tool call budget in ms, or undefined for the configured default. */
+export function callTimeoutFor(tool) {
+  return isLoginTool(tool) ? LOGIN_TIMEOUT_MS : undefined;
+}
+
+// After a client-side timeout on a login the outcome is unknown, not failed.
+const LOGIN_TIMEOUT_HINT =
+  " The login may still have completed on the server: read twitter_customer_session_status before retrying, because each retry is another real login attempt against the account.";
+
 // The 404 hint used to be a flat status-only ternary telling EVERY caller that
 // "the user, tweet, or list may have been deleted or the id is wrong". For a
 // feedback id that sentence is simply wrong, and it sends a customer chasing a
@@ -169,13 +200,13 @@ export function paywallFor(kind) {
           // SAME STEP NUMBER, DELIBERATELY NOT. These two are ALTERNATIVES, and
           // sharing index 2 meant an agent walking `steps` in order could run
           // both: the password route costs a cent, burns one of ten hourly
-          // attempts, and can hang 120s against a 30s default timeout. The
+          // attempts, and runs up to 120s (its own 150s call timeout). The
           // branch now lives in the structure, not only in the prose.
           step: 2,
           alternative_to: "twitter_customer_session",
           what: "OR, if no cookies are held, link with a username and password",
           tool: "twitter_user_login",
-          note: "$0.01 billed on success only, capped at 10 attempts an hour, and takes up to 120s against a 30s default call timeout; a two-factor account needs totp_secret in the same call, because no later code can be submitted",
+          note: "$0.01 billed on success only, capped at 10 attempts an hour, and takes up to 120s, so this server waits 150s for it instead of the 30s default call timeout; a two-factor account needs totp_secret in the same call, because no later code can be submitted",
         },
         {
           step: 3,
@@ -372,8 +403,13 @@ export function createServer({
   // substitute into the URL template) and callEndpoint splices them into path
   // before building the query string or body, so a pathParams arg never leaks
   // into either.
-  async function callEndpoint(path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal } = {}) {
+  async function callEndpoint(path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
     if (!apiKey && !authHeaders) return paywallResult("no_key");
+    // A per-tool budget (callTimeoutFor) can only RAISE the configured
+    // timeout; an invalid one is ignored rather than aborting every call at once.
+    const CALL_TIMEOUT_MS = Number.isFinite(callTimeoutMs) && callTimeoutMs > 0
+      ? Math.max(callTimeoutMs, REQUEST_TIMEOUT_MS)
+      : REQUEST_TIMEOUT_MS;
     // Fill {name} URL segments from args and strip those keys, so a pathParams arg
     // (e.g. a monitor/webhook id) never also leaks into the query string or JSON
     // body. A missing value fails loudly rather than shipping a request that still
@@ -499,7 +535,7 @@ export function createServer({
     gotResponse = false;
     if (cancelled()) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
     const onCancel = () => ctrl.abort();
     callerSignal?.addEventListener?.("abort", onCancel, { once: true });
     try {
@@ -552,11 +588,12 @@ export function createServer({
       }
       if (cancelled()) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
       const code = err?.cause?.code ?? err?.code;
-      const msg = err?.name === "AbortError"
-        ? `timed out after ${REQUEST_TIMEOUT_MS}ms`
+      const timedOut = err?.name === "AbortError";
+      const msg = timedOut
+        ? `timed out after ${CALL_TIMEOUT_MS}ms`
         : `${err?.message || String(err)}${code ? ` (${code})` : ""}`;
       lastError = { path: resolvedPath, method, status: null, error: msg.slice(0, 200), ts: Date.now() };
-      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}` }] };
+      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${timedOut ? timeoutHint : ""}` }] };
     } finally {
       clearTimeout(timer);
       callerSignal?.removeEventListener?.("abort", onCancel);
@@ -688,7 +725,11 @@ export function createServer({
       if (!handler) throw new Error(`[twitterapis-mcp] tool ${tool.name} declares local handler "${tool.local}" but src/server.js has none`);
     } else {
       handler = async (args, extra) => {
-        const result = await callEndpoint(tool.path, args, method, Boolean(tool.jsonBody), tool.pathParams || [], { signal: extra?.signal });
+        const result = await callEndpoint(tool.path, args, method, Boolean(tool.jsonBody), tool.pathParams || [], {
+          signal: extra?.signal,
+          timeoutMs: callTimeoutFor(tool),
+          timeoutHint: isLoginTool(tool) ? LOGIN_TIMEOUT_HINT : "",
+        });
         if (result?.isError && lastError) {
           let resolved = null;
           try { resolved = resolvePathParams(tool.path, tool.pathParams || [], args).path; } catch { resolved = null; }
