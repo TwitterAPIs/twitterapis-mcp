@@ -5177,7 +5177,7 @@
       "write": true,
       "destructive": false,
       "jsonBody": true,
-      "description": "Logs in to X with a username and password (plus totp_secret if the account has 2FA) and stores the resulting session against the API key, so the authenticated-account reads and the write actions then act as that account. On success returns { ok, username, message }; it does not return the session cookies (auth_token/ct0 are minted and kept server-side, not sent back). Typical failures: bad_credentials (401), two_factor_required (400, needs totp_secret), captcha_required (422), acid_challenge (409, the login has to be confirmed from the account before a retry). Handles real account credentials. Cost: $0.0100 per call. Docs: https://docs.twitterapis.com/docs/reference/account-session/user-user-login",
+      "description": "Logs in to X with a username and password (plus totp_secret if the account has 2FA) and stores the resulting session against the API key, so the authenticated-account reads and the write actions then act as that account. On success returns { ok, username, message }; it does not return the session cookies (auth_token/ct0 are minted and kept server-side, not sent back). A login takes up to 120 seconds; this server waits 150 seconds for it rather than its 30-second default. Errors, by status: 400 two_factor_required (the account has 2FA and no totp_secret was sent), two_factor_failed (the totp_secret produced no accepted code) or bad_request (proxy_url could not be parsed); 401 bad_credentials (wrong password, or no such account); 409 account_suspended, account_locked, session_mismatch, verification_required, email_code_required or identifier_required (X wants something only the account owner can clear, so a retry fails the same way until it is cleared); 429 rate_limited (X temporarily limited logins for this account); 502 login_interrupted (the connection dropped mid-login and the outcome is unknown, so the session may already be linked), login_timeout, proxy_unreachable or login_failed; 503 login_unavailable (the login service is temporarily unavailable). Handles real account credentials. Cost: $0.0100 per call. Docs: https://docs.twitterapis.com/docs/reference/account-session/user-user-login",
       "args": [
         "username",
         "password",
@@ -5205,7 +5205,7 @@
             "type": "string"
           },
           "proxy_url": {
-            "description": "Optional. HTTP or SOCKS proxy URL to perform the login through, in the form scheme://user:pass@host:port. Stored with the session and reused for its later requests. Absent: the login runs directly from the service's own IP. X treats datacenter logins as automated, so a residential proxy fares better.",
+            "description": "Optional. HTTP or SOCKS proxy URL to perform the login through, in the form scheme://user:pass@host:port. Stored with the session and reused for its later requests. Absent: the login runs through the service's own residential proxy pool. X treats datacenter logins as automated, so a supplied proxy fares better when it is residential.",
             "type": "string"
           },
           "user_agent": {
