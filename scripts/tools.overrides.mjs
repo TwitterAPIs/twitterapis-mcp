@@ -445,7 +445,15 @@ export const TOOL_OVERRIDES = [
       "Lists a user's followers in the v2 response shape: richer profile fields and more reliable cursoring for deep follower lists. Takes a username or user_id.",
     args: [
       "@USER_REF",
-      "@PAGINATION",
+      // Measured live 2026-12-09 and 2026-12-10 (feedback 87f1353f): X returns
+      // about 70 followers per page with count=100 and with no count, so the
+      // shared search-worded @PAGINATION text was wrong here.
+      { name: "count", type: "int", min: 1, max: 200,
+        describe:
+          "Accepted for compatibility but does not change the page size: X returns about 70 followers per page whatever value is sent (measured December 2026), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count." },
+      { name: "cursor",
+        describe:
+          "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
       "@PROJECTION",
     ],
   },
