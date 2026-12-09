@@ -1080,7 +1080,7 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
             "maximum": 200
@@ -1186,7 +1186,7 @@
             "type": "string"
           },
           "count": {
-            "description": "Accepted for compatibility but does not change the page size: X returns about 70 followers per page whatever value is sent (measured December 2026), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
+            "description": "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
             "maximum": 200

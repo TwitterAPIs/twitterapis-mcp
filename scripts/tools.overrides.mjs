@@ -105,6 +105,14 @@ export const ARG_GROUPS = {
   ],
   // Page size + cursor, in that order. The spec lists them in the
   // opposite order on some endpoints; the catalog is consistent instead.
+  // Measured live 2026-12-09 and 2026-12-10 (feedback 87f1353f): followers and
+  // followers_v2 share one upstream request and return about 70 followers per
+  // page with count=5, with no count (backend default 20) and with count=100.
+  FOLLOWERS_COUNT: [
+    { name: "count", type: "int", min: 1, max: 200,
+      describe:
+        "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count." },
+  ],
   PAGINATION: [
     { name: "count", type: "int", min: 1, max: 200,
       // Measured live 2026-09-02 (main commit 088759b, which hand-edited the
@@ -423,7 +431,8 @@ export const TOOL_OVERRIDES = [
       "Lists the accounts that follow a given user, with profile data for each follower (username, display name, bio, follower count), cursor-paginated for large audiences. Covers audience analysis, such as who follows a brand or influencer.",
     args: [
       "@USER_REF",
-      "@PAGINATION",
+      "@FOLLOWERS_COUNT",
+      "@CURSOR",
       "@PROJECTION",
     ],
   },
@@ -445,15 +454,8 @@ export const TOOL_OVERRIDES = [
       "Lists a user's followers in the v2 response shape: richer profile fields and more reliable cursoring for deep follower lists. Takes a username or user_id.",
     args: [
       "@USER_REF",
-      // Measured live 2026-12-09 and 2026-12-10 (feedback 87f1353f): X returns
-      // about 70 followers per page with count=100 and with no count, so the
-      // shared search-worded @PAGINATION text was wrong here.
-      { name: "count", type: "int", min: 1, max: 200,
-        describe:
-          "Accepted for compatibility but does not change the page size: X returns about 70 followers per page whatever value is sent (measured December 2026), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count." },
-      { name: "cursor",
-        describe:
-          "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
+      "@FOLLOWERS_COUNT",
+      "@CURSOR",
       "@PROJECTION",
     ],
   },
