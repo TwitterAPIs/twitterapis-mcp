@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.3 (2026-12-10)
+
+No new tools, so a patch release. Still 121 tools.
+
+### Changed
+
+- **`twitter_user_followers` and `twitter_user_followers_v2` describe their real page size.** Their `count` text was the shared search wording ("13 to 20 tweets per page"). Measured live with count 5, the default and 100: X returns about 70 followers per page each time, so the text now says `count` does not change the page size and more followers come from `next_cursor`.
+
 ## 0.29.2 (2026-12-05)
 
 No new tools, so a patch release. Still 121 tools.

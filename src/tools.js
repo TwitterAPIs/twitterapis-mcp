@@ -471,7 +471,7 @@ export const TOOLS = [
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
       count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+        "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -523,7 +523,7 @@ export const TOOLS = [
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
       count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+        "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
