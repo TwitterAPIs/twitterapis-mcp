@@ -1129,7 +1129,7 @@ export const TOOL_OVERRIDES = [
       { name: "query",
         describe:
           "Search terms matched against the bookmarked tweets' text." },
-      "@SEARCH_PAGINATION",
+      "@PAGINATION",
       "@INLINE",
       "@PROJECTION",
       "@PAID_PROMOTION",

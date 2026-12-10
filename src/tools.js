@@ -1520,7 +1520,7 @@ export const TOOLS = [
         "Search terms matched against the bookmarked tweets' text.",
       ),
       count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
