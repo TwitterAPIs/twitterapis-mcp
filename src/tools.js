@@ -47,16 +47,16 @@ export const TOOLS = [
         "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -73,13 +73,13 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -93,10 +93,10 @@ export const TOOLS = [
         "Twitter/X handle WITHOUT the leading @ (e.g. 'elonmusk', 'openai', 'sama').",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -110,10 +110,10 @@ export const TOOLS = [
         "Numeric Twitter/X user id (e.g. '44196397' for @elonmusk), as it appears in API responses under user_id or author_id.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -130,10 +130,10 @@ export const TOOLS = [
         "Older spelling of username, still accepted. Pass one of the two.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -150,10 +150,10 @@ export const TOOLS = [
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -170,10 +170,10 @@ export const TOOLS = [
         "Comma-separated numeric user ids (e.g. '44196397,745273'), as an alternative to usernames. 1 to 100.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -196,13 +196,13 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -225,10 +225,10 @@ export const TOOLS = [
         "Handle of the TARGET account, as an alternative to target_user_id.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -263,10 +263,10 @@ export const TOOLS = [
         "Comma-separated numeric source ids, 1 to 100, when the target is fixed.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -309,16 +309,16 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -338,16 +338,16 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -367,13 +367,13 @@ export const TOOLS = [
         "Resume point from a previous response's next_cursor. Absent on the first request; with it, collection continues where the last call stopped, for as long as next_cursor is non-null.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -393,16 +393,16 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -419,16 +419,16 @@ export const TOOLS = [
         "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -445,16 +445,16 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -474,13 +474,13 @@ export const TOOLS = [
         "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -500,13 +500,13 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -526,13 +526,13 @@ export const TOOLS = [
         "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -552,13 +552,13 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -578,13 +578,13 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -602,25 +602,25 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -634,13 +634,13 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -654,22 +654,22 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       sort: z.enum(["relevance","latest","likes"]).optional().describe(
         "Optional reply ordering: \"relevance\" (X's default ranking), \"latest\" (newest first) or \"likes\" (most liked first). The response echoes the applied ordering in sort.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -683,7 +683,7 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       max: z.number().int().min(1).optional().describe(
         "Target number of replies to collect in this call. Defaults to 500 when omitted. Pages arrive whole, so count can pass max by up to one page. Larger values take longer.",
@@ -695,13 +695,13 @@ export const TOOLS = [
         "Resume point from a previous response's next_cursor when is_complete was false. Absent on the first request.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -715,16 +715,16 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -738,19 +738,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       count: z.number().int().min(1).max(100).optional().describe(
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -764,7 +764,7 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       product: z.enum(["Latest","Top"]).optional().describe(
         "Search ordering. 'Latest' (default) is reverse-chronological and cheap. 'Top' is X's ranked ordering and is materially slower upstream. Any other value falls back to Latest.",
@@ -779,13 +779,13 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -802,13 +802,13 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -828,10 +828,10 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page. next_cursor is null once X marks the follower list complete.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -863,13 +863,13 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -889,13 +889,13 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -915,10 +915,10 @@ export const TOOLS = [
         "Optional. Include replay availability and related metadata. Defaults to true.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -935,10 +935,10 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -952,10 +952,10 @@ export const TOOLS = [
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1493446837214187523'. Digits only. This is NOT a Space id (those are base-62 tokens) and NOT a user id.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -969,10 +969,10 @@ export const TOOLS = [
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1493446837214187523'.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -992,10 +992,10 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page. Absence of next_cursor is the only end-of-list signal X gives on this operation.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1015,10 +1015,10 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1041,13 +1041,13 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -1067,10 +1067,10 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1096,10 +1096,10 @@ export const TOOLS = [
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page of the same search.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1129,16 +1129,16 @@ export const TOOLS = [
         "Forwarded to X as its image-generation count, clamped to 0 through 4 (default 4, the value X's own client sends); 0 asks for a text-only answer. The reply has no image field, so a generated image is not returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1168,16 +1168,16 @@ export const TOOLS = [
         "Forwarded to X as its image-generation count, clamped to 0 through 4 (default 4, the value X's own client sends); 0 asks for a text-only answer. The reply has no image field, so a generated image is not returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1191,7 +1191,7 @@ export const TOOLS = [
         "The job_id the submit call returned, a UUID.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
     },
   },
@@ -1203,22 +1203,22 @@ export const TOOLS = [
       "Reports whether the authenticated account can use Grok, and which models it may pick: eligibility, X's own reasons when it is NOT eligible (passed through verbatim, since X's policy is not visible to this API), whether free access is enabled, and the available model options. Eligibility is a property of the X ACCOUNT rather than of the API key. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/grok/grok-config",
     shape: {
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1241,10 +1241,10 @@ export const TOOLS = [
         "Truncates the returned trends list to at most this many. Absent: X's full list for the location or tab.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1255,10 +1255,10 @@ export const TOOLS = [
       "Lists every location X publishes trends for, each with its name and numeric WOEID. Takes no required parameters. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/trends/trends-locations",
     shape: {
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1281,13 +1281,13 @@ export const TOOLS = [
         "Optional. next_cursor from a previous call, for the next page of the same post tab.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1382,28 +1382,28 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -1418,28 +1418,28 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -1454,25 +1454,25 @@ export const TOOLS = [
         "Accounts to request for this page. Defaults to 20, capped at 100. More accounts come from paging with next_cursor.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1487,25 +1487,25 @@ export const TOOLS = [
         "Accounts to request for this page. Defaults to 20, capped at 100. More accounts come from paging with next_cursor.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1523,28 +1523,28 @@ export const TOOLS = [
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -1556,22 +1556,22 @@ export const TOOLS = [
       "Lists the authenticated account's bookmark FOLDERS (X's internal name: collections), the named groups saved tweets can be organised into, separate from the flat bookmarks list. Requires an authenticated X session behind the API key. Returns each folder's id, name, and a cover image. Takes no arguments; the folders resolve from the session alone. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-bookmark-folders",
     shape: {
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1586,28 +1586,28 @@ export const TOOLS = [
         "The bookmark folder's id, as listed in the account's bookmark folders (e.g. '2073826456430592429').",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it.",
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
       ),
     },
   },
@@ -1619,22 +1619,22 @@ export const TOOLS = [
       "Lists the authenticated account's Direct Message conversations (inbox), each with the participant and its conversation_id. Requires an authenticated X session behind the API key. Read-only: sends nothing. It reads X's standard DM inbox, so conversations X has moved to end-to-end encrypted chat may not appear, and conversations still in the message-requests folder may be missing. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-list",
     shape: {
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1652,22 +1652,22 @@ export const TOOLS = [
         "Optional. Pages backwards: returns entries older than this numeric entry id (a previous page's min_entry_id). Absent: the newest page. A non-numeric value returns 400.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -1687,16 +1687,16 @@ export const TOOLS = [
         "The Direct Message body text to send (non-empty).",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1722,16 +1722,16 @@ export const TOOLS = [
         "Optional. Comma-separated media id(s) from a prior media upload to attach (images/video).",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1749,19 +1749,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1788,16 +1788,16 @@ export const TOOLS = [
         "Optional. New profile link.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1815,16 +1815,16 @@ export const TOOLS = [
         "Required. Base64-encoded image bytes. Not a URL, not multipart, and not a media_id. banner and data are accepted as aliases for this same field.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1842,16 +1842,16 @@ export const TOOLS = [
         "Required. Base64-encoded image bytes. Not a URL, not multipart, and not a media_id. image and data are accepted as aliases for this same field.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1877,16 +1877,16 @@ export const TOOLS = [
         "Optional. Comma-separated media id(s) from a prior media upload to attach. Up to 4.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1915,16 +1915,16 @@ export const TOOLS = [
         "Optional. Comma-separated media id(s) to attach. Omitting this drops whatever media the draft had; it is not merged.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1942,16 +1942,16 @@ export const TOOLS = [
         "Numeric id of the draft to delete (its draft_tweet_id). Also accepted by the API as draft_tweet_id.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -1966,22 +1966,22 @@ export const TOOLS = [
         "Optional. The STRING \"true\" asks X for the oldest draft first. Any other value, or none, sends ascending=false, which is what X's own composer sends. The resulting order is X's and is not re-sorted, so newest-first is not guaranteed.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -2010,16 +2010,16 @@ export const TOOLS = [
         "Optional. Comma-separated media id(s) from a prior media upload to attach. Up to 4.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2037,16 +2037,16 @@ export const TOOLS = [
         "Numeric id of the scheduled post to cancel (its scheduled_tweet_id). Also accepted by the API as scheduled_tweet_id.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2061,22 +2061,22 @@ export const TOOLS = [
         "Optional. The STRING \"true\" returns the oldest row first. Any other value, or none, returns X's default order.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -2093,19 +2093,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2123,19 +2123,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2152,19 +2152,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2182,19 +2182,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2211,19 +2211,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2241,19 +2241,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2270,19 +2270,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2300,19 +2300,19 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2332,16 +2332,16 @@ export const TOOLS = [
         "The @handle without the leading @ (e.g. \"elonmusk\") of the account to follow. Exactly one of user_id or username is required; the API resolves the handle to its id on every call, not from a cache, so a renamed account is followed by its current handle.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2362,16 +2362,16 @@ export const TOOLS = [
         "The @handle without the leading @ of the account to unfollow. Exactly one of user_id or username is required; resolved to its id on every call, not from a cache.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2391,16 +2391,16 @@ export const TOOLS = [
         "Numeric user id of the account to add (not a handle).",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2421,16 +2421,16 @@ export const TOOLS = [
         "Numeric user id of the account to remove (not a handle).",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2453,16 +2453,16 @@ export const TOOLS = [
         "Optional. The string \"true\" creates a PRIVATE List. Defaults to false (public), because a public List can be made private later while a leak cannot be undone. A private List is not readable through the public List reads.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2479,16 +2479,16 @@ export const TOOLS = [
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is rejected with a 400 before any upstream call.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2506,16 +2506,16 @@ export const TOOLS = [
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is rejected with a 400 before any upstream call.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2598,16 +2598,16 @@ export const TOOLS = [
         "Base64-encoded image bytes to upload. Sent in the JSON request body.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2622,22 +2622,22 @@ export const TOOLS = [
         "Numeric media id returned by the media upload, e.g. '1234567890123456789'.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -2651,16 +2651,16 @@ export const TOOLS = [
       "Starts a new DRAFT article ('Note') as the authenticated account. No input required. Returns the new article's entity id and its full article object. Requires an authenticated X session with write capability behind the API key. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/articles/article-create",
     shape: {
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2683,16 +2683,16 @@ export const TOOLS = [
         "Optional. X's media category for the upload. Defaults to 'DraftTweetImage', which is what X's own article editor sends for a cover image.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2712,16 +2712,16 @@ export const TOOLS = [
         "The new article title (non-empty).",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2742,16 +2742,16 @@ export const TOOLS = [
         "Draft.js content state object: { blocks: [...], entityMap: [...] } in the shape the X Article editor produces. entityMap is an ARRAY of {key: '0', value: {type, mutability, data}}; entity data keys are snake_case on input (tweet_id, media_items, local_media_id, media_category, media_id, entity_key). Unknown fields are refused by X (422, reason validation_failed, detail names the path).",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2777,16 +2777,16 @@ export const TOOLS = [
         "Optional. Text of the announcement post that publishing creates.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2804,16 +2804,16 @@ export const TOOLS = [
         "The article's entity id, of an article currently Published.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2828,28 +2828,28 @@ export const TOOLS = [
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
       ),
       url: z.string().optional().describe(
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required.",
       ),
       article_id: z.string().optional().describe(
         "OWNER-ONLY form. The article's own entity id (e.g. 'ArticleEntity:1234567890123456789', or the bare numeric rest_id). Requires an authenticated session. Exactly one of id, url, or article_id is required.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -2867,25 +2867,25 @@ export const TOOLS = [
         "Max articles to return for this page, 1 to 100. Defaults to 20 when omitted.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -2909,16 +2909,16 @@ export const TOOLS = [
         "Optional fast-path hint: the announcement tweet id, meaningful only when lifecycle is 'published'. Absent: the server resolves it from the account's own article list.",
       ),
       auth_token: z.string().optional().describe(
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log.",
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
       ),
       ct0: z.string().optional().describe(
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter.",
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
       ),
       proxy_url: z.string().optional().describe(
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
       ),
       user_agent: z.string().optional().describe(
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint.",
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
       ),
     },
   },
@@ -2941,7 +2941,7 @@ export const TOOLS = [
         "Optional boolean. true delivers the account's replies as well as its own posts, which is the default and what every monitor has done; false holds replies back and delivers only the account's own posts. A real boolean is required: the string \"false\" and the number 0 are rejected with a 400 rather than coerced, because coercing them would quietly give the opposite of what was typed, and the wrong answer here is invisible since it looks exactly like the account not having posted.",
       ),
       domain_filter: z.string().optional().describe(
-        "Optional. A bare hostname ('example.com') or a full URL ('https://example.com/blog') that restricts delivery to only the new posts that link to that host or a subdomain of it (e.g. 'example.com' matches both example.com and blog.example.com). Normalized server-side: lowercased, scheme/path/query/fragment/leading www./trailing :port stripped. Absent: no filter, the default (every new post delivered). Rejected with a 400 if what remains after normalization is not a valid hostname shape. A post with no matching link is filtered out of delivery, not silently dropped: it still advances the monitor's cursor and counts toward the account's tweets_domain_filtered health metric.",
+        "Optional. A bare hostname (<host>) or a full URL (https://<host>/blog) that restricts delivery to only the new posts that link to that host or a subdomain of it (<host> matches both <host> and blog.<host>). Normalized server-side: lowercased, scheme/path/query/fragment/leading www./trailing :port stripped. Absent: no filter, the default (every new post delivered). Rejected with a 400 if what remains after normalization is not a valid hostname shape. A post with no matching link is filtered out of delivery, not silently dropped: it still advances the monitor's cursor and counts toward the account's tweets_domain_filtered health metric.",
       ),
     },
   },
@@ -3023,10 +3023,10 @@ export const TOOLS = [
         "Max delivery events to return, 1 to 200. Defaults to 50 when omitted.",
       ),
       fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped.",
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
       ),
       compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result.",
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
       ),
     },
   },
@@ -3076,7 +3076,7 @@ export const TOOLS = [
       "Registers an HTTPS endpoint to receive signed monitor events. The HMAC signing secret is returned ONLY in this response and cannot be retrieved again; it verifies the X-TwitterAPIs-Signature header on every delivery. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/monitoring/webhook-post",
     shape: {
       url: z.string().min(1).describe(
-        "Your https delivery endpoint, e.g. 'https://example.com/webhooks/twitterapis'. Private, loopback, link-local, and metadata IPs are refused, re-checked at every delivery, not just at registration.",
+        "Your https delivery endpoint, e.g. https://<your-host>/webhooks/twitterapis. Private, loopback, link-local, and metadata IPs are refused, re-checked at every delivery, not just at registration.",
       ),
     },
   },

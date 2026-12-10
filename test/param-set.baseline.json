@@ -1,0 +1,6151 @@
+{
+ "stdio": {
+  "twitter_advanced_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Top",
+      "Latest",
+      "Media",
+      "People"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_info": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "username"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_info_by_id": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_status": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "userName": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_about": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_about_batch": {
+   "type": "object",
+   "properties": {
+    "usernames": {
+     "type": "string"
+    },
+    "user_ids": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_affiliates": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "team": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_check_follow_relationship": {
+   "type": "object",
+   "properties": {
+    "source_user_id": {
+     "type": "string"
+    },
+    "source_username": {
+     "type": "string"
+    },
+    "target_user_id": {
+     "type": "string"
+    },
+    "target_username": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_check_follow_relationship_batch": {
+   "type": "object",
+   "properties": {
+    "source_user_id": {
+     "type": "string"
+    },
+    "source_username": {
+     "type": "string"
+    },
+    "target_user_id": {
+     "type": "string"
+    },
+    "target_username": {
+     "type": "string"
+    },
+    "target_usernames": {
+     "type": "string"
+    },
+    "target_user_ids": {
+     "type": "string"
+    },
+    "source_usernames": {
+     "type": "string"
+    },
+    "source_user_ids": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_audience_summary": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "tweet_id": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "sample": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_tweets": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_tweets_and_replies": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_tweets_complete": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "max": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3200
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_media": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_mentions": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "username"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_likes": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_followers": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_following": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_followers_v2": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_following_v2": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_verified_followers": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_followers_you_know": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_detail": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_replies": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "sort": {
+     "type": "string",
+     "enum": [
+      "relevance",
+      "latest",
+      "likes"
+     ]
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_replies_complete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "max": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "sort": {
+     "type": "string",
+     "enum": [
+      "relevance",
+      "latest",
+      "likes"
+     ]
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_thread": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_retweeters": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_quotes": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Latest",
+      "Top"
+     ]
+    },
+    "strict": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_members": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_followers": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_tweets": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "until": {
+     "type": "string"
+    },
+    "include_replies": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Latest",
+      "Top"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_timeline": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_spaces_info": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "with_listeners": {
+     "type": "string"
+    },
+    "with_replays": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_info": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_about": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_members": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_moderators": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_tweets": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "ranking_mode": {
+     "type": "string",
+     "enum": [
+      "Recency",
+      "Relevance"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_memberships": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_creator_commentary_video": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1
+    },
+    "min_views": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Top",
+      "Latest"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 20
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_chat": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string"
+    },
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "conversation_id": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string"
+    },
+    "image_count": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_chat_submit": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string"
+    },
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "conversation_id": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string"
+    },
+    "image_count": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_chat_result": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_config": {
+   "type": "object",
+   "properties": {
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_trends": {
+   "type": "object",
+   "properties": {
+    "category": {
+     "type": "string",
+     "enum": [
+      "trending",
+      "news",
+      "sports",
+      "entertainment",
+      "for_you",
+      "business_and_finance"
+     ]
+    },
+    "country": {
+     "type": "string"
+    },
+    "woeid": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_trends_locations": {
+   "type": "object",
+   "properties": {
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_trend_story": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "posts": {
+     "type": "string",
+     "enum": [
+      "top",
+      "latest"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_account_me": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_account_payments": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_feedback_send": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "draft",
+      "list",
+      "send",
+      "discard"
+     ]
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "bug",
+      "idea",
+      "missing_capability"
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "details": {
+     "type": "string"
+    },
+    "area": {
+     "type": "string"
+    },
+    "evidence": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {}
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_feedback_get": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_feedback_list": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "new",
+      "triaged",
+      "shipped",
+      "declined"
+     ]
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "bug",
+      "idea",
+      "missing_capability"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_home_timeline": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmarks": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_blocking": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_muting": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_folders": {
+   "type": "object",
+   "properties": {
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_folder_timeline": {
+   "type": "object",
+   "properties": {
+    "folder_id": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "folder_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_dm_list": {
+   "type": "object",
+   "properties": {
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_dm_conversation": {
+   "type": "object",
+   "properties": {
+    "conversation_id": {
+     "type": "string"
+    },
+    "max_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "conversation_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_dm_send": {
+   "type": "object",
+   "properties": {
+    "recipient_id": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "recipient_id",
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_create_tweet": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_delete_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_update_profile": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "location": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_update_avatar": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "image"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_update_banner": {
+   "type": "object",
+   "properties": {
+    "banner": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "banner"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_create": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_edit": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_list": {
+   "type": "object",
+   "properties": {
+    "ascending": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_scheduled_create": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "execute_at": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "text",
+    "execute_at"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_scheduled_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_scheduled_list": {
+   "type": "object",
+   "properties": {
+    "ascending": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_favorite_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unfavorite_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_pin_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unpin_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_retweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unretweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unbookmark_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_follow_user": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "username": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unfollow_user": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "username": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_add_member": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "list_id",
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_remove_member": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "list_id",
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_create": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "is_private": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_join": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_leave": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_customer_session": {
+   "type": "object",
+   "properties": {
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "auth_token",
+    "ct0"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_customer_session_status": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_customer_session_delete": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_login": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    },
+    "totp_secret": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "password"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_media_upload": {
+   "type": "object",
+   "properties": {
+    "media_data": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "media_data"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_media_status": {
+   "type": "object",
+   "properties": {
+    "media_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "media_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_create": {
+   "type": "object",
+   "properties": {
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_update_cover_media": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "media_id": {
+     "type": "string"
+    },
+    "media_category": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "media_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_update_title": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "title"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_update_content": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "content_state": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {}
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "content_state"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_publish": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "audience": {
+     "type": "string"
+    },
+    "reply_control": {
+     "type": "string"
+    },
+    "caption": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_unpublish": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_get": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "article_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_list": {
+   "type": "object",
+   "properties": {
+    "lifecycle": {
+     "type": "string",
+     "enum": [
+      "draft",
+      "published"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "lifecycle": {
+     "type": "string",
+     "enum": [
+      "draft",
+      "published"
+     ]
+    },
+    "tweet_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_create": {
+   "type": "object",
+   "properties": {
+    "handle": {
+     "type": "string",
+     "minLength": 1
+    },
+    "webhook_ids": {
+     "type": "string"
+    },
+    "include_replies": {
+     "type": "string"
+    },
+    "domain_filter": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "handle"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_list": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_update": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "paused"
+     ]
+    },
+    "webhook_ids": {
+     "type": "string"
+    },
+    "domain_filter": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "include_replies": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_health": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_account_health": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_deliveries": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_x_user_stream_add_user": {
+   "type": "object",
+   "properties": {
+    "x_user_name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "x_user_name"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_x_user_stream_remove_user": {
+   "type": "object",
+   "properties": {
+    "id_for_user": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id_for_user"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_x_user_stream_list_users": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_create": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "url"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_list": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_test": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_redrive": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "max_age_hours": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+ },
+ "hosted": {
+  "twitter_advanced_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Top",
+      "Latest",
+      "Media",
+      "People"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_info": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "username"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_info_by_id": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_status": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "userName": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_about": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_about_batch": {
+   "type": "object",
+   "properties": {
+    "usernames": {
+     "type": "string"
+    },
+    "user_ids": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_affiliates": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "team": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_check_follow_relationship": {
+   "type": "object",
+   "properties": {
+    "source_user_id": {
+     "type": "string"
+    },
+    "source_username": {
+     "type": "string"
+    },
+    "target_user_id": {
+     "type": "string"
+    },
+    "target_username": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_check_follow_relationship_batch": {
+   "type": "object",
+   "properties": {
+    "source_user_id": {
+     "type": "string"
+    },
+    "source_username": {
+     "type": "string"
+    },
+    "target_user_id": {
+     "type": "string"
+    },
+    "target_username": {
+     "type": "string"
+    },
+    "target_usernames": {
+     "type": "string"
+    },
+    "target_user_ids": {
+     "type": "string"
+    },
+    "source_usernames": {
+     "type": "string"
+    },
+    "source_user_ids": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_audience_summary": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "tweet_id": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "sample": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_tweets": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_tweets_and_replies": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_tweets_complete": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "max": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3200
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_media": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_mentions": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "username"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_likes": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_followers": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_following": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_followers_v2": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_following_v2": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_verified_followers": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_followers_you_know": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_detail": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_replies": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "sort": {
+     "type": "string",
+     "enum": [
+      "relevance",
+      "latest",
+      "likes"
+     ]
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_replies_complete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "max": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "sort": {
+     "type": "string",
+     "enum": [
+      "relevance",
+      "latest",
+      "likes"
+     ]
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_thread": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_retweeters": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_tweet_quotes": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Latest",
+      "Top"
+     ]
+    },
+    "strict": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_members": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_followers": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_tweets": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "until": {
+     "type": "string"
+    },
+    "include_replies": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Latest",
+      "Top"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_timeline": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "list_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_spaces_info": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "with_listeners": {
+     "type": "string"
+    },
+    "with_replays": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_info": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_about": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_members": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_moderators": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_tweets": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "ranking_mode": {
+     "type": "string",
+     "enum": [
+      "Recency",
+      "Relevance"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_memberships": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_creator_commentary_video": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1
+    },
+    "min_views": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "product": {
+     "type": "string",
+     "enum": [
+      "Top",
+      "Latest"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 20
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_chat": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string"
+    },
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "conversation_id": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string"
+    },
+    "image_count": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_chat_submit": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string"
+    },
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "conversation_id": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string"
+    },
+    "image_count": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_chat_result": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_grok_config": {
+   "type": "object",
+   "properties": {
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_trends": {
+   "type": "object",
+   "properties": {
+    "category": {
+     "type": "string",
+     "enum": [
+      "trending",
+      "news",
+      "sports",
+      "entertainment",
+      "for_you",
+      "business_and_finance"
+     ]
+    },
+    "country": {
+     "type": "string"
+    },
+    "woeid": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_trends_locations": {
+   "type": "object",
+   "properties": {
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_trend_story": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "posts": {
+     "type": "string",
+     "enum": [
+      "top",
+      "latest"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_account_me": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_account_payments": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_feedback_send": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "draft",
+      "list",
+      "send",
+      "discard"
+     ]
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "bug",
+      "idea",
+      "missing_capability"
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "details": {
+     "type": "string"
+    },
+    "area": {
+     "type": "string"
+    },
+    "evidence": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {}
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_feedback_get": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_feedback_list": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "new",
+      "triaged",
+      "shipped",
+      "declined"
+     ]
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "bug",
+      "idea",
+      "missing_capability"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_home_timeline": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmarks": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_blocking": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_muting": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_search": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_folders": {
+   "type": "object",
+   "properties": {
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_folder_timeline": {
+   "type": "object",
+   "properties": {
+    "folder_id": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    },
+    "paid_promotion": {
+     "type": "string",
+     "enum": [
+      "only",
+      "exclude"
+     ]
+    }
+   },
+   "required": [
+    "folder_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_dm_list": {
+   "type": "object",
+   "properties": {
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_dm_conversation": {
+   "type": "object",
+   "properties": {
+    "conversation_id": {
+     "type": "string"
+    },
+    "max_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "conversation_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_dm_send": {
+   "type": "object",
+   "properties": {
+    "recipient_id": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "recipient_id",
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_create_tweet": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_delete_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_update_profile": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "location": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_update_avatar": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "image"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_update_banner": {
+   "type": "object",
+   "properties": {
+    "banner": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "banner"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_create": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_edit": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "text"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_draft_list": {
+   "type": "object",
+   "properties": {
+    "ascending": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_scheduled_create": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "execute_at": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "reply_to": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string"
+    },
+    "media_ids": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "text",
+    "execute_at"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_scheduled_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_scheduled_list": {
+   "type": "object",
+   "properties": {
+    "ascending": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_favorite_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unfavorite_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_pin_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unpin_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_retweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unretweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_bookmark_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unbookmark_tweet": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_follow_user": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "username": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_unfollow_user": {
+   "type": "object",
+   "properties": {
+    "user_id": {
+     "type": "string"
+    },
+    "username": {
+     "type": "string"
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_add_member": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "list_id",
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_remove_member": {
+   "type": "object",
+   "properties": {
+    "list_id": {
+     "type": "string"
+    },
+    "user_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "list_id",
+    "user_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_list_create": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "is_private": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_join": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_leave": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_customer_session": {
+   "type": "object",
+   "properties": {
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "auth_token",
+    "ct0"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_customer_session_status": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_customer_session_delete": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_user_login": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    },
+    "totp_secret": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "password"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_media_upload": {
+   "type": "object",
+   "properties": {
+    "media_data": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "media_data"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_media_status": {
+   "type": "object",
+   "properties": {
+    "media_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "media_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_create": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_update_cover_media": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "media_id": {
+     "type": "string"
+    },
+    "media_category": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "media_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_update_title": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "id",
+    "title"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_update_content": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "content_state": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {}
+    }
+   },
+   "required": [
+    "id",
+    "content_state"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_publish": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "audience": {
+     "type": "string"
+    },
+    "reply_control": {
+     "type": "string"
+    },
+    "caption": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_unpublish": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_get": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "article_id": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_list": {
+   "type": "object",
+   "properties": {
+    "lifecycle": {
+     "type": "string",
+     "enum": [
+      "draft",
+      "published"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_article_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "lifecycle": {
+     "type": "string",
+     "enum": [
+      "draft",
+      "published"
+     ]
+    },
+    "tweet_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_create": {
+   "type": "object",
+   "properties": {
+    "handle": {
+     "type": "string",
+     "minLength": 1
+    },
+    "webhook_ids": {
+     "type": "string"
+    },
+    "include_replies": {
+     "type": "string"
+    },
+    "domain_filter": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "handle"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_list": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_update": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "active",
+      "paused"
+     ]
+    },
+    "webhook_ids": {
+     "type": "string"
+    },
+    "domain_filter": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "include_replies": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_health": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_account_health": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_deliveries": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200
+    },
+    "fields": {
+     "type": "string"
+    },
+    "compact": {
+     "type": "string",
+     "enum": [
+      "1",
+      "true"
+     ]
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_x_user_stream_add_user": {
+   "type": "object",
+   "properties": {
+    "x_user_name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "x_user_name"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_x_user_stream_remove_user": {
+   "type": "object",
+   "properties": {
+    "id_for_user": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id_for_user"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_x_user_stream_list_users": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_create": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "url"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_list": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_delete": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_test": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_monitor_webhook_redrive": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "max_age_hours": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+ }
+}

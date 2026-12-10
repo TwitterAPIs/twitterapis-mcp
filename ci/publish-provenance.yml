@@ -1,0 +1,45 @@
+# npm publish with build provenance (Sigstore attestation), as a GitHub Actions
+# workflow. Kept here, not under .github/workflows/, because that path is
+# gitignored in this repo: pushing a workflow file needs a workflow-scoped token.
+# To enable it, add this file as .github/workflows/publish.yml through the GitHub
+# UI (or a workflow-scoped push), then configure npm trusted publishing for
+# @twitterapis/mcp (npmjs.com package settings: GitHub Actions, this repo, this
+# workflow file), or add an NPM_TOKEN secret and uncomment NODE_AUTH_TOKEN below.
+#
+# Why a GitHub-hosted runner and not the org's self-hosted ones: npm generates
+# provenance only on cloud-hosted CI runners, and this repo is public, so
+# GitHub-hosted minutes are free for it.
+#
+# Known blocker before enabling: `npm publish` runs prepublishOnly, which runs
+# `npm test`, and test/firewall.mjs fails closed when the operator's local
+# isolation registry is absent, as it is on a GitHub-hosted runner. Decide how
+# the firewall verdict reaches CI (for example, certify the exact commit locally
+# and have CI verify that receipt) before the first run.
+#
+# test/trust-artifacts.test.mjs checks the load-bearing lines of this file.
+name: publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm publish --provenance --access public
+        # env:
+        #   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
