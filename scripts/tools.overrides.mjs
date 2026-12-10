@@ -77,17 +77,17 @@ export const ARG_GROUPS = {
   PROJECTION: [
     { name: "fields",
       describe:
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped." },
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped." },
     { name: "compact", enum: ["1", "true"],
       describe:
-        "Optional. \"1\" applies the built-in compact preset: ids, url, text, created_at, lang, engagement counts, the is_retweet/is_reply/is_quote flags, conversation ids, the author's id/username/name/followers_count/verification, and the quoted or retweeted tweet's id/url/author username. It trims only what it recognises and on its own does not reduce a body to {}. Combined with fields, the named paths are added on top of the preset, so pass fields without compact for a narrow result." },
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset." },
   ],
   // fields without compact, for an endpoint whose spec declares only fields
   // (grok/chat/result). Same text as PROJECTION's fields entry.
   FIELDS_ONLY: [
     { name: "fields",
       describe:
-        "Optional. Comma-separated dotted field paths to keep in the response, applied to every object in the returned lists and to nested objects (e.g. \"id,text,author.username\"; a list name may prefix a path, \"tweets.id\"; a prefix that lands on an array applies to each element). Pagination, envelope and completeness keys are kept regardless (next_cursor, cursor, has_more, count, partial, error, message, reason, paid_promotion_filter, incomplete, incomplete_reason, upstream_limit, coverage, coverage_hint, timeline_end, quote_count, quote_matched, source, search_query, product_used, top_fallback, requested_count, effective_count), so a short or cut-off page still says so; every other top-level key not named is dropped." },
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped." },
   ],
   // Paid partnership filter (API 2026-09-30, docs components.parameters
   // paid_promotion). Only on tools whose endpoint returns a top-level tweets
@@ -95,13 +95,13 @@ export const ARG_GROUPS = {
   PAID_PROMOTION: [
     { name: "paid_promotion", enum: ["only", "exclude"],
       describe:
-        "Optional. Filters this page's tweets by X's Paid partnership label: \"only\" keeps tweets whose is_paid_promotion is true, \"exclude\" keeps the rest. It filters the page X returned and fetches no more, so a page can hold fewer tweets than requested, or none, while next_cursor still pages on; the response carries paid_promotion_filter { mode, kept, removed }. A retweet is judged by its own flag, not the retweeted post's. Same cost as without it." },
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost." },
   ],
   // Opaque forward-only pagination cursor.
   CURSOR: [
     { name: "cursor",
       describe:
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
   ],
   // Page size + cursor, in that order. The spec lists them in the
   // opposite order on some endpoints; the catalog is consistent instead.
@@ -132,7 +132,7 @@ export const ARG_GROUPS = {
         "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count." },
     { name: "cursor",
       describe:
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
   ],
   // Page size + cursor for the tools backed by X's tweet search ONLY:
   // twitter_advanced_search and twitter_user_mentions (bookmark search is
@@ -149,7 +149,7 @@ export const ARG_GROUPS = {
         "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count." },
     { name: "cursor",
       describe:
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
+        "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
   ],
   // Either-or account reference. The spec marks username required on most of
   // these endpoints because it documents the common call; the catalog accepts
@@ -170,7 +170,7 @@ export const ARG_GROUPS = {
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required." },
     { name: "url",
       describe:
-        "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required." },
+        "Full tweet URL, x.com/<user>/status/<tweet_id>. Exactly one of id or url is required." },
   ],
   // Per-call inline credentials. Pass an account's own X session cookies to act
   // AS that account for this one call, without pre-registering a session, so a
@@ -191,16 +191,16 @@ export const ARG_GROUPS = {
   INLINE: [
     { name: "auth_token", required: false, header: true,
       describe:
-        "Optional. The account's auth_token cookie; together with ct0, this call acts as that account. Sent out of band: as the x-auth-token request header on most endpoints, or inside the JSON request body on endpoints that take one. It is not sent as a query parameter, so it does not reach a URL or an access log." },
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL." },
     { name: "ct0", required: false, header: true,
       describe:
-        "Optional. The account's ct0 cookie, paired with auth_token. Same transport as auth_token: the x-ct0 request header, or the JSON body on a body-taking endpoint. It is not sent as a query parameter." },
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body)." },
     { name: "proxy_url", required: false, header: true,
       describe:
-        "Optional. Residential proxy URL this call egresses through. X soft-blocks writes from datacenter IPs as automated. Honoured on write endpoints on its own; on a read endpoint it is honoured only when auth_token and ct0 are sent with it, otherwise the read leaves through the session's own egress. Sent as the x-proxy-url request header, or in the JSON body on a body-taking endpoint." },
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body." },
     { name: "user_agent", required: false, header: true,
       describe:
-        "Optional. User-Agent string sent for this session. Sent as the x-user-agent request header, or in the JSON body on a body-taking endpoint." },
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body." },
   ],
 };
 
@@ -2034,7 +2034,7 @@ export const TOOL_OVERRIDES = [
           "Optional boolean. true delivers the account's replies as well as its own posts, which is the default and what every monitor has done; false holds replies back and delivers only the account's own posts. A real boolean is required: the string \"false\" and the number 0 are rejected with a 400 rather than coerced, because coercing them would quietly give the opposite of what was typed, and the wrong answer here is invisible since it looks exactly like the account not having posted." },
       { name: "domain_filter", required: false,
         describe:
-          "Optional. A bare hostname ('example.com') or a full URL ('https://example.com/blog') that restricts delivery to only the new posts that link to that host or a subdomain of it (e.g. 'example.com' matches both example.com and blog.example.com). Normalized server-side: lowercased, scheme/path/query/fragment/leading www./trailing :port stripped. Absent: no filter, the default (every new post delivered). Rejected with a 400 if what remains after normalization is not a valid hostname shape. A post with no matching link is filtered out of delivery, not silently dropped: it still advances the monitor's cursor and counts toward the account's tweets_domain_filtered health metric." },
+          "Optional. A bare hostname (<host>) or a full URL (https://<host>/blog) that restricts delivery to only the new posts that link to that host or a subdomain of it (<host> matches both <host> and blog.<host>). Normalized server-side: lowercased, scheme/path/query/fragment/leading www./trailing :port stripped. Absent: no filter, the default (every new post delivered). Rejected with a 400 if what remains after normalization is not a valid hostname shape. A post with no matching link is filtered out of delivery, not silently dropped: it still advances the monitor's cursor and counts toward the account's tweets_domain_filtered health metric." },
     ],
   },
   {
@@ -2164,7 +2164,7 @@ export const TOOL_OVERRIDES = [
     args: [
       { name: "url", minLength: 1,
         describe:
-          "Your https delivery endpoint, e.g. 'https://example.com/webhooks/twitterapis'. Private, loopback, link-local, and metadata IPs are refused, re-checked at every delivery, not just at registration." },
+          "Your https delivery endpoint, e.g. https://<your-host>/webhooks/twitterapis. Private, loopback, link-local, and metadata IPs are refused, re-checked at every delivery, not just at registration." },
     ],
   },
   {
