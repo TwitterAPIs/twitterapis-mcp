@@ -220,6 +220,37 @@ check("creator/commentary_video is a GET read: query required, product Top|Lates
     && s.min_views.safeParse(0).success && !s.min_views.safeParse(-1).success;
 })());
 
+// Registry row 16282: the count maximum on every tool that takes a shared
+// pagination group equals the clamp its backend route applies. Each of these
+// routes clamps count to 1..100 before the upstream call (backend origin/main,
+// scraper/src/...): twitter/advanced-search.ts buildSearchVariables (search,
+// mentions); twitter/search-list.ts clampCount (user/search, list/members);
+// twitter/user-extra.ts userMedia, userAffiliates; twitter/user-tweets.ts
+// effectiveTweetCount (tweets, tweets_and_replies); twitter/parity.ts userLikes;
+// twitter/user-connections.ts userConnections (followers, following, *_v2,
+// verified_followers); twitter/tweet-engagement.ts fetchRetweetersPage;
+// twitter/home-timeline-payload.ts buildHomeTimelineVariables;
+// server/routes/customer-private.ts clampCount (followers_you_know, bookmarks,
+// bookmark_search). A schema max above 100 tells an agent a count the API
+// silently cuts; this pin fails if a group's max drifts back up.
+const COUNT_MAX_100 = [
+  "twitter_advanced_search", "twitter_user_mentions",
+  "twitter_user_search", "twitter_list_members",
+  "twitter_user_media", "twitter_user_affiliates",
+  "twitter_user_tweets", "twitter_user_tweets_and_replies", "twitter_user_likes",
+  "twitter_user_followers", "twitter_user_followers_v2", "twitter_user_following",
+  "twitter_user_following_v2", "twitter_user_verified_followers",
+  "twitter_tweet_retweeters", "twitter_home_timeline",
+  "twitter_followers_you_know", "twitter_bookmarks", "twitter_bookmark_search",
+];
+for (const n of COUNT_MAX_100) {
+  const c = TOOLS.find((x) => x.name === n)?.shape?.count;
+  check(`${n} count max equals the backend clamp (100)`, Boolean(c)
+    && c.safeParse(100).success && !c.safeParse(101).success && c.safeParse(1).success
+    && !/capped at 200/.test(c.description ?? "")
+    && !/(capped|max(imum)?) (at |of )?(?!100\b)\d{3}/i.test(c.description ?? ""));
+}
+
 // Monitoring family (task #14/#488): the first tools in this catalog that carry
 // a REST path parameter (/monitor/{id}, /webhook/{id}, /webhook/{id}/test) and
 // the first that serve more than one HTTP method on the very same path
