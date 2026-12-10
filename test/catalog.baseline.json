@@ -162,10 +162,10 @@
             ]
           },
           "count": {
-            "description": "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -223,10 +223,10 @@
             "description": "Name, brand, or partial handle to search accounts for, matched against display name and handle. Examples: 'OpenAI', 'Sam Altman', 'stablecoin'. At most 511 bytes (UTF-8, every operator counts); a longer query returns 400 query_too_long. Split a long OR list into several calls."
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -489,10 +489,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -709,10 +709,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -771,10 +771,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -895,10 +895,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -954,10 +954,10 @@
             "description": "Twitter/X handle WITHOUT the leading @ of the user to find mentions for (e.g. 'openai' to find tweets mentioning @openai)."
           },
           "count": {
-            "description": "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1016,10 +1016,10 @@
             "description": "Numeric Twitter/X user id (e.g. '44196397'). Required: this endpoint does not accept a username."
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1083,7 +1083,7 @@
             "description": "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1133,10 +1133,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1189,7 +1189,7 @@
             "description": "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1239,10 +1239,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1292,10 +1292,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1346,10 +1346,10 @@
             "description": "Numeric user id of the target account to compute shared followers against."
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1646,10 +1646,10 @@
             "type": "string"
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1772,10 +1772,10 @@
             "description": "Numeric Twitter/X List id. Found in the list URL: x.com/i/lists/<list_id>."
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -3068,10 +3068,10 @@
         "type": "object",
         "properties": {
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -3140,10 +3140,10 @@
         "type": "object",
         "properties": {
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -3345,10 +3345,10 @@
             "description": "Search terms matched against the bookmarked tweets' text."
           },
           "count": {
-            "description": "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+            "description": "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200
+            "maximum": 100
           },
           "cursor": {
             "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",

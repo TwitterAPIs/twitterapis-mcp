@@ -43,8 +43,8 @@ export const TOOLS = [
       product: z.enum(["Top","Latest","Media","People"]).optional().describe(
         "Result ranking mode. 'Latest' = reverse-chronological (default when omitted). 'Top' = engagement-ranked. 'Media' = tweets with images/video. 'People' = matching user accounts.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -69,8 +69,8 @@ export const TOOLS = [
       query: z.string().describe(
         "Name, brand, or partial handle to search accounts for, matched against display name and handle. Examples: 'OpenAI', 'Sam Altman', 'stablecoin'. At most 511 bytes (UTF-8, every operator counts); a longer query returns 400 query_too_long. Split a long OR list into several calls.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -192,8 +192,8 @@ export const TOOLS = [
       team: z.string().optional().describe(
         "Optional team/sub-group name to filter affiliates by, when the org exposes named teams.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -305,8 +305,8 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -334,8 +334,8 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -389,8 +389,8 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -415,8 +415,8 @@ export const TOOLS = [
       username: z.string().describe(
         "Twitter/X handle WITHOUT the leading @ of the user to find mentions for (e.g. 'openai' to find tweets mentioning @openai).",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -441,8 +441,8 @@ export const TOOLS = [
       user_id: z.string().describe(
         "Numeric Twitter/X user id (e.g. '44196397'). Required: this endpoint does not accept a username.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -470,7 +470,7 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
+      count: z.number().int().min(1).max(100).optional().describe(
         "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
@@ -496,8 +496,8 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -522,7 +522,7 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
+      count: z.number().int().min(1).max(100).optional().describe(
         "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
@@ -548,8 +548,8 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -574,8 +574,8 @@ export const TOOLS = [
       user_id: z.string().optional().describe(
         "Numeric Twitter/X user id (e.g. \"44196397\"). Exactly one of username or user_id is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -598,8 +598,8 @@ export const TOOLS = [
       user_id: z.string().describe(
         "Numeric user id of the target account to compute shared followers against.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -740,8 +740,8 @@ export const TOOLS = [
       url: z.string().optional().describe(
         "Full tweet URL, e.g. \"https://x.com/elonmusk/status/1789012345678901234\". Exactly one of id or url is required.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -798,8 +798,8 @@ export const TOOLS = [
       list_id: z.string().describe(
         "Numeric Twitter/X List id. Found in the list URL: x.com/i/lists/<list_id>.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1378,8 +1378,8 @@ export const TOOLS = [
     description:
       "Returns the authenticated account's Home timeline (the 'Following'/'For you' feed), most recent first: what that account sees when it opens X. Requires an authenticated X session behind the API key. Returns tweets with author and metrics plus a cursor. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-home-timeline",
     shape: {
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1414,8 +1414,8 @@ export const TOOLS = [
     description:
       "Lists the authenticated account's bookmarked tweets, most recent first. Requires an authenticated X session behind the API key. Returns each bookmarked tweet with author and metrics plus a cursor. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-bookmarks",
     shape: {
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",
@@ -1519,8 +1519,8 @@ export const TOOLS = [
       query: z.string().describe(
         "Search terms matched against the bookmarked tweets' text.",
       ),
-      count: z.number().int().min(1).max(200).optional().describe(
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count.",
+      count: z.number().int().min(1).max(100).optional().describe(
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count.",
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page.",

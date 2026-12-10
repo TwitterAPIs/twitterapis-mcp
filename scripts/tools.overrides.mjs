@@ -108,8 +108,10 @@ export const ARG_GROUPS = {
   // Measured live 2026-12-09 and 2026-12-10 (feedback 87f1353f): followers and
   // followers_v2 share one upstream request and return about 70 followers per
   // page with count=5, with no count (backend default 20) and with count=100.
+  // Max 100: the backend clamps count to 1..100 before the upstream call
+  // (scraper/src/twitter/user-connections.ts, userConnections).
   FOLLOWERS_COUNT: [
-    { name: "count", type: "int", min: 1, max: 200,
+    { name: "count", type: "int", min: 1, max: 100,
       describe:
         "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count." },
   ],
@@ -119,24 +121,32 @@ export const ARG_GROUPS = {
   // endpoint and most are unmeasured (feedback 87f1353f: the search figure on
   // this shared group was wrong for user lists). A tool with a measured page
   // size gets its own group (FOLLOWERS_COUNT) or an inline count.
+  // Max 100 because every route behind this group clamps count to 1..100 before
+  // the upstream call (registry row 16282; the per-tool clamp sites are pinned
+  // in test/tools.test.mjs). The old max of 200 was enforced by no route. A new
+  // tool whose route clamps elsewhere needs its own group, never a nested one
+  // (gen-tools expandArgs does not expand a group inside a group).
   PAGINATION: [
-    { name: "count", type: "int", min: 1, max: 200,
+    { name: "count", type: "int", min: 1, max: 100,
       describe:
-        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count." },
+        "Requested page size, capped at 100. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested. More results come from paging with next_cursor, not from a larger count." },
     { name: "cursor",
       describe:
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
   ],
   // Page size + cursor for the tools backed by X's tweet search ONLY:
-  // twitter_advanced_search, twitter_user_mentions, twitter_bookmark_search.
+  // twitter_advanced_search and twitter_user_mentions (bookmark search is
+  // unmeasured, so it takes PAGINATION).
   // Never use it on a user list or a timeline; those take PAGINATION.
+  // Max 100: the search variable builders clamp count to 1..100
+  // (scraper/src/twitter/advanced-search.ts, buildSearchVariables and siblings).
   SEARCH_PAGINATION: [
-    { name: "count", type: "int", min: 1, max: 200,
+    { name: "count", type: "int", min: 1, max: 100,
       // Measured live 2026-09-02 (main commit 088759b, which hand-edited the
       // GENERATED tools.js and was silently dropped by the next regeneration):
       // X caps search pages regardless of the value requested.
       describe:
-        "Requested page size, capped at 200. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested, an upstream limit this API does not control. More results come from paging with next_cursor, not from a larger count." },
+        "Requested page size, capped at 100. Advisory on this endpoint: X's own search backend typically returns around 13 to 20 tweets per page regardless of the value requested. More results come from paging with next_cursor, not from a larger count." },
     { name: "cursor",
       describe:
         "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
