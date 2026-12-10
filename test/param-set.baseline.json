@@ -2121,6 +2121,9 @@
     "name": {
      "type": "string"
     },
+    "description": {
+     "type": "string"
+    },
     "location": {
      "type": "string"
     },
@@ -2714,6 +2717,9 @@
     "name": {
      "type": "string",
      "minLength": 1
+    },
+    "description": {
+     "type": "string"
     },
     "is_private": {
      "type": "string"
@@ -5316,6 +5322,9 @@
     "name": {
      "type": "string"
     },
+    "description": {
+     "type": "string"
+    },
     "location": {
      "type": "string"
     },
@@ -5645,6 +5654,9 @@
     "name": {
      "type": "string",
      "minLength": 1
+    },
+    "description": {
+     "type": "string"
     },
     "is_private": {
      "type": "string"

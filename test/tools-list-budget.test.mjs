@@ -37,10 +37,12 @@ import { createServer } from "../src/server.js";
 import { TOOLS } from "../src/tools.js";
 
 // Measured 2026-12-10 through this in-memory client: 322,258 bytes stdio and
-// 259,401 hosted before the 0.31.0 condense, 252,971 and 214,710 after. About 2%
-// headroom each.
-export const BUDGET_BYTES = 258_000;
-export const HOSTED_BUDGET_BYTES = 219_000;
+// 259,401 hosted before the 0.31.0 condense, 262,243 and 223,982 after (review
+// round 1 restored the fields array-prefix rule, the always-kept error keys and
+// the paid_promotion retweet rule: +9,272 bytes, budgets raised 9,000 each).
+// About 2% headroom each.
+export const BUDGET_BYTES = 267_000;
+export const HOSTED_BUDGET_BYTES = 228_000;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BASELINE = resolve(HERE, "param-set.baseline.json");
@@ -57,11 +59,23 @@ async function connect(opts) {
   return client;
 }
 
-/** Deep copy with every "description" key removed: the accepted parameter set. */
+/**
+ * Deep copy with every schema-annotation "description" removed: the accepted
+ * parameter set. Under "properties" the keys are PARAMETER NAMES, not schema
+ * keywords, so they are all kept (twitter_list_create and twitter_update_profile
+ * take a real parameter named "description"); only the schemas they map to are
+ * stripped.
+ */
 export function stripDescriptions(v) {
   if (Array.isArray(v)) return v.map(stripDescriptions);
   if (v && typeof v === "object") {
-    return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "description").map(([k, x]) => [k, stripDescriptions(x)]));
+    return Object.fromEntries(
+      Object.entries(v)
+        .filter(([k]) => k !== "description")
+        .map(([k, x]) => [k, k === "properties" && x && typeof x === "object" && !Array.isArray(x)
+          ? Object.fromEntries(Object.entries(x).map(([name, schema]) => [name, stripDescriptions(schema)]))
+          : stripDescriptions(x)]),
+    );
   }
   return v;
 }
@@ -114,6 +128,14 @@ for (const mode of Object.keys(modes)) {
   delete probe.properties.cursor;
   assert.notDeepEqual(probe, baseline.stdio.twitter_advanced_search, "the parameter comparison cannot see a dropped arg");
   ok("red control: a dropped arg is seen by the parameter comparison");
+}
+// Red control: a parameter literally named "description" is part of the set.
+{
+  assert.ok(baseline.stdio.twitter_list_create?.properties?.description, "baseline lost twitter_list_create's description parameter");
+  const probe = structuredClone(current.stdio.twitter_list_create);
+  delete probe.properties.description;
+  assert.notDeepEqual(probe, baseline.stdio.twitter_list_create, "the parameter comparison cannot see a dropped parameter named description");
+  ok("red control: dropping twitter_list_create's description parameter is seen");
 }
 
 console.log(`[tools-list-budget] PASS ${n} checks`);

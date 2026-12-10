@@ -77,17 +77,17 @@ export const ARG_GROUPS = {
   PROJECTION: [
     { name: "fields",
       describe:
-        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped." },
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped." },
     { name: "compact", enum: ["1", "true"],
       describe:
-        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset." },
+        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset." },
   ],
   // fields without compact, for an endpoint whose spec declares only fields
   // (grok/chat/result). Same text as PROJECTION's fields entry.
   FIELDS_ONLY: [
     { name: "fields",
       describe:
-        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped." },
+        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped." },
   ],
   // Paid partnership filter (API 2026-09-30, docs components.parameters
   // paid_promotion). Only on tools whose endpoint returns a top-level tweets
@@ -95,7 +95,7 @@ export const ARG_GROUPS = {
   PAID_PROMOTION: [
     { name: "paid_promotion", enum: ["only", "exclude"],
       describe:
-        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost." },
+        "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost." },
   ],
   // Opaque forward-only pagination cursor.
   CURSOR: [

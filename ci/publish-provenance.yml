@@ -10,11 +10,17 @@
 # provenance only on cloud-hosted CI runners, and this repo is public, so
 # GitHub-hosted minutes are free for it.
 #
-# Known blocker before enabling: `npm publish` runs prepublishOnly, which runs
-# `npm test`, and test/firewall.mjs fails closed when the operator's local
-# isolation registry is absent, as it is on a GitHub-hosted runner. Decide how
-# the firewall verdict reaches CI (for example, certify the exact commit locally
-# and have CI verify that receipt) before the first run.
+# Known blockers before enabling:
+# 1. `npm publish` runs prepublishOnly, which runs `npm test`, and
+#    test/firewall.mjs fails closed when the operator's local isolation registry
+#    is absent, as it is on a GitHub-hosted runner. Decide how the firewall
+#    verdict reaches CI (for example, certify the exact commit locally and have
+#    CI verify that receipt) before the first run.
+# 2. `npm publish` then runs postpublish: scripts/registry-drift.mjs --publish,
+#    which needs MCP_REGISTRY_GITHUB_TOKEN and the mcp-publisher binary. Without
+#    both the job goes red AFTER the npm upload and leaves the MCP registry
+#    unsynced. Provide them to the job (secret + install step) or run that sync
+#    as its own step.
 #
 # test/trust-artifacts.test.mjs checks the load-bearing lines of this file.
 name: publish

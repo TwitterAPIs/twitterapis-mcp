@@ -172,11 +172,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -184,7 +184,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -233,11 +233,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -274,11 +274,11 @@
             "description": "Twitter/X handle WITHOUT the leading @ (e.g. 'elonmusk', 'openai', 'sama')."
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -315,11 +315,11 @@
             "description": "Numeric Twitter/X user id (e.g. '44196397' for @elonmusk), as it appears in API responses under user_id or author_id."
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -359,11 +359,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -400,11 +400,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -441,11 +441,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -499,11 +499,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -550,11 +550,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -621,11 +621,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -719,11 +719,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -731,7 +731,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -781,11 +781,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -793,7 +793,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -840,11 +840,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -852,7 +852,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -905,11 +905,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -917,7 +917,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -964,11 +964,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -976,7 +976,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1026,11 +1026,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1038,7 +1038,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1090,11 +1090,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1143,11 +1143,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1196,11 +1196,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1249,11 +1249,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1302,11 +1302,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1372,11 +1372,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1416,11 +1416,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1473,11 +1473,11 @@
             ]
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1485,7 +1485,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1545,11 +1545,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1557,7 +1557,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1595,11 +1595,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1607,7 +1607,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1656,11 +1656,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1724,11 +1724,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1736,7 +1736,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1782,11 +1782,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1835,11 +1835,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1913,11 +1913,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1925,7 +1925,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -1975,11 +1975,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -1987,7 +1987,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -2034,11 +2034,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2080,11 +2080,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2121,11 +2121,11 @@
             "description": "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1493446837214187523'. Digits only. This is NOT a Space id (those are base-62 tokens) and NOT a user id."
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2162,11 +2162,11 @@
             "description": "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1493446837214187523'."
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2215,11 +2215,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2268,11 +2268,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2331,11 +2331,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2343,7 +2343,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -2392,11 +2392,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2462,11 +2462,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2644,7 +2644,7 @@
             "description": "The job_id the submit call returned, a UUID."
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           }
         },
@@ -2690,11 +2690,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2751,11 +2751,11 @@
             "maximum": 9007199254740991
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2782,11 +2782,11 @@
         "type": "object",
         "properties": {
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -2842,7 +2842,7 @@
             "type": "string"
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -2850,11 +2850,11 @@
             ]
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3094,11 +3094,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3106,7 +3106,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -3166,11 +3166,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3178,7 +3178,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -3237,11 +3237,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3300,11 +3300,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3371,11 +3371,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3383,7 +3383,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -3433,11 +3433,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3497,11 +3497,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3509,7 +3509,7 @@
             ]
           },
           "paid_promotion": {
-            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. Same cost.",
+            "description": "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
             "type": "string",
             "enum": [
               "only",
@@ -3559,11 +3559,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -3622,11 +3622,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -4177,11 +4177,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -4352,11 +4352,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -5310,11 +5310,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -5697,11 +5697,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -5769,11 +5769,11 @@
             "type": "string"
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",
@@ -6053,11 +6053,11 @@
             "maximum": 200
           },
           "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\". Pagination and completeness keys (next_cursor, has_more, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
+            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Pagination, error and completeness keys (next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar) are kept regardless; other top-level keys are dropped.",
             "type": "string"
           },
           "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields and the quoted or retweeted tweet's id/url/author. With fields, the named paths are added to the preset.",
+            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
             "type": "string",
             "enum": [
               "1",

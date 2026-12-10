@@ -2,21 +2,21 @@
 
 ## 0.31.0 (2026-12-10)
 
-No tool added, removed or renamed, and every tool accepts exactly the parameters it did in 0.30.0. A minor release because the parameter text inside 121 inputSchemas changed, which registries and pinned consumers read as a schema change. Still 121 tools.
+No tool added, removed or renamed, and every tool accepts exactly the parameters it did in 0.30.0. A minor release because the parameter text inside 99 of the 121 inputSchemas changed (measured keyless over stdio), which registries and pinned consumers read as a schema change. Still 121 tools.
 
 ### Changed
 
-- **tools/list is 22% smaller: 322,258 to 252,971 bytes keyless over stdio, 259,401 to 214,710 hosted.** Registry scanners (VerifyMCP, MCPgrade, MCP Rating) reported the capture as too large or partial. Most of the bulk was the same long parameter text repeated on every tool, so the shared fragments are now condensed, keeping each fact a caller needs: `fields` (61 tools), `compact` (60), `paid_promotion` (19), the per-call session args `auth_token`, `ct0`, `proxy_url` and `user_agent` (52 each) and the shared `cursor` text.
+- **tools/list is 19% smaller: 322,292 to 262,277 bytes keyless over stdio, 259,401 to 223,982 hosted.** Registry scanners (VerifyMCP, MCPgrade, MCP Rating) reported the capture as too large or partial. Most of the bulk was the same long parameter text repeated on every tool, so the shared fragments are now condensed, keeping each fact a caller needs (the always-kept pagination, error and completeness keys, the array-prefix rule, the compact preset's exact nested fields, the paid_promotion retweet rule): `fields` (61 tools), `compact` (60), `paid_promotion` (19), the per-call session args `auth_token`, `ct0`, `proxy_url` and `user_agent` (52 each) and the shared `cursor` text.
 - **Example URLs in parameter text are placeholders.** `url` on the tweet tools reads `x.com/<user>/status/<tweet_id>`, and the monitor `domain_filter` and webhook `url` texts use `<host>` placeholders instead of example.com, which MCPgrade's version-behavior check read as live endpoints.
 
 ### Added
 
 - **`SECURITY.md`**: private disclosure to security@twitterapis.com (the contact in www.twitterapis.com/.well-known/security.txt), supported versions, scope and how the package handles credentials.
-- **`ci/publish-provenance.yml`**: a GitHub Actions workflow that publishes with `npm publish --provenance` on a GitHub-hosted runner with `id-token: write`. It is a template to install as `.github/workflows/publish.yml` (that path is gitignored here); its header names the one blocker to clear first.
+- **`ci/publish-provenance.yml`**: a GitHub Actions workflow that publishes with `npm publish --provenance` on a GitHub-hosted runner with `id-token: write`. It is a template to install as `.github/workflows/publish.yml` (that path is gitignored here); its header names the two blockers to clear first.
 
 ### Changed (tests)
 
-- `test/tools-list-budget.test.mjs`: keyless tools/list answers in full while a keyless tool call still gets the no-key result; the serialised tools/list stays under 258,000 bytes (stdio) and 219,000 (hosted); and every tool's inputSchema minus descriptions equals `test/param-set.baseline.json` (taken from 0.30.0) in both modes, with a red control.
+- `test/tools-list-budget.test.mjs`: keyless tools/list answers in full while a keyless tool call still gets the no-key result; the serialised tools/list stays under 267,000 bytes (stdio) and 228,000 (hosted); and every tool's inputSchema minus its description annotations (a parameter named `description` is kept) equals `test/param-set.baseline.json`, taken from 0.30.0's schemas, in both modes, with red controls for a dropped arg and for a dropped `description` parameter.
 - `test/trust-artifacts.test.mjs`: SECURITY.md carries the tenant contact and no other address; the publish template keeps `id-token: write`, a GitHub-hosted runner and `--provenance`; `package.json` repository is this repo. Red controls for each.
 - `test/catalog.baseline.json` regenerated for the condensed parameter text.
 
