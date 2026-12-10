@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.29.4 (2026-12-10)
+## 0.30.0 (2026-12-10)
 
-No new tools, so a patch release. Still 121 tools.
+No new tools, but a minor release: the count maximum drops from 200 to 100 on 19 tools (a schema tightening), so a consumer pinned to ^0.29 opts in rather than receiving it silently. Still 121 tools.
 
 ### Changed
 
