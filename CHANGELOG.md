@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.4 (2026-12-10)
+
+No new tools, so a patch release. Still 121 tools.
+
+### Changed
+
+- **Only the search-backed tools describe X's search page size.** The shared `count` text ("X's own search backend typically returns around 13 to 20 tweets per page") was also attached to tools that read user lists and timelines, where it is wrong or unmeasured. It now stays only on `twitter_advanced_search`, `twitter_user_mentions` and `twitter_bookmark_search`. On `twitter_user_search`, `twitter_user_affiliates`, `twitter_user_tweets`, `twitter_user_tweets_and_replies`, `twitter_user_media`, `twitter_user_likes`, `twitter_user_following`, `twitter_user_following_v2`, `twitter_user_verified_followers`, `twitter_followers_you_know`, `twitter_tweet_retweeters`, `twitter_list_members`, `twitter_home_timeline` and `twitter_bookmarks`, `count` now reads: "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count." Type, range and the `cursor` text are unchanged.
+
 ## 0.29.3 (2026-12-10)
 
 No new tools, so a patch release. Still 121 tools.

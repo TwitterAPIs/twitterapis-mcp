@@ -113,7 +113,24 @@ export const ARG_GROUPS = {
       describe:
         "Accepted for compatibility but does not change the page size: X returns about 70 followers per page (measured December 2026 with count 5, the default and 100), an upstream behaviour this API does not control. More followers come from paging with next_cursor, not from a larger count." },
   ],
+  // Endpoint-neutral page size + cursor for every paginated list that is NOT
+  // backed by X's tweet search: user lists, timelines, likes, bookmarks. It
+  // names no item type and no per-page figure, because those differ by
+  // endpoint and most are unmeasured (feedback 87f1353f: the search figure on
+  // this shared group was wrong for user lists). A tool with a measured page
+  // size gets its own group (FOLLOWERS_COUNT) or an inline count.
   PAGINATION: [
+    { name: "count", type: "int", min: 1, max: 200,
+      describe:
+        "Requested page size, capped at 200. A hint only: X sets its own page size on this endpoint and may return more or fewer items than requested, an upstream behaviour this API does not control. More results come from paging with next_cursor, not from a larger count." },
+    { name: "cursor",
+      describe:
+        "Opaque pagination cursor from a previous response's next_cursor field. Absent, the first page is returned; with it, the next page." },
+  ],
+  // Page size + cursor for the tools backed by X's tweet search ONLY:
+  // twitter_advanced_search, twitter_user_mentions, twitter_bookmark_search.
+  // Never use it on a user list or a timeline; those take PAGINATION.
+  SEARCH_PAGINATION: [
     { name: "count", type: "int", min: 1, max: 200,
       // Measured live 2026-09-02 (main commit 088759b, which hand-edited the
       // GENERATED tools.js and was silently dropped by the next regeneration):
@@ -192,7 +209,7 @@ export const TOOL_OVERRIDES = [
       { name: "product", enum: ["Top","Latest","Media","People"],
         describe:
           "Result ranking mode. 'Latest' = reverse-chronological (default when omitted). 'Top' = engagement-ranked. 'Media' = tweets with images/video. 'People' = matching user accounts." },
-      "@PAGINATION",
+      "@SEARCH_PAGINATION",
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -404,7 +421,7 @@ export const TOOL_OVERRIDES = [
       { name: "username",
         describe:
           "Twitter/X handle WITHOUT the leading @ of the user to find mentions for (e.g. 'openai' to find tweets mentioning @openai)." },
-      "@PAGINATION",
+      "@SEARCH_PAGINATION",
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -1076,9 +1093,9 @@ export const TOOL_OVERRIDES = [
     description:
       "Lists the accounts the authenticated account has BLOCKED, as full user objects, cursor-paginated. Requires an authenticated X session behind the API key. There is no user_id argument: X provides no way to read another account's block list, so this reads the authenticated account's only. An empty users array is a real answer meaning the account blocks nobody, not a silent failure, because the endpoint returns an error status rather than an empty page when it cannot read the list.",
     args: [
-      // A USER list, not a search: @PAGINATION's count text describes X's tweet
-      // search page size and is wrong here (feedback audit 2026-11-03). Docs
-      // user/blocking: count defaults to 20, capped at 100.
+      // Its own count, not @PAGINATION: docs user/blocking give a default of
+      // 20 and a cap of 100, tighter than the shared group's 200 (feedback
+      // audit 2026-11-03).
       { name: "count", type: "int", min: 1, max: 100,
         describe:
           "Accounts to request for this page. Defaults to 20, capped at 100. More accounts come from paging with next_cursor." },
@@ -1112,7 +1129,7 @@ export const TOOL_OVERRIDES = [
       { name: "query",
         describe:
           "Search terms matched against the bookmarked tweets' text." },
-      "@PAGINATION",
+      "@SEARCH_PAGINATION",
       "@INLINE",
       "@PROJECTION",
       "@PAID_PROMOTION",
