@@ -85,7 +85,7 @@ export function callTimeoutFor(tool) {
 // After a client-side timeout on a login the outcome is unknown, not failed.
 // After a client-side timeout on the one-shot chat, point at the form that does not hold a connection open.
 const GROK_CHAT_TIMEOUT_HINT =
-  " Grok may still be answering: for a long question use twitter_grok_chat_submit, then twitter_grok_chat_result, which do not hold one connection open.";
+  ". Grok may still be answering: for a long question use twitter_grok_chat_submit, then twitter_grok_chat_result, which do not hold one connection open.";
 
 const LOGIN_TIMEOUT_HINT =
   " The login may still have completed on the server: read twitter_customer_session_status before retrying, because each retry is another real login attempt against the account.";

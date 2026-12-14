@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.1 (2026-12-14)
+
+### Fixed
+
+- **`twitter_grok_chat` waits up to 120 seconds instead of 30.** The one-shot Grok chat is buffered, and its own description says a search-grounded answer can take up to 90 seconds, but the client gave it the 30-second default and reported a failure while the answer was still being written. It now gets 120 seconds (the documented 90 plus headroom). A larger `TWITTERAPIS_TIMEOUT_MS` still raises it; a smaller one cannot lower it. The call is a POST and is never retried, so it cannot be sent twice. On a timeout the error now points at `twitter_grok_chat_submit` and `twitter_grok_chat_result`, which do not hold one connection open. `twitter_grok_chat_submit`, `twitter_grok_chat_result` and `twitter_grok_config` keep the 30-second default. Note that some MCP clients stop waiting on their own side sooner; for a long question use submit and result.
+
 ## 0.31.0 (2026-12-10)
 
 No tool added, removed or renamed, and every tool accepts exactly the parameters it did in 0.30.0. A minor release because the parameter text inside 99 of the 121 inputSchemas changed (measured keyless over stdio), which registries and pinned consumers read as a schema change. Still 121 tools.
