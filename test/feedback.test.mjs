@@ -186,14 +186,14 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   // Two processes drafting into one queue lose nothing.
   const dir2 = mkdtempSync(join(tmpdir(), "twapi-feedback-race-"));
   const code = `import("${new URL("../src/feedback.js", import.meta.url).pathname}").then(async ({ createFeedbackHandler }) => { const t = createFeedbackHandler({ callEndpoint: async () => ({}), version: "0", env: { TWITTERAPIS_FEEDBACK_DIR: process.argv[1] } }); for (let i = 0; i < 5; i++) await t({ type: "idea", title: process.argv[2] + i, details: "d" }); });`;
-  const procs = ["A-", "B-"].map((tag) => spawnSync(process.execPath, ["--input-type=module", "-e", code, dir2, tag], { encoding: "utf8", env: { ...process.env, TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS: "20000" } }));
+  const procs = ["A-", "B-"].map((tag) => spawnSync(process.execPath, ["--input-type=module", "-e", code, dir2, tag], { encoding: "utf8", env: { ...process.env, TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS: "9000" } }));
   const p2 = spawnSync(process.execPath, ["--input-type=module", "-e", code, dir2, "C-"], { encoding: "utf8" });
   const survivors = JSON.parse(readFileSync(join(dir2, "feedback-queue.json"), "utf8")).drafts.map((d) => d.title).sort();
   check("sequential writers keep all drafts", survivors.length === 10 && survivors.filter((t) => t.startsWith("A-")).length === 5, survivors.join(","));
   // True concurrency: two writers started together.
   const dir3 = mkdtempSync(join(tmpdir(), "twapi-feedback-race2-"));
   const { spawn } = await import("node:child_process");
-  await Promise.all(["A-", "B-"].map((tag) => new Promise((res) => spawn(process.execPath, ["--input-type=module", "-e", code, dir3, tag], { stdio: "ignore", env: { ...process.env, TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS: "20000" } }).on("exit", res))));
+  await Promise.all(["A-", "B-"].map((tag) => new Promise((res) => spawn(process.execPath, ["--input-type=module", "-e", code, dir3, tag], { stdio: "ignore", env: { ...process.env, TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS: "9000" } }).on("exit", res))));
   const s3 = JSON.parse(readFileSync(join(dir3, "feedback-queue.json"), "utf8")).drafts.map((d) => d.title);
   check("concurrent writers keep all drafts (10 of 10)", s3.length === 10, s3.join(","));
   rmSync(dir2, { recursive: true, force: true }); rmSync(dir3, { recursive: true, force: true });
@@ -238,6 +238,9 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
 
 // ── a posted report whose draft cannot be removed is never re-sendable ─────
 {
+  // This block relies on the 3 s default lock wait; an inherited override
+  // above it would let the stale-lock reclaim fire mid-test.
+  delete process.env.TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS;
   const dir5 = mkdtempSync(join(tmpdir(), "twapi-feedback-stuck-"));
   const env5 = { TWITTERAPIS_FEEDBACK_DIR: dir5 };
   const lockDir = `${queuePath(env5)}.lock`;

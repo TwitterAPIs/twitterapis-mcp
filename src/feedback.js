@@ -72,11 +72,11 @@ const LOCK_STALE_MS = 10_000;
 const LOCK_WAIT_MS = 3_000;
 // TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS raises the wait for a loaded machine (the
 // concurrent-writer test sets it: on a busy CI host two node processes can
-// hold the lock in turn for longer than 3 s). Kept below LOCK_STALE_MS so a
-// waiter never outlives the stale-lock reclaim it depends on.
+// hold the lock in turn for longer than 3 s). Capped below LOCK_STALE_MS, so a
+// long waiter never reaches the stale-lock reclaim and removes a live lock.
 function lockWaitMs() {
   const raw = Number(process.env.TWITTERAPIS_FEEDBACK_LOCK_WAIT_MS);
-  return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 60_000) : LOCK_WAIT_MS;
+  return Number.isFinite(raw) && raw > 0 ? Math.min(raw, LOCK_STALE_MS - 1_000) : LOCK_WAIT_MS;
 }
 async function withLock(path, fn) {
   mkdirSync(dirname(path), { recursive: true });
