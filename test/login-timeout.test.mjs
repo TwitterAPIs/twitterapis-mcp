@@ -86,10 +86,11 @@ const textOf = (r) => (r?.content || []).map((c) => c.text).join("");
 {
   const login = TOOLS.filter(isLoginTool).map((t) => t.name);
   assert.ok(login.includes("twitter_user_login"), `login tools found: ${login}`);
-  const others = TOOLS.filter((t) => !isLoginTool(t) && callTimeoutFor(t) !== undefined).map((t) => t.name);
-  assert.deepEqual(others, [], "a non-login tool picked up a per-tool timeout");
+  // The one-shot Grok chat carries its own budget (test/grok-chat-timeout.test.mjs).
+  const others = TOOLS.filter((t) => !isLoginTool(t) && t.path !== "/twitter/grok/chat" && callTimeoutFor(t) !== undefined).map((t) => t.name);
+  assert.deepEqual(others, [], "a tool other than login and the one-shot Grok chat picked up a per-tool timeout");
   for (const name of login) assert.ok(callTimeoutFor(TOOLS.find((t) => t.name === name)) >= 130000);
-  ok(`of ${TOOLS.length} tools, only the login tools (${login.join(", ")}) carry a per-tool timeout`);
+  ok(`of ${TOOLS.length} tools, only the login tools (${login.join(", ")}) and the one-shot Grok chat carry a per-tool timeout`);
 }
 
 // 3. A versioned login endpoint is recognised by path, with no name list to update.

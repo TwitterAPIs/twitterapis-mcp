@@ -64,12 +64,29 @@ const LOGIN_PATH = /\/user_login(?:_v\d+)?$/;
 export function isLoginTool(tool) {
   return Boolean(tool && typeof tool.path === "string" && LOGIN_PATH.test(tool.path));
 }
+// The one-shot Grok chat is buffered, not streamed: its own description says a
+// search-grounded answer can take up to 90 seconds. Under the 30s default the
+// client gave up while the answer was still being written and reported a failure
+// (feedback f2f6d53a), so it waits 120s: the documented 90s plus headroom for the
+// gateway and the network. Only the exact one-shot path; submit, result and config
+// return at once and keep the default.
+export const GROK_CHAT_TIMEOUT_MS = 120000;
+const GROK_CHAT_PATH = /^\/twitter\/grok\/chat$/;
+export function isGrokChatTool(tool) {
+  return Boolean(tool && typeof tool.path === "string" && GROK_CHAT_PATH.test(tool.path));
+}
 /** The per-tool call budget in ms, or undefined for the configured default. */
 export function callTimeoutFor(tool) {
-  return isLoginTool(tool) ? LOGIN_TIMEOUT_MS : undefined;
+  if (isLoginTool(tool)) return LOGIN_TIMEOUT_MS;
+  if (isGrokChatTool(tool)) return GROK_CHAT_TIMEOUT_MS;
+  return undefined;
 }
 
 // After a client-side timeout on a login the outcome is unknown, not failed.
+// After a client-side timeout on the one-shot chat, point at the form that does not hold a connection open.
+const GROK_CHAT_TIMEOUT_HINT =
+  ". Grok may still be answering: for a long question use twitter_grok_chat_submit, then twitter_grok_chat_result, which do not hold one connection open.";
+
 const LOGIN_TIMEOUT_HINT =
   " The login may still have completed on the server: read twitter_customer_session_status before retrying, because each retry is another real login attempt against the account.";
 
@@ -728,7 +745,7 @@ export function createServer({
         const result = await callEndpoint(tool.path, args, method, Boolean(tool.jsonBody), tool.pathParams || [], {
           signal: extra?.signal,
           timeoutMs: callTimeoutFor(tool),
-          timeoutHint: isLoginTool(tool) ? LOGIN_TIMEOUT_HINT : "",
+          timeoutHint: isLoginTool(tool) ? LOGIN_TIMEOUT_HINT : isGrokChatTool(tool) ? GROK_CHAT_TIMEOUT_HINT : "",
         });
         if (result?.isError && lastError) {
           let resolved = null;
