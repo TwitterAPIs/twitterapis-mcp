@@ -29,12 +29,28 @@ const send = (obj) => child.stdin.write(JSON.stringify(obj) + "\n");
 
 send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "smoke", version: "0" } } });
 
-setTimeout(() => {
-  send({ jsonrpc: "2.0", method: "notifications/initialized" });
-  send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-}, 600);
+// Wait for each reply instead of a fixed timer: on a loaded machine the server
+// can take longer than the old 600 ms / 1800 ms windows to start, which failed
+// the prepublish gate twice on 2026-12-14 while the same test passed alone.
+// A server that never answers still fails, at REPLY_TIMEOUT_MS.
+const REPLY_TIMEOUT_MS = 20000;
+const waitFor = (id) => new Promise((resolve) => {
+  const started = Date.now();
+  const tick = () => {
+    const r = responses.find((x) => x.id === id);
+    if (r || Date.now() - started >= REPLY_TIMEOUT_MS) return resolve(r);
+    setTimeout(tick, 25);
+  };
+  tick();
+});
 
-setTimeout(() => {
+waitFor(1).then((first) => {
+  if (first) {
+    send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  }
+  return first ? waitFor(2) : undefined;
+}).then(() => {
   const init = responses.find((r) => r.id === 1);
   const list = responses.find((r) => r.id === 2);
   const tools = list?.result?.tools || [];
@@ -58,4 +74,4 @@ setTimeout(() => {
   console.log(pass ? "SMOKE: PASS" : "SMOKE: FAIL");
   child.kill();
   process.exit(pass ? 0 : 1);
-}, 1800);
+});
