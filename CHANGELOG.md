@@ -14,6 +14,7 @@ No tool added, removed or renamed, and every tool accepts exactly the parameters
 - **`twitter_user_tweets_and_replies` describes the timeline it reads.** It said "a user's full activity timeline: their original tweets and their replies to others". It reads the account's own posts on its Replies timeline, a different timeline from the posts one that `twitter_user_tweets` reads (checked live: no item in common, and the items were replies). When X does not serve the Replies timeline for a first page, that page and its cursor come from the posts timeline; such a page, and one where X folded part of a conversation away, carries `coverage` "unknown" and a `coverage_hint`.
 - **`twitter_user_info`**: `parody_commentary_fan_label`, `can_media_tag` and `creator_subscriptions_enabled` are null when the answer was served without an account. A username that is not 1 to 15 letters, digits or underscores is a 400.
 - **`twitter_user_status`**: such a username is a 400 too. The text said every outcome is a successful response; that holds for every account outcome only.
+- **`twitter_tweet_replies`, `twitter_tweet_replies_complete` and `twitter_tweet_thread`**: a post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 `not_found` ("Tweet not found, deleted, or protected."), as on `twitter_tweet_detail`, unless X still leaves a cursor: the replies tools follow it, and the thread returns it. Any other unavailable answer, a withheld post among them, is a 200; on the two replies tools it carries `complete` false. A first reply page that is empty with no post and no reason also carries `complete` false and `stop_reason` `upstream_stopped`, on both replies tools.
 - **README**: the tool table no longer says `twitter_user_tweets` excludes replies (its timeline carries retweets and some replies) or that `twitter_user_tweets_and_replies` is a user's full timeline. The `fields` note lists every key the API keeps under `fields` (paging, error, completeness and the endpoint envelopes) and names `fields_unmatched`; the `twitter_tweet_replies_complete` row names `complete` and `stop_reason`; and the paging guide says a null `next_cursor` on `twitter_user_tweets_complete` is the whole history unless the response carries `timeline_end`.
 
 ### Fixed
@@ -23,7 +24,7 @@ No tool added, removed or renamed, and every tool accepts exactly the parameters
 ### Changed (tests)
 
 - `test/paywall.test.mjs`: the no-credit 429 is the credits paywall, with the wait echoed and the API's own top-up link dropped. A red control checks that a plain 429 is not.
-- `test/tools-list-budget.test.mjs`: budgets unchanged at 267,000 bytes (stdio) and 228,000 (hosted); tools/list is now 263,569 and 225,308 (0.31.1: 262,243 and 223,982); the shorter `fields` text pays for most of the new completeness text.
+- `test/tools-list-budget.test.mjs`: budgets unchanged at 267,000 bytes (stdio) and 228,000 (hosted); tools/list is now 264,311 and 226,050 (0.31.1: 262,243 and 223,982); the shorter `fields` text pays for most of the new completeness text.
 - `test/catalog.baseline.json` is regenerated for the new text.
 
 ## 0.31.1 (2026-12-14)

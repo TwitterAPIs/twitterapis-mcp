@@ -1437,7 +1437,7 @@
       "write": false,
       "destructive": false,
       "jsonBody": false,
-      "description": "Returns replies to a specific tweet, each with author, text and metrics, cursor-paginated. Covers the conversation under a tweet, its sentiment, and notable responses. A first page short of the post's reply_count with nothing left to follow, or empty while X still holds a cursor, carries complete false and stop_reason: upstream_stopped (X sent no more), upstream_error or budget_exhausted. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-replies",
+      "description": "Returns replies to a specific tweet, each with author, text and metrics, cursor-paginated. Covers the conversation under a tweet, its sentiment, and notable responses. A first page short of the post's reply_count with nothing left to follow, empty while X still holds a cursor, or empty with no post and no reason carries complete false and stop_reason: upstream_stopped (X sent no more), upstream_error or budget_exhausted. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-replies",
       "args": [
         "id",
         "url",
@@ -1502,7 +1502,7 @@
       "write": false,
       "destructive": false,
       "jsonBody": false,
-      "description": "Returns every direct reply under a tweet in one call, walking the reply pages server-side: { count, next_cursor, has_more, is_complete, complete, stop_reason, pages_fetched, sort, tweets }. complete is the completion signal, not count: true only when the thread really ended (stop_reason end_of_thread). Otherwise stop_reason is max_reached, budget_exhausted (time budget or page cap), upstream_stopped (X sent no more although the post's reply_count is higher) or upstream_error (a page failed or X repeated a cursor). is_complete is true when X left no cursor. A non-null next_cursor passed back as cursor continues. Billed flat per call however many pages it walks, so one call over a long conversation costs less than paging it one reply page at a time. Cost: $0.0024 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-replies-complete",
+      "description": "Returns every direct reply under a tweet in one call, walking the reply pages server-side: { count, next_cursor, has_more, is_complete, complete, stop_reason, pages_fetched, sort, tweets }. complete is the completion signal, not count: true only when the thread really ended (stop_reason end_of_thread). Otherwise stop_reason is max_reached, budget_exhausted (time budget or page cap), upstream_stopped (X sent no more although the post's reply_count is higher, or sent no post and no reason) or upstream_error (a page failed or X repeated a cursor). is_complete is true when X left no cursor. A non-null next_cursor passed back as cursor continues. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false. Billed flat per call however many pages it walks, so one call over a long conversation costs less than paging it one reply page at a time. Cost: $0.0024 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-replies-complete",
       "args": [
         "id",
         "url",
@@ -1574,7 +1574,7 @@
       "write": false,
       "destructive": false,
       "jsonBody": false,
-      "description": "Returns the tweets in a thread: the connected chain of tweets posted by the SAME author in sequence (a tweetstorm or numbered thread), in order, in a single call. It reads FORWARD from the tweet you pass and does not walk backwards, so pass the thread's FIRST tweet: its id is the conversation_id carried on every tweet in the thread. Passing a later tweet returns only that tweet and the author's tweets after it, the tail of the thread, and is_partial is true on that response. Replies from other users are not included. Takes the tweet id or its full URL. Cost: $0.0040 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-thread",
+      "description": "Returns the tweets in a thread: the connected chain of tweets posted by the SAME author in sequence (a tweetstorm or numbered thread), in order, in a single call. It reads FORWARD from the tweet you pass and does not walk backwards, so pass the thread's FIRST tweet: its id is the conversation_id carried on every tweet in the thread. Passing a later tweet returns only that tweet and the author's tweets after it, the tail of the thread, and is_partial is true on that response. Replies from other users are not included. Takes the tweet id or its full URL. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless the page still holds a cursor; any other unavailable answer is a 200. Cost: $0.0040 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-thread",
       "args": [
         "id",
         "url",
