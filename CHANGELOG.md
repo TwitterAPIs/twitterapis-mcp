@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.32.0 (2026-12-16)
+
+No tool added, removed or renamed, and every tool accepts exactly the parameters it did in 0.31.1. A minor release because the parameter text inside the inputSchemas of the 61 tools that take `fields` changed, which registries and pinned consumers read as a schema change. Still 121 tools. The text now names the response fields the API added on 2026-12-16.
+
+### Changed
+
+- **`fields` is shorter and names `fields_unmatched`.** The text listed some kept keys ("next_cursor, has_more, count, error, message, reason, partial, incomplete, coverage and similar"), which left out the completeness keys the API added. It now says paging, error and completeness keys are kept regardless, that the rest keeps only the named paths (a list is trimmed to them, a value with nothing named in it is dropped), and that a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`. The full list of kept keys is in the README, once, instead of on each of the 61 tools that take `fields`.
+- **`twitter_tweet_replies_complete`**: `complete` is the completion signal, true only when the thread really ended (`stop_reason` `end_of_thread`). Otherwise `stop_reason` is `max_reached`, `budget_exhausted` (time budget or page cap), `upstream_stopped` (X sent no more although the post's reply_count is higher) or `upstream_error` (a page failed or X repeated a cursor). `is_complete` only says X left no cursor, so the text no longer calls it the completion signal.
+- **`twitter_tweet_replies`**: a first page short of the post's reply_count with nothing left to follow, or empty while X still holds a cursor, carries `complete` false and `stop_reason` (`upstream_stopped`, `upstream_error` or `budget_exhausted`).
+- **`twitter_article_get`**: a public read whose body X did not send carries `partial` true and `incomplete_reason` `"article_body_unavailable"` beside an empty `content_state`.
+- **`twitter_user_tweets_complete`**: `timeline_end.reason` is `x_timeline_end`, or `x_repeated_cursor` when X handed back a page position the call had already read (`author_total_posts` may then be null).
+- **`twitter_user_tweets_and_replies` describes the timeline it reads.** It said "a user's full activity timeline: their original tweets and their replies to others". It reads the account's own posts on its Replies timeline, a different timeline from the posts one that `twitter_user_tweets` reads (checked live: no item in common, and the items were replies). When X does not serve the Replies timeline for a first page, that page and its cursor come from the posts timeline; such a page, and one where X folded part of a conversation away, carries `coverage` "unknown" and a `coverage_hint`.
+- **`twitter_user_info`**: `parody_commentary_fan_label`, `can_media_tag` and `creator_subscriptions_enabled` are null when the answer was served without an account. A username that is not 1 to 15 letters, digits or underscores is a 400.
+- **`twitter_user_status`**: such a username is a 400 too. The text said every outcome is a successful response; that holds for every account outcome only.
+- **README**: the tool table no longer says `twitter_user_tweets` excludes replies (its timeline carries retweets and some replies) or that `twitter_user_tweets_and_replies` is a user's full timeline. The `fields` note lists every key the API keeps under `fields` (paging, error, completeness and the endpoint envelopes) and names `fields_unmatched`; the `twitter_tweet_replies_complete` row names `complete` and `stop_reason`; and the paging guide says a null `next_cursor` on `twitter_user_tweets_complete` is the whole history unless the response carries `timeline_end`.
+
+### Fixed
+
+- **A 429 for a key with no credit gets the top-up payload.** After 60 unpaid answers to one key inside a minute, the API answers 429 `rate_limited` with `Retry-After: 60`, `retry_after_seconds` and a top-up link instead of 402. This server showed it as an ordinary rate limit ("wait a few seconds and retry"), so a client kept retrying an empty balance. It now returns the same credits payload as a 402 (top-up link, balance tool, retry after topping up), with the API's 60-second wait in the echoed body. A 429 without the top-up link is still an ordinary rate limit.
+
+### Changed (tests)
+
+- `test/paywall.test.mjs`: the no-credit 429 is the credits paywall, with the wait echoed and the API's own top-up link dropped. A red control checks that a plain 429 is not.
+- `test/tools-list-budget.test.mjs`: budgets unchanged at 267,000 bytes (stdio) and 228,000 (hosted); tools/list is now 263,569 and 225,308 (0.31.1: 262,243 and 223,982); the shorter `fields` text pays for most of the new completeness text.
+- `test/catalog.baseline.json` is regenerated for the new text.
+
 ## 0.31.1 (2026-12-14)
 
 ### Fixed

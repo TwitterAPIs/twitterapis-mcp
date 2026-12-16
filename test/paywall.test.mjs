@@ -93,6 +93,20 @@ const payloadOf = (r) => JSON.parse(r.content[0].text.split("\n\n").pop());
   ok("401 about the internal headers (a server wiring fault) is not blamed on the user's key");
 }
 {
+  // The API's held-key answer after 60 unpaid calls in a minute (payment-required.ts refuseUnpaid).
+  const held = '{"error":"rate_limited","message":"Your credit balance is empty or too low for this call, and this API key had 60 unpaid requests in the last minute. Top up to continue, or retry after 60s.","retry_after_seconds":60,"limit_per_minute":60,"top_up_url":"https://www.twitterapis.com/dashboard/buy-credits?utm_source=api"}';
+  const r = await call(429, held);
+  assert.equal(r.structuredContent.needs, "credits");
+  assert.equal(r.structuredContent.action_url, TOP_UP_URL);
+  assert.match(r.content[0].text, /retry_after_seconds":60/);
+  assert.doesNotMatch(r.content[0].text, /utm_source=api/);
+  // Red control: a 429 with no top_up_url is a plain rate limit, not a top-up.
+  const plain = await call(429, '{"error":"rate_limited","message":"Too many requests."}');
+  assert.equal(plain.structuredContent, undefined);
+  assert.match(plain.content[0].text, /^HTTP 429 \(rate limited/);
+  ok("429 for a key with no credit (carries top_up_url) is the credits paywall with the 60 s wait echoed; a plain 429 is not");
+}
+{
   const r = await call(402, '{"error":"payment_required"}');
   assert.equal(r.structuredContent, undefined);
   ok("a 402 that is not insufficient_credits is not sold as a top-up");

@@ -259,6 +259,11 @@ export function classifyPaywall(status, bodyText) {
   if (status === 401 && err === "session_dead") return "x_session";
   if (status === 401 && err === "unauthorized" && !/x-internal/i.test(String(body?.message || ""))) return "bad_key";
   if (status === 402 && err === "insufficient_credits") return "credits";
+  // A key that kept calling with no credit: after 60 unpaid answers inside a minute the API
+  // answers 429 {"error":"rate_limited", retry_after_seconds: 60, top_up_url} with Retry-After
+  // 60 instead of 402 (payment-required.ts refuseUnpaid). Only that 429 carries top_up_url, so
+  // it is the credits paywall; any other 429 stays an ordinary rate limit.
+  if (status === 429 && err === "rate_limited" && typeof body?.top_up_url === "string") return "credits";
   if (status === 409 && err === "session_required") return "x_session";
   return null;
 }
