@@ -40,6 +40,11 @@ import { TOOLS } from "../src/tools.js";
 // 259,401 hosted before the 0.31.0 condense, 262,243 and 223,982 after (review
 // round 1 restored the fields array-prefix rule, the always-kept error keys and
 // the paid_promotion retweet rule: +9,272 bytes, budgets raised 9,000 each).
+// 0.32.0 (2026-12-16): the 61 `fields` texts say the paging, error and
+// completeness keys are kept without listing them (the list lives once, in the
+// README) and name fields_unmatched; seven tool descriptions gained their
+// completeness fields, and three tweet tools their 404 rule. 264,311 stdio and
+// 226,050 hosted, inside the same budgets.
 // About 2% headroom each.
 export const BUDGET_BYTES = 267_000;
 export const HOSTED_BUDGET_BYTES = 228_000;

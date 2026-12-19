@@ -95,7 +95,7 @@ Restart Claude Desktop. The `twitter_*` tools appear in the tool picker.
 
 ## Tools
 
-121 tools: 72 reads and 49 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `cursor` you pass back to get the next page. Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination and envelope keys always survive) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Four of the reads are free account lookups (`twitter_account_me`, `twitter_account_payments`, `twitter_feedback_get`, `twitter_feedback_list`); the 14 monitoring tools and `twitter_feedback_send` are also free (account administration, not metered reads).
+121 tools: 72 reads and 49 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `cursor` you pass back to get the next page. Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination, error and completeness keys always survive: `next_cursor`, `cursor`, `has_more`, `count`, `error`, `message`, `reason`, `partial`, `incomplete`, `incomplete_reason`, `upstream_limit`, `complete`, `is_complete`, `stop_reason`, `pages_fetched`, `coverage`, `coverage_hint`, `timeline_end`, `paid_promotion_filter`, the quote envelope (`quote_count`, `quote_matched`, `source`, `search_query`, `product_used`, `top_fallback`, `requested_count`, `effective_count`) and the trend story's `story` and `posts_tab`; a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Four of the reads are free account lookups (`twitter_account_me`, `twitter_account_payments`, `twitter_feedback_get`, `twitter_feedback_list`); the 14 monitoring tools and `twitter_feedback_send` are also free (account administration, not metered reads).
 
 Public reads (search, profiles, tweets, followers, likes) work with just your API key. The **account-only** reads (bookmarks, DMs, home timeline, followers-you-know) and **most write actions** act AS an authenticated X account, so they need a session linked to your key first (returns HTTP 409 until then). Link a session either by registering your x.com cookies (`twitter_customer_session`) or by logging in with a username/password (`twitter_user_login`). Alternatively, pass **per-call inline credentials** on any of those tools (`auth_token` + `ct0`, with optional `proxy_url` / `user_agent`) to act AS that account for a single call without pre-registering a session, so one API key can act as many accounts. For write actions, set `proxy_url` to a residential proxy, since X soft-blocks writes that egress from datacenter IPs. Each write tool is annotated `readOnlyHint: false`; reversing actions (delete, unfollow, unlike, unretweet, unbookmark, monitor/webhook delete) are annotated `destructiveHint: true` so MCP clients can prompt before running them. The **monitoring** and **feedback** tools (see below) are the exception: they administer your twitterapis.com account, not an X session, so they need only your API key, no linked session and no inline credentials.
 
@@ -114,8 +114,8 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_user_affiliates` | Accounts affiliated with an organization profile |
 | `twitter_check_follow_relationship` | Follow relationship between two accounts, by id or username (who follows whom) |
 | `twitter_check_follow_relationship_batch` | One account against up to 100 others in one call, either direction (which of these accounts follow the brand) |
-| `twitter_user_tweets` | A user's recent original tweets (replies excluded) |
-| `twitter_user_tweets_and_replies` | A user's full timeline (tweets + replies) |
+| `twitter_user_tweets` | A user's posts timeline: recent posts, with retweets and some replies |
+| `twitter_user_tweets_and_replies` | A user's own posts on their Replies timeline, a different timeline from `twitter_user_tweets` |
 | `twitter_user_tweets_complete` | A large batch of a user's tweet history per call (see [paging note](#paging-twitter_user_tweets_complete)) |
 | `twitter_user_media` | Images and videos a user has posted |
 | `twitter_user_mentions` | Recent public tweets mentioning a user |
@@ -128,7 +128,7 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_followers_you_know` | Followers of a target that your authenticated account also follows |
 | `twitter_tweet_detail` | Single tweet: text, author, metrics, media, quoted/reply context |
 | `twitter_tweet_replies` | Replies to a tweet |
-| `twitter_tweet_replies_complete` | Every reply under a tweet in one call, with an `is_complete` flag and a resume cursor |
+| `twitter_tweet_replies_complete` | Every reply under a tweet in one call, with `complete`, a `stop_reason` and a resume cursor |
 | `twitter_tweet_thread` | Full author thread (connected tweet chain by same author), read forward from the tweet you pass, so pass the thread's first tweet |
 | `twitter_tweet_retweeters` | Accounts that retweeted a tweet |
 | `twitter_tweet_quotes` | Tweets that quote a tweet, with their text. Search-backed, so `count` is what search returned, not the tweet's true `quote_count` |
@@ -349,7 +349,7 @@ Second call, pass back the `cursor` from the first response: `{ username: "opena
 
 `twitter_user_tweets_complete` auto-paginates server-side and returns a large batch per call, but it does **not** guarantee the full history in one call. Read the result like this:
 
-- **`next_cursor` is the completion signal, not `count`.** Non-null means the history is truncated and more remains. Null means it is genuinely exhausted. The response also carries `has_more`, the same signal as a boolean.
+- **`next_cursor` is the completion signal, not `count`.** Non-null means the history is truncated and more remains. Null means this endpoint has no more, which is the whole history unless the response carries `timeline_end` (X's profile timeline ended, or repeated a page position) with a `coverage_hint` query for older posts. The response also carries `has_more`, the same signal as a boolean.
 - **`max` is a minimum target, not a cap.** Pages arrive in whole chunks, so a response may hold up to one page (<=100) more than requested. Live behaviour: `max=10` returned 20, `max=50` returned 60, `max=150` returned 161, and omitting `max` (server default **200**) returned 201. Never assume `count === max`.
 - **Each call also has a server-side wall-clock budget**, so a response can be truncated even when it returned fewer tweets than requested. That is the second reason `count` cannot tell you whether you are done.
 - **Billing is a flat $0.0024 per call**, regardless of how many tweets come back, so fewer large calls cost less than many small ones.
