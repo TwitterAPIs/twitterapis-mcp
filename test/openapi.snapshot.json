@@ -13027,7 +13027,7 @@
                     },
                     "list_age_seconds": {
                       "type": "integer",
-                      "description": "Seconds between created_at and as_of: how old X's own stamp was at the read. It is not the age of the ranks, because X does not always move its stamp when the list changes; use copy_age_seconds for that. null when category is set.",
+                      "description": "Seconds between created_at and as_of: how old X's own stamp was at the read. It is not the age of the ranks, because X does not always move its stamp when the list changes. null when category is set.",
                       "nullable": true
                     },
                     "fetched_at": {
@@ -13037,7 +13037,7 @@
                     },
                     "copy_age_seconds": {
                       "type": "integer",
-                      "description": "Whole seconds since fetched_at: 0 on a fresh read, up to 60 on a cached repeat. The number to judge how fresh the ranks are.",
+                      "description": "Whole seconds since fetched_at: 0 on a fresh read, up to 60 on a cached repeat; null when there is no read time.",
                       "nullable": true
                     },
                     "count": {
@@ -27975,7 +27975,7 @@
           "has_community_note": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when the post carries a Community Note; null when X does not say."
+            "description": "True when the post carries a Community Note; null when X does not say; null when the answer was served without an account (tweet/detail may be answered that way)."
           },
           "is_edited": {
             "type": "boolean",
@@ -27998,7 +27998,7 @@
           "source": {
             "type": "string",
             "nullable": true,
-            "description": "Posting client/source label; frequently null."
+            "description": "Posting client/source label; frequently null; null when the answer was served without an account (tweet/detail may be answered that way)."
           },
           "conversation_id": {
             "type": "string",
@@ -28031,7 +28031,7 @@
           "is_limited_reply": {
             "type": "boolean",
             "nullable": true,
-            "description": "Whether replying to this tweet is restricted. True when X names a reply limitation, false when X names a limitation that is not about replies, and null when X names no limitation at all. Null is what every tweet sampled so far returns. The flag is relative to the account that read the tweet, and these public reads do not run as your account, so a value here would not describe you. It is a different question from the author's own who-can-reply setting, which this field does not report."
+            "description": "Whether replying to this tweet is restricted. True when X names a reply limitation, false when X names a limitation that is not about replies, and null when X names no limitation at all. Null is what every tweet sampled so far returns. The flag is relative to the account that read the tweet, and these public reads do not run as your account, so a value here would not describe you. It is a different question from the author's own who-can-reply setting, which this field does not report. Also null when the answer was served without an account (tweet/detail may be answered that way)."
           },
           "entities": {
             "type": "object",
@@ -28317,17 +28317,17 @@
           "parody_commentary_fan_label": {
             "type": "string",
             "nullable": true,
-            "description": "X's parody / commentary / fan account label, when the account is marked as one; null when it carries no such label; null when the answer was served without an account (user/info may be answered that way)."
+            "description": "X's parody / commentary / fan account label, when the account is marked as one; null when it carries no such label; null when the answer was served without an account (user/info and tweet/detail may be answered that way)."
           },
           "creator_subscriptions_enabled": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when the account sells X Subscriptions to its followers; null when X does not say; null when the answer was served without an account (user/info may be answered that way)."
+            "description": "True when the account sells X Subscriptions to its followers; null when X does not say; null when the answer was served without an account (user/info and tweet/detail may be answered that way)."
           },
           "can_media_tag": {
             "type": "boolean",
             "nullable": true,
-            "description": "Whether other accounts are permitted to tag this account in media; null when X does not report the media-tag permission; null when the answer was served without an account (user/info may be answered that way)."
+            "description": "Whether other accounts are permitted to tag this account in media; null when X does not report the media-tag permission; null when the answer was served without an account (user/info and tweet/detail may be answered that way)."
           },
           "has_custom_timelines": {
             "type": "boolean",

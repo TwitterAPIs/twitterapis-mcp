@@ -527,7 +527,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_tweet_detail",
     endpoint: "/tweet/detail",
     description:
-      "Returns the full detail of a single tweet: text, author profile, post timestamp, like/retweet/reply/quote counts (quote_count is X's own total of quote tweets), attached media, referenced quoted tweet, and parent reply context. Takes the tweet id or its full URL. source, has_community_note and is_limited_reply are null when the answer was served without an account.",
+      "Returns the full detail of a single tweet: text, author profile, post timestamp, like/retweet/reply/quote counts (quote_count is X's own total of quote tweets), attached media, referenced quoted tweet, and parent reply context. Takes the tweet id or its full URL. source, has_community_note and is_limited_reply are null when the answer was served without an account, and so are the author's parody_commentary_fan_label, can_media_tag and creator_subscriptions_enabled.",
     args: [
       "@TWEET_REF",
       "@PROJECTION",

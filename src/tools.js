@@ -628,7 +628,7 @@ export const TOOLS = [
     name: "twitter_tweet_detail",
     path: "/twitter/tweet/detail",
     description:
-      "Returns the full detail of a single tweet: text, author profile, post timestamp, like/retweet/reply/quote counts (quote_count is X's own total of quote tweets), attached media, referenced quoted tweet, and parent reply context. Takes the tweet id or its full URL. source, has_community_note and is_limited_reply are null when the answer was served without an account. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-detail",
+      "Returns the full detail of a single tweet: text, author profile, post timestamp, like/retweet/reply/quote counts (quote_count is X's own total of quote tweets), attached media, referenced quoted tweet, and parent reply context. Takes the tweet id or its full URL. source, has_community_note and is_limited_reply are null when the answer was served without an account, and so are the author's parody_commentary_fan_label, can_media_tag and creator_subscriptions_enabled. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-detail",
     shape: {
       id: z.string().optional().describe(
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
