@@ -48,6 +48,17 @@ for (const status of [401, 402, 403, 409, 429, 500, 503]) {
 }
 check("an unmapped status yields no hint", hintFor(418, "/feedback") === "", hintFor(418, "/feedback"));
 
+// --- a 429 states the API's own wait (feedback 58eef743) ------------------
+const backoff = hintFor(429, "/twitter/trends", '{"error":"internal_backoff","retry_after_seconds":98}');
+check("a 429 names the API's wait", /Wait 98 seconds before retrying/.test(backoff), backoff);
+check("a 429 with a wait never says a few seconds", !/a few seconds/i.test(backoff), backoff);
+check("a part second rounds up, never down", /Wait 3 seconds/.test(hintFor(429, "/x", '{"retry_after_seconds":2.1}')));
+check("one second is singular", /Wait 1 second before/.test(hintFor(429, "/x", '{"retry_after_seconds":1}')));
+for (const bad of [undefined, "", "<html>429</html>", "null", '{"error":"rate_limited"}', '{"retry_after_seconds":0}', '{"retry_after_seconds":"98"}']) {
+  check(`a 429 with no usable wait keeps the general hint (${String(bad)})`, hintFor(429, "/x", bad) === hintFor(429, "/x"), hintFor(429, "/x", bad));
+}
+check("the wait is read on a 429 only", hintFor(503, "/x", '{"retry_after_seconds":98}') === hintFor(503, "/x"));
+
 // --- EXACT-STRING PINS ------------------------------------------------------
 // Everything above this line is a PROPERTY check: does the feedback hint avoid the
 // word "tweet", does it mention a feedback report, does the default still carry the

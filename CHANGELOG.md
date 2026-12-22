@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.1 (2026-12-22)
+
+No tool, parameter or description changed. Still 121 tools.
+
+### Fixed
+
+- **A rate-limited call states the real wait.** Every 429 said "wait a few seconds and retry", even when the API's answer carried `retry_after_seconds` of a minute or more, so a client retried straight into a second refusal. The hint now names the API's own wait.
+
 ## 0.32.0 (2026-12-19)
 
 No tool added, removed or renamed, and every tool accepts exactly the parameters it did in 0.31.1. A minor release because the parameter text inside the inputSchemas of the 61 tools that take `fields` changed, which registries and pinned consumers read as a schema change. Still 121 tools. The text now names the response fields the API added on 2026-12-16.
