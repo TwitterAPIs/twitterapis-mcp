@@ -316,7 +316,18 @@ function paywallResult(kind, detail = "", topUpUrl) {
   };
 }
 
-export function hintFor(status, path) {
+// The API states how long to wait on a 429. "A few seconds" beside retry_after_seconds: 98 sent
+// callers straight back into a second refusal (feedback 58eef743).
+function retryAfterSeconds(body) {
+  try {
+    const n = JSON.parse(body)?.retry_after_seconds;
+    return typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.ceil(n) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function hintFor(status, path, body) {
   if (status === 401) return " (invalid or missing API key, verify TWITTERAPIS_KEY at https://www.twitterapis.com/dashboard)";
   if (status === 402) return " (insufficient credits, top up at https://www.twitterapis.com/dashboard)";
   if (status === 403) return " (access forbidden. The resource may be private or your plan does not include this endpoint)";
@@ -325,6 +336,8 @@ export function hintFor(status, path) {
     return DEFAULT_NOT_FOUND_HINT;
   }
   if (status === 409) return " (no authenticated X session for this key. Write actions and account-only reads (likes, bookmarks, DMs, home timeline, follow, post) require linking an X account/session to your key first; see https://www.twitterapis.com/dashboard)";
+  const wait = status === 429 ? retryAfterSeconds(body) : null;
+  if (wait) return ` (rate limited. Wait ${wait} second${wait === 1 ? "" : "s"} before retrying; an earlier retry is likely to be refused too)`;
   if (status === 429) return " (rate limited. Wait a few seconds and retry; reduce request frequency or increase TWITTERAPIS_TIMEOUT_MS if needed)";
   if (status >= 500) return " (upstream API error. Retry in a moment; if persistent, check https://www.twitterapis.com/status)";
   return "";
@@ -576,7 +589,7 @@ export function createServer({
         continue;
       }
       if (!res.ok) {
-        const hint = hintFor(res.status, resolvedPath);
+        const hint = hintFor(res.status, resolvedPath, body);
         lastError = {
           path: resolvedPath,
           method,
