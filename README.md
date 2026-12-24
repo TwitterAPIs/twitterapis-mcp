@@ -1,5 +1,7 @@
 # @twitterapis/mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-twitterapis-twitterapis-mcp-82691907/badge.svg)](https://www.tensorblock.co/mcp/servers/github-twitterapis-twitterapis-mcp-82691907)
+
 [![npm version](https://img.shields.io/npm/v/@twitterapis/mcp)](https://www.npmjs.com/package/@twitterapis/mcp)
 [![npm downloads](https://img.shields.io/npm/dm/@twitterapis/mcp)](https://www.npmjs.com/package/@twitterapis/mcp)
 [![license](https://img.shields.io/npm/l/@twitterapis/mcp)](./LICENSE)
