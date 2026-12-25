@@ -15868,7 +15868,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The upload did not go through, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. Any other reason, for example upstream_error or automated_block, can be temporary: wait, then upload the image again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16312,7 +16312,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16581,7 +16581,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16830,7 +16830,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20627,7 +20627,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20875,7 +20875,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21106,7 +21106,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21331,7 +21331,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21753,7 +21753,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21985,7 +21985,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22228,7 +22228,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22663,7 +22663,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22911,7 +22911,7 @@
             }
           },
           "422": {
-            "description": "The write did not apply, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
+            "description": "The write did not apply, or X did not confirm it, and the call is not billed. reason names the cause. With tweet_not_found, reply_target_not_found, user_not_found, not_authorized, duplicate or already_in_state the same call can never succeed, so do not retry it unchanged. With upstream_error X did not confirm the write, so it may have gone through: check the account before you send it again. Any other reason, for example automated_block, can be temporary: wait before you try again.",
             "content": {
               "application/json": {
                 "schema": {
