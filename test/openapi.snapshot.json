@@ -2221,6 +2221,20 @@
             "example": "20"
           },
           {
+            "name": "allow_incomplete",
+            "in": "query",
+            "required": false,
+            "description": "true (the default) or false. With false a page that would be marked incomplete is not returned: the answer is then an unbilled 503 with Retry-After. Any other value is a 400 invalid_allow_incomplete. No effect with product=People.",
+            "schema": {
+              "type": "string",
+              "description": "true (the default) or false. With false a page that would be marked incomplete is not returned: the answer is then an unbilled 503 with Retry-After. Any other value is a 400 invalid_allow_incomplete. No effect with product=People.",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "$ref": "#/components/parameters/fields"
           },
           {
@@ -6529,6 +6543,20 @@
               "example": "20"
             },
             "example": "20"
+          },
+          {
+            "name": "allow_incomplete",
+            "in": "query",
+            "required": false,
+            "description": "true (the default) or false. With false a page that would be marked incomplete is not returned: the answer is then an unbilled 503 with Retry-After. Any other value is a 400 invalid_allow_incomplete.",
+            "schema": {
+              "type": "string",
+              "description": "true (the default) or false. With false a page that would be marked incomplete is not returned: the answer is then an unbilled 503 with Retry-After. Any other value is a 400 invalid_allow_incomplete.",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           },
           {
             "$ref": "#/components/parameters/fields"

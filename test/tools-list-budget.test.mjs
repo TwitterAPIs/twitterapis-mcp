@@ -45,9 +45,12 @@ import { TOOLS } from "../src/tools.js";
 // README) and name fields_unmatched; seven tool descriptions gained their
 // completeness fields, and three tweet tools their 404 rule. 264,311 stdio and
 // 226,050 hosted, inside the same budgets.
-// About 2% headroom each.
-export const BUDGET_BYTES = 267_000;
-export const HOSTED_BUDGET_BYTES = 228_000;
+// 0.33.0 (2026-12-26): allow_incomplete on two search tools and what an incomplete page
+// means on both, the free final 422 on 26 write tools, and the List feed, replies, trends
+// and article wording: 267,336 stdio and 229,075 hosted, so the budgets move by 3,000 each.
+// About 1% headroom each.
+export const BUDGET_BYTES = 270_000;
+export const HOSTED_BUDGET_BYTES = 231_000;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BASELINE = resolve(HERE, "param-set.baseline.json");

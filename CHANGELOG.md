@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.33.0 (2026-12-26)
+
+Still 121 tools. One new parameter on two tools, and calls that used to be sent with a mistake in them are now refused before they are sent.
+
+### Added
+
+- **`allow_incomplete` on `twitter_advanced_search` and `twitter_user_mentions`.** `"true"` (the default) keeps today's behaviour. `"false"` returns a full page or an unbilled 503 with a wait, never a page marked incomplete.
+- **An incomplete answer says so in plain words.** When the API marks an answer as partial, the result carries a second text block naming the marker and the reason. The JSON itself is unchanged and stays the first block; a complete answer has no second block.
+- **Every API error prints its `request_id`.**
+
+### Changed
+
+- **Unknown argument names are refused.** They used to be dropped in silence. The error names them and lists what the tool takes. A client that adds arguments of its own to every call has to stop doing so.
+- **A call with none of an either-or pair is refused**, and so is an id, handle or post reference the API could not read. Both of a pair together still pass. Nothing is sent and nothing is charged.
+- **At most 10 calls are in flight at once**; the rest wait their turn.
+- **`twitter_list_tweets`**: when search has no capacity, a first page with no dates and product Latest comes from X's own List feed (`source` `native`), and its cursor stays on that feed.
+- **`twitter_trends`**: `copy_age_seconds` can be up to 900 when no fresh read was possible.
+- **`twitter_article_get`**: the `article_id` form answers 422, not 404, for an article that is missing or not the account's own.
+- **`twitter_tweet_replies_complete`**: `upstream_stopped` also covers a hidden section X showed but returned no reply for, and the cursor remembers such a section.
+- **26 write tools** say that a write X refuses for good is a 422 and not billed.
+- **The security contact** is emma@twitterapis.com.
+
+### Fixed
+
+- **A 503 states the API's wait**, as a 429 already did. The wait is read from the body or the `Retry-After` header, and when the API gives none the error says that instead of guessing.
+- **A write that timed out, lost its connection, was cancelled or hit a gateway error warns that it may have gone through** and to check before sending it again.
+- **A 409 asks for a linked X account only when that is the cause.** `already_member`, `not_member` and `join_requires_approval` no longer do.
+- **A 422 says it is free, and whether the same call can succeed later.**
+- **The 429 text no longer suggests raising the timeout**, which does not help.
+
 ## 0.32.1 (2026-12-22)
 
 No tool, parameter or description changed. Still 121 tools.

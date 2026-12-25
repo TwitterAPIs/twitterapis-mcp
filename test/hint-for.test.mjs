@@ -57,7 +57,8 @@ check("one second is singular", /Wait 1 second before/.test(hintFor(429, "/x", '
 for (const bad of [undefined, "", "<html>429</html>", "null", '{"error":"rate_limited"}', '{"retry_after_seconds":0}', '{"retry_after_seconds":"98"}']) {
   check(`a 429 with no usable wait keeps the general hint (${String(bad)})`, hintFor(429, "/x", bad) === hintFor(429, "/x"), hintFor(429, "/x", bad));
 }
-check("the wait is read on a 429 only", hintFor(503, "/x", '{"retry_after_seconds":98}') === hintFor(503, "/x"));
+check("a 503 names the API's wait too", /Wait 98 seconds before retrying/.test(hintFor(503, "/x", '{"retry_after_seconds":98}')));
+check("the wait is not read on a 404", hintFor(404, "/x", '{"retry_after_seconds":98}') === hintFor(404, "/x"));
 
 // --- EXACT-STRING PINS ------------------------------------------------------
 // Everything above this line is a PROPERTY check: does the feedback hint avoid the

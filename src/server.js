@@ -12,7 +12,7 @@
 
 import { createRequire } from "node:module";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { GetPromptRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, GetPromptRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { TOOLS, buildQuery, resolvePathParams, MissingPathParamError } from "./tools.js";
 
@@ -32,6 +32,8 @@ const KEY_ONLY_FREE_WRITES = KEY_ONLY.filter((t) => t.write).length;
 const SESSION_TOOLS = TOOLS.filter((t) => (t.headerArgs || []).includes("auth_token")).length;
 import { createFeedbackHandler } from "./feedback.js";
 import { annotationsFor } from "./annotations.js";
+import { incompleteNote } from "./answer-note.js";
+import { inputProblem } from "./input-check.js";
 import { PLAYBOOKS, PLAYBOOK_MIME, PROVENANCE_URI_TEMPLATE, provenanceFor } from "./playbooks.js";
 
 // Single source of truth for the version. Previously this was a literal in two
@@ -41,6 +43,9 @@ export const VERSION = createRequire(import.meta.url)("../package.json").version
 
 export const DEFAULT_BASE_URL = "https://api.twitterapis.com";
 export const DEFAULT_TIMEOUT_MS = 30000;
+// The API refuses a key's calls above 20 at once by default, so a client that fires a whole
+// batch in parallel got most of it back as refusals. Later calls wait here for a place.
+export const MAX_IN_FLIGHT = 10;
 
 // PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
 //
@@ -316,18 +321,55 @@ function paywallResult(kind, detail = "", topUpUrl) {
   };
 }
 
-// The API states how long to wait on a 429. "A few seconds" beside retry_after_seconds: 98 sent
-// callers straight back into a second refusal (feedback 58eef743).
-function retryAfterSeconds(body) {
+const jsonObject = (text) => {
   try {
-    const n = JSON.parse(body)?.retry_after_seconds;
-    return typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.ceil(n) : null;
+    const b = JSON.parse(text);
+    return b && typeof b === "object" && !Array.isArray(b) ? b : null;
   } catch {
     return null;
   }
+};
+
+// How long the API asks the caller to wait, in whole seconds, or null when it does not say.
+// "A few seconds" beside a 98 second wait sent callers straight back into a second refusal.
+// The body's retry_after_seconds wins; the Retry-After header (seconds or a date) is the
+// fallback for an answer whose body carries none.
+export function waitSeconds(body, retryAfterHeader) {
+  const n = jsonObject(body)?.retry_after_seconds;
+  if (typeof n === "number" && Number.isFinite(n) && n > 0) return Math.ceil(n);
+  const h = String(retryAfterHeader ?? "").trim();
+  if (/^\d{1,9}$/.test(h)) return Number(h) > 0 ? Number(h) : null;
+  const at = /[a-z]{3}/i.test(h) ? Date.parse(h) : NaN;
+  const left = Math.ceil((at - Date.now()) / 1000);
+  return left > 0 ? left : null;
 }
 
-export function hintFor(status, path, body) {
+// A write that stopped without an answer may have been applied, and sending it again can post
+// or message twice. Said on a timeout, a dropped connection, a cancel and a gateway failure.
+export const WRITE_UNKNOWN_HINT =
+  " This write may have gone through: check the account's current state before sending it again.";
+// Failures that happen before a request leaves, so nothing can have been applied.
+const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+// The API's own account of a write X never answered; its message says what to do next.
+const WRITE_OUTCOME_STATED = new Set(["connection_failed", "not_sent", "no_answer"]);
+
+// 422: the API took the call and it was not applied (or, on an owner article read, nothing was
+// read). Always free. These reasons, or the API's own not_applied message, mean for good.
+const FINAL_REASONS = new Set([
+  "tweet_not_found", "reply_target_not_found", "user_not_found", "not_authorized", "duplicate", "already_in_state",
+  "no_op_declined", "article_published", "validation_failed", "invalid_lifecycle", "invalid_title",
+]);
+function hint422(path, body) {
+  const b = jsonObject(body);
+  const final =
+    b?.retryable !== true &&
+    (b?.retryable === false || FINAL_REASONS.has(b?.reason) || (b?.error === "not_applied" && typeof b?.message === "string") || path === "/twitter/article/get");
+  return final
+    ? " (refused, not billed. The same call will be refused again)"
+    : " (not applied, not billed. reason in the body names the cause; upstream_error, automated_block, rate_limited and media_not_ready can pass with time)";
+}
+
+export function hintFor(status, path, body, { retryAfter, write = false } = {}) {
   if (status === 401) return " (invalid or missing API key, verify TWITTERAPIS_KEY at https://www.twitterapis.com/dashboard)";
   if (status === 402) return " (insufficient credits, top up at https://www.twitterapis.com/dashboard)";
   if (status === 403) return " (access forbidden. The resource may be private or your plan does not include this endpoint)";
@@ -335,11 +377,32 @@ export function hintFor(status, path, body) {
     for (const [re, h] of NOT_FOUND_HINTS) if (re.test(path || "")) return h;
     return DEFAULT_NOT_FOUND_HINT;
   }
-  if (status === 409) return " (no authenticated X session for this key. Write actions and account-only reads (likes, bookmarks, DMs, home timeline, follow, post) require linking an X account/session to your key first; see https://www.twitterapis.com/dashboard)";
-  const wait = status === 429 ? retryAfterSeconds(body) : null;
-  if (wait) return ` (rate limited. Wait ${wait} second${wait === 1 ? "" : "s"} before retrying; an earlier retry is likely to be refused too)`;
-  if (status === 429) return " (rate limited. Wait a few seconds and retry; reduce request frequency or increase TWITTERAPIS_TIMEOUT_MS if needed)";
-  if (status >= 500) return " (upstream API error. Retry in a moment; if persistent, check https://www.twitterapis.com/status)";
+  if (status === 409) {
+    // Other 409s (already_member, not_member, join_requires_approval) are about the target,
+    // and linking an account would not change them.
+    const err = jsonObject(body)?.error;
+    if (typeof err === "string" && err !== "session_required") return " (conflict with the current state. error in the body names the cause)";
+    return " (no authenticated X session for this key. Write actions and account-only reads (likes, bookmarks, DMs, home timeline, follow, post) require linking an X account/session to your key first; see https://www.twitterapis.com/dashboard)";
+  }
+  if (status === 422) return hint422(path, body);
+  const wait = status === 429 || status >= 500 ? waitSeconds(body, retryAfter) : null;
+  const waitText = wait ? `Wait ${wait} second${wait === 1 ? "" : "s"} before retrying` : "";
+  if (status === 429) {
+    return wait
+      ? ` (rate limited. ${waitText}; an earlier retry is likely to be refused too)`
+      : " (rate limited. The API did not say how long to wait; pause before retrying and send fewer calls at once)";
+  }
+  if (status === 503) {
+    return wait
+      ? ` (temporarily unavailable. ${waitText}; an earlier retry is likely to be refused too)`
+      : " (temporarily unavailable. The API did not say how long to wait; pause before retrying, and if it persists check https://www.twitterapis.com/status)";
+  }
+  if (status >= 500 && write) {
+    return WRITE_OUTCOME_STATED.has(jsonObject(body)?.reason)
+      ? " (upstream API error. message in the body says whether the write went through)"
+      : ` (upstream API error.${WRITE_UNKNOWN_HINT})`;
+  }
+  if (status >= 500) return ` (upstream API error. ${waitText || "Retry in a moment"}; if persistent, check https://www.twitterapis.com/status)`;
   return "";
 }
 
@@ -356,7 +419,7 @@ export const INSTRUCTIONS = [
   "twitterapis.com MCP server. Read tools cost credits (see each description); account, monitoring and feedback tools are free.",
   // Feedback first: Claude Code keeps only the first 2048 chars of a server's instructions
   // (MAX_INSTRUCTIONS below), so the consent rule must sit well inside that window.
-  "Feedback: if a twitterapis tool call fails with an error other than 401/402/409/429 and the user has to work around it, if the user asks for something no twitterapis tool covers, " +
+  "Feedback: if a twitterapis tool call fails with an error other than 401/402/409/422/429 and the user has to work around it, if the user asks for something no twitterapis tool covers, " +
     "if a documented field comes back empty or wrong, or if the user is frustrated with a result, draft a report with twitter_feedback_send (action \"draft\"). " +
     "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), optionally after a one-line summary of the goal in your own words, never a quote; identifiers only, never payloads, keys or secrets. " +
     "Never send a draft unless the user names it after reviewing action \"list\"; send only the ids the user named.",
@@ -400,6 +463,7 @@ export const PER_CALL_CREDENTIALS_SENTENCE = " Per-call auth_token and ct0 are a
  *        that has already authenticated the caller some other way (an OAuth
  *        token resolved to an account) and forwards calls over its own trusted
  *        channel. When set, no API key is required or sent.
+ * @param {number} [opts.maxInFlight]      calls sent at once, default 10; later ones wait their turn
  * @param {boolean} [opts.inlineCredentials=true]
  *        false hides the per-call X session args (each tool's headerArgs: auth_token,
  *        ct0, proxy_url, user_agent) from every tool schema and drops them from calls.
@@ -417,6 +481,7 @@ export function createServer({
   sleepImpl = (ms) => new Promise((r) => setTimeout(r, ms)),
   retryDelaysMs = [3000, 8000],
   inlineCredentials = true,
+  maxInFlight = MAX_IN_FLIGHT,
 } = {}) {
   const BASE_URL = String(baseUrl).replace(/\/+$/, "");
   const REQUEST_TIMEOUT_MS = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
@@ -426,6 +491,38 @@ export function createServer({
   // error branch; the tool name is added by the registration wrapper below.
   // Per server, so one caller's failure never reaches another caller's draft.
   let lastError = null;
+
+  // ── Calls in flight ────────────────────────────────────────────────────────
+  // Per server, so per caller. Resolves true with a place, false when the call was
+  // cancelled while it waited for one.
+  let inFlight = 0;
+  const queue = [];
+  const takePlace = (signal) => {
+    if (signal?.aborted) return Promise.resolve(false);
+    if (inFlight < maxInFlight) {
+      inFlight++;
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const start = () => { signal?.removeEventListener?.("abort", drop); resolve(true); };
+      const drop = () => { queue.splice(queue.indexOf(start), 1); resolve(false); };
+      queue.push(start);
+      signal?.addEventListener?.("abort", drop, { once: true });
+    });
+  };
+  const freePlace = () => {
+    const next = queue.shift();
+    if (next) next();
+    else inFlight--;
+  };
+  async function callEndpoint(...call) {
+    if (!(await takePlace(call[5]?.signal))) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
+    try {
+      return await sendCall(...call);
+    } finally {
+      freePlace();
+    }
+  }
 
   // ── REST call ──────────────────────────────────────────────────────────────
   // Most endpoints (GET reads and the simple POST writes alike) read their params
@@ -438,7 +535,7 @@ export function createServer({
   // substitute into the URL template) and callEndpoint splices them into path
   // before building the query string or body, so a pathParams arg never leaks
   // into either.
-  async function callEndpoint(path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
+  async function sendCall(path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
     if (!apiKey && !authHeaders) return paywallResult("no_key");
     // A per-tool budget (callTimeoutFor) can only RAISE the configured
     // timeout; an invalid one is ignored rather than aborting every call at once.
@@ -540,6 +637,7 @@ export function createServer({
     // a request the API may already have handled is never sent twice (a gateway
     // 504 is not retried for that reason).
     const canRetry = method === "GET";
+    const write = !canRetry;
     // Only a REFUSED connection is retried: the request never reached the API,
     // so it cannot have been handled or billed. A reset, a broken pipe or a
     // socket dropped mid-answer can all happen after the API did the work, and
@@ -589,25 +687,30 @@ export function createServer({
         continue;
       }
       if (!res.ok) {
-        const hint = hintFor(res.status, resolvedPath, body);
+        const hint = hintFor(res.status, resolvedPath, body, { retryAfter: res.headers.get("retry-after"), write });
+        // Printed so a failure can be reported by id; shape-checked because it is echoed.
+        const requestId = res.headers.get("x-request-id") || undefined;
+        const idText = /^[\w.:-]{1,100}$/.test(requestId || "") ? ` [request_id ${requestId}]` : "";
         lastError = {
           path: resolvedPath,
           method,
           status: res.status,
-          requestId: res.headers.get("x-request-id") || undefined,
+          requestId,
           ts: Date.now(),
         };
-        // Credential, credit, session, rate-limit and not-found failures are the
-        // caller's situation (a 404 is almost always a wrong id), not a product
-        // defect; everything else may be one, and the model reads error bodies
-        // closely, so the pointer lives here.
+        // Credential, credit, session, rate-limit, refused-write and not-found failures
+        // are the caller's situation (a 404 is almost always a wrong id) and a full
+        // service (no_capacity) passes with its wait: none is a product defect. Everything
+        // else may be one, and the model reads error bodies closely, so the pointer
+        // lives here.
         const feedbackHint =
-          res.status === 401 || res.status === 402 || res.status === 404 || res.status === 409 || res.status === 429
+          res.status === 401 || res.status === 402 || res.status === 404 || res.status === 409 || res.status === 422 || res.status === 429 ||
+          (res.status === 503 && jsonObject(body)?.error === "no_capacity")
             ? ""
             : " If this blocked the user's task and looks like a defect or a missing capability, draft a report with twitter_feedback_send (queued locally until the user reviews it).";
         const pw = classifyPaywall(res.status, body);
-        if (pw) return paywallResult(pw, `HTTP ${res.status}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined);
-        return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}: ${body.slice(0, 1200)}${feedbackHint}` }] };
+        if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined);
+        return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${body.slice(0, 1200)}${feedbackHint}` }] };
       }
       // A success clears the record so a later draft never inherits an old
       // failure's endpoint or request id (review 2026-09-04: a delete's draft
@@ -621,14 +724,15 @@ export function createServer({
         await pause(retryDelaysMs[attempt++]);
         continue;
       }
-      if (cancelled()) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
       const code = err?.cause?.code ?? err?.code;
+      const unknown = write && !NEVER_SENT.has(code) ? WRITE_UNKNOWN_HINT : "";
+      if (cancelled()) return { isError: true, content: [{ type: "text", text: `Request cancelled by the caller.${unknown}` }] };
       const timedOut = err?.name === "AbortError";
       const msg = timedOut
         ? `timed out after ${CALL_TIMEOUT_MS}ms`
         : `${err?.message || String(err)}${code ? ` (${code})` : ""}`;
       lastError = { path: resolvedPath, method, status: null, error: msg.slice(0, 200), ts: Date.now() };
-      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${timedOut ? timeoutHint : ""}` }] };
+      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${(timedOut && timeoutHint) || (unknown && `.${unknown}`)}` }] };
     } finally {
       clearTimeout(timer);
       callerSignal?.removeEventListener?.("abort", onCancel);
@@ -668,6 +772,9 @@ export function createServer({
   // prompts/get handler through the low-level Server the first time a prompt is
   // registered; wrapping setRequestHandler here, before that, defaults a missing
   // `arguments` to {} and leaves every other request untouched.
+  // tools/call goes through the same wrapper: the SDK strips an argument the schema does
+  // not list before a handler can see it, so the check has to read the request itself.
+  const acceptedArgs = new Map(); // tool name -> argument names offered; filled as tools register
   {
     const low = server.server;
     const setRequestHandler = low.setRequestHandler.bind(low);
@@ -676,7 +783,14 @@ export function createServer({
         schema,
         schema === GetPromptRequestSchema
           ? (request, extra) => handler({ ...request, params: { ...request.params, arguments: request.params?.arguments ?? {} } }, extra)
-          : handler,
+          : schema === CallToolRequestSchema
+            ? (request, extra) => {
+                const { name, arguments: args = {} } = request.params;
+                const problem = acceptedArgs.has(name) ? inputProblem(name, acceptedArgs.get(name), args) : null;
+                if (problem) return { isError: true, content: [{ type: "text", text: `${problem} Nothing was sent, so nothing was charged.` }] };
+                return handler(request, extra);
+              }
+            : handler,
       );
   }
   for (const p of PLAYBOOKS) {
@@ -772,6 +886,8 @@ export function createServer({
           // failure; two tools share /monitor/{id} (POST update, DELETE remove).
           if (resolved === lastError.path && method === lastError.method) lastError.tool = tool.name;
         }
+        const note = result?.isError ? null : incompleteNote(result?.content?.[0]?.text, { allowIncomplete: "allow_incomplete" in tool.shape });
+        if (note) result.content.push({ type: "text", text: note });
         return result;
       };
     }
@@ -788,6 +904,7 @@ export function createServer({
       // Nothing in a hosted description may offer per-call cookies the schema no longer takes.
       description = description.split(PER_CALL_CREDENTIALS_SENTENCE).join("");
     }
+    acceptedArgs.set(tool.name, Object.keys(shape || {}));
     server.registerTool(
       tool.name,
       { title, description, inputSchema: shape, annotations },

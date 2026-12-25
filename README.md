@@ -359,6 +359,10 @@ To resume, pass the `next_cursor` straight back in as `cursor` and repeat until 
 First call, `twitter_user_tweets_complete`: `{ user_id: "44196397", max: 800 }`
 Then, while `next_cursor` is non-null: `{ user_id: "44196397", max: 800, cursor: "<next_cursor from previous response>" }`
 
+### Search pages that are not complete
+
+`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `upstream_soft_limit` or `sample` (some of the matches, with counts it does not have set to null). To poll for full pages only, pass `allow_incomplete: "false"`: the call then returns a full page or an unbilled 503 that states how long to wait.
+
 ### Monitor brand mentions
 
 > "Show me recent tweets mentioning @twitterapis"
@@ -379,7 +383,17 @@ count: 50
 
 **`HTTP 404 (not found)`** The user, tweet, or list may have been deleted, suspended, or the id/handle is wrong.
 
-**`HTTP 429 (rate limited)`** Wait a few seconds and retry. If you hit this frequently, add `"TWITTERAPIS_TIMEOUT_MS": "60000"` to your env config and space out bulk requests.
+**`HTTP 429 (rate limited)`** The error states the wait the API asked for; retry after it. When the API gives none, the error says so. The server sends at most 10 calls at once and queues the rest.
+
+**`HTTP 503 (temporarily unavailable)`** The error states the wait the same way. With `allow_incomplete: "false"` on a search it also means no full page was available; that call is not billed.
+
+**`HTTP 422`** X refused the write, or no article was read. Not billed. The error says whether the same call can succeed later.
+
+**`... does not take "x"` / `... needs a or b` / `... is not a numeric id`** The arguments were checked before anything was sent: an argument name the tool does not have, none of an either-or pair, or a value of the wrong shape. Nothing is charged.
+
+**`Note: this answer is not complete`** The API marked the answer as partial (`incomplete`, `partial`, `complete: false`, `is_complete: false`, `coverage`). The JSON is unchanged; the note is a second text block after it.
+
+**`This write may have gone through`** A write timed out or lost its connection before an answer came. Check the account before sending it again.
 
 **`Request failed: timed out after 30000ms`** The default timeout is 30 s. For large paginated fetches set `TWITTERAPIS_TIMEOUT_MS` to a higher value (e.g. `60000`).
 

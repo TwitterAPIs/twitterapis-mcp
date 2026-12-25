@@ -89,7 +89,12 @@ const server = (fetchImpl, extra = {}) =>
 }
 {
   sleeps.length = 0;
-  const r = await server(fetch, { baseUrl: "http://127.0.0.1:59981" }).callEndpoint("/twitter/user/info", { username: "x" });
+  // A port the system just handed out and closed: a fixed number can be in use on the machine.
+  const gone = createHttp();
+  await new Promise((r) => gone.listen(0, "127.0.0.1", r));
+  const { port } = gone.address();
+  await new Promise((r) => gone.close(r));
+  const r = await server(fetch, { baseUrl: `http://127.0.0.1:${port}` }).callEndpoint("/twitter/user/info", { username: "x" });
   assert.equal(r.isError, true);
   assert.deepEqual(sleeps, [3, 8]);
   assert.match(r.content[0].text, /ECONNREFUSED/);
