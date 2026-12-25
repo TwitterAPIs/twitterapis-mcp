@@ -1986,6 +1986,13 @@
                         "$ref": "#/components/schemas/Tweet"
                       }
                     },
+                    "users": {
+                      "type": "array",
+                      "description": "Matching accounts. Present only with product=People, where tweets is empty.",
+                      "items": {
+                        "$ref": "#/components/schemas/User"
+                      }
+                    },
                     "count": {
                       "type": "integer",
                       "description": "Number of items returned in this page."
@@ -2041,7 +2048,7 @@
             }
           },
           "400": {
-            "description": "bad_request: a missing or malformed parameter. reason query_too_long: query is 512 UTF-8 bytes or more (the limit is 511). Nothing is sent to X and the call is not billed. query_bytes is the size you sent and max_query_bytes the limit. Split a long OR list into several shorter queries. reason invalid_allow_incomplete: allow_incomplete is neither true nor false (lower case). Nothing is sent to X and the call is not billed.",
+            "description": "bad_request: a missing or malformed parameter. reason query_too_long: query is 512 UTF-8 bytes or more (the limit is 511). Nothing is sent to X and the call is not billed. query_bytes is the size you sent and max_query_bytes the limit. Split a long OR list into several shorter queries. reason invalid_allow_incomplete: allow_incomplete is neither true nor false (lower case). Nothing is sent to X and the call is not billed. reason invalid_date_operator: a since: or until: value written as YYYY-MM-DD is not a real calendar date. reason invalid_cursor: cursor is not one this API returned, for example a post id. Neither call is billed.",
             "content": {
               "application/json": {
                 "schema": {
