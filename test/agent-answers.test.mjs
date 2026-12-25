@@ -158,6 +158,9 @@ const MAY = /may have gone through/;
   for (const code of ["ENETUNREACH", "EHOSTUNREACH"]) {
     assert.doesNotMatch(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, unreachable(code, "connect"))), MAY, code);
     assert.match(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, unreachable(code, "read"))), MAY, code);
+    // Every address of the host was tried and none connected: Node gives an AggregateError with a code and no syscall.
+    const all = async () => { throw Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new AggregateError([], ""), { code }) }); };
+    assert.doesNotMatch(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, all)), MAY, code);
   }
   // Refused by fetch itself, before any connection.
   const refused = textOf(await run("twitter_create_tweet", { text: "hi", auth_token: "a\u0001b", ct0: "c" }, fetch));
@@ -273,6 +276,9 @@ const MAY = /may have gone through/;
   assert.doesNotMatch(unsure, /not applied, not billed|can pass with time/);
   const owner = textOf(await run("twitter_article_get", { article_id: "1" }, answer(422, { article: null, reason: "upstream_error" })));
   assert.match(owner, /same call will be refused again/);
+  // Not a write to the account: this one can pass, and the text says so.
+  const chat = textOf(await run("twitter_grok_chat", { message: "hi" }, answer(422, { answer: null, reason: "upstream_error" })));
+  assert.match(chat, /upstream_error and media_not_ready can pass with time/);
   ok("a 422 is said to be free, and final when its reason is");
 }
 {

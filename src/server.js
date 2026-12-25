@@ -350,11 +350,12 @@ export const WRITE_UNKNOWN_HINT =
 const CHANGES_NOTHING = /^\/twitter\/(grok\/chat(\/submit)?|media\/upload|webhook\/[^/]+\/test)$/;
 // Failures that happen before a request leaves, so nothing can have been applied.
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_INVALID_ARG"]);
-// An open connection can end with these too, after the call was sent, so only the connect step proves it was not.
+// An open connection can end with these too, after the call was sent, so only the connect step proves it was not
+// (an AggregateError is that step too: every address of the host was tried and none connected).
 const UNREACHABLE = new Set(["ENETUNREACH", "EHOSTUNREACH"]);
 const neverSent = (err) => {
   const code = err?.cause?.code ?? err?.code;
-  return NEVER_SENT.has(code) || (UNREACHABLE.has(code) && (err?.cause ?? err).syscall === "connect");
+  return NEVER_SENT.has(code) || (UNREACHABLE.has(code) && ((err?.cause ?? err).syscall === "connect" || err?.cause instanceof AggregateError));
 };
 const HEADER_ERROR =
   "A header value (the API key, auth_token, ct0, user_agent or proxy_url) has a character a header cannot carry, such as a line break. Nothing was sent.";
@@ -376,7 +377,7 @@ function hint422(path, body, write) {
     (b?.retryable === false || FINAL_REASONS.has(b?.reason) || (b?.error === "not_applied" && typeof b?.message === "string") || path === "/twitter/article/get");
   return final
     ? " (refused, not billed. The same call will be refused again)"
-    : " (not applied, not billed. reason in the body names the cause; automated_block, rate_limited and media_not_ready can pass with time)";
+    : ` (not applied, not billed. reason in the body names the cause; automated_block, rate_limited${write ? "" : ", upstream_error"} and media_not_ready can pass with time)`;
 }
 
 export function hintFor(status, path, body, { retryAfter, write = false } = {}) {

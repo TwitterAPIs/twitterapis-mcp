@@ -399,12 +399,12 @@ for (const t of [GROK, GROK_SUBMIT]) {
 }
 
 // Every pinned spec path has to exist in the snapshot, or a refresh or a parity
-// run dies on it; the pin is what keeps grok/config's corrected free price.
+// run dies on it. grok/config was pinned for its price: it has to stay free without the pin.
 {
   const { LEAD_PATHS } = await import("../scripts/openapi-lead.mjs");
   const { readFileSync } = await import("node:fs");
   const snap = JSON.parse(readFileSync(new URL("./openapi.snapshot.json", import.meta.url), "utf8"));
-  check("every LEAD_PATHS entry is in the snapshot", LEAD_PATHS.length > 0 && LEAD_PATHS.every((p) => snap.paths[p]));
+  check("every LEAD_PATHS entry is in the snapshot", LEAD_PATHS.every((p) => snap.paths[p]));
   check("the snapshot keeps grok/config free", snap.paths["/grok/config"]?.get?.["x-cost-usd"] === 0);
 }
 
