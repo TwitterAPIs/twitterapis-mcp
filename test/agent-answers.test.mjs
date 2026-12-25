@@ -2,7 +2,7 @@
 // answer says so, a refusal hands over the wait, an interrupted write says it may have
 // happened, every error carries its request id, and calls do not all leave at once.
 import assert from "node:assert/strict";
-import { createServer, hintFor } from "../src/server.js";
+import { createServer, hintFor, waitSeconds } from "../src/server.js";
 import { TOOLS } from "../src/tools.js";
 
 let n = 0;
@@ -30,6 +30,13 @@ for (const name of [SEARCH, "twitter_user_mentions"]) {
   ok("allow_incomplete takes true or false only and reaches the API");
 }
 
+for (const name of [SEARCH, "twitter_user_mentions"]) {
+  const text = TOOLS.find((t) => t.name === name).shape.allow_incomplete.description;
+  assert.doesNotMatch(text, /full page/, `${name} promises a full page`);
+  assert.match(text, /empty page is still returned/, name);
+}
+ok("allow_incomplete=false promises no page marked incomplete, not a full page");
+
 // ── product values the API reads; any other was answered with Latest results ──
 {
   const values = (name) => TOOLS.find((t) => t.name === name).shape.product.unwrap().options.slice().sort();
@@ -52,6 +59,7 @@ for (const name of [SEARCH, "twitter_user_mentions"]) {
   assert.match(note, /incomplete_reason: sample/);
   assert.match(note, /next_cursor/);
   assert.match(note, /allow_incomplete/);
+  assert.match(note, /empty page is still returned/);
   assert.ok(!r.isError);
   const other = await run("twitter_tweet_replies_complete", { id: "20" }, answer(200, { complete: false, stop_reason: "upstream_stopped", next_cursor: null }));
   assert.match(other.content[1].text, /complete: false, stop_reason: upstream_stopped/);
@@ -63,8 +71,10 @@ for (const [label, body] of [
   ["is_complete", { is_complete: false }],
   ["is_partial", { is_partial: true }],
   ["coverage", { coverage: "unknown" }],
+  ["coverage", { coverage: "partial" }],
   ["unfinished", { unfinished: ["a"] }],
   ["members_truncated", { members_truncated: true }],
+  ["moderators_truncated", { moderators_truncated: true }],
 ]) {
   const r = await run("twitter_user_tweets", { username: "x" }, answer(200, body));
   assert.equal(r.content.length, 2, `${label} gave no note`);
@@ -113,6 +123,18 @@ ok("a 429 or 503 with Retry-After hands the wait to the agent on every tool that
   ok("the wait is read from the body or the header, as seconds or a date, and a missing one is said to be missing");
 }
 
+{
+  const DAY = 86_400;
+  assert.equal(waitSeconds(JSON.stringify({ retry_after_seconds: DAY }), null), DAY);
+  assert.equal(waitSeconds("{}", String(DAY)), DAY);
+  for (const [body, header] of [
+    [{ retry_after_seconds: DAY + 1 }], [{ retry_after_seconds: 1e300 }],
+    [{}, String(DAY + 1)], [{}, "999999999"], [{}, "Fri, 01 Jan 2099 00:00:00 GMT"],
+  ]) assert.equal(waitSeconds(JSON.stringify(body), header), null, JSON.stringify([body, header]));
+  assert.equal(waitSeconds('{"retry_after_seconds":1e300}', "30"), 30, "the header still counts when the body's wait is unusable");
+  ok("a wait above one day is treated as no usable wait");
+}
+
 // ── an interrupted write ─────────────────────────────────────────────────────
 const hang = (_u, init) => new Promise((_res, rej) => init.signal.addEventListener("abort", () => rej(Object.assign(new Error("aborted"), { name: "AbortError" }))));
 const MAY = /may have gone through/;
@@ -139,7 +161,92 @@ const MAY = /may have gone through/;
   }
   const own = textOf(await run("twitter_create_tweet", { text: "hi" }, answer(502, { error: "error", reason: "not_sent", message: "Nothing was posted. It is safe to send it again." })));
   assert.doesNotMatch(own, MAY, "the API said what happened, so nothing contradicts it");
+  for (const status of [400, 409]) {
+    for (const error of ["bad_request", "already_member", "session_required"]) {
+      assert.doesNotMatch(textOf(await run("twitter_community_join", { community_id: "12345" }, answer(status, { error }))), MAY, `${status} ${error}`);
+    }
+  }
   ok("a write whose connection dropped or whose gateway failed carries it too; one that never left does not");
+}
+
+{
+  // The gateway also answers this when the API stops after it has taken the post.
+  const RESTART = '{"error":"gateway_restarting","message":"The API is restarting.","retry_after":10}';
+  for (const body of [RESTART, "<html>503 Service Temporarily Unavailable</html>", "", "[]"]) {
+    const t = textOf(await run("twitter_create_tweet", { text: "hi" }, answer(503, body, { "Retry-After": "10" })));
+    assert.match(t, MAY, `503 ${body}`);
+    assert.match(t, /before sending it again/);
+    assert.match(t, /Wait 10 seconds/);
+    assert.doesNotMatch(t, /before retrying/, "a write is checked first, not retried after the wait");
+    const none = textOf(await run("twitter_create_tweet", { text: "hi" }, answer(503, body)));
+    assert.match(none, MAY);
+    assert.match(none, /did not say how long to wait/);
+    const read = textOf(await run(SEARCH, { query: "a" }, answer(503, body, { "Retry-After": "10" })));
+    assert.doesNotMatch(read, MAY);
+    assert.match(read, /Wait 10 seconds before retrying/);
+  }
+  const full = textOf(await run("twitter_create_tweet", { text: "hi" }, answer(503, { error: "no_capacity", retry_after_seconds: 30 })));
+  assert.doesNotMatch(full, MAY);
+  assert.match(full, /Wait 30 seconds before retrying/);
+  ok("a write answered 503 by the gateway says it may have gone through and gives the wait; the API's own 503 and a read's do not");
+}
+{
+  const cancel = async (name, args) => {
+    const ctrl = new AbortController();
+    const cancelSoon = (u, init) => { setTimeout(() => ctrl.abort(), 5); return hang(u, init); };
+    return textOf(await build(cancelSoon).server._registeredTools[name].handler(args, { signal: ctrl.signal }));
+  };
+  const w = await cancel("twitter_create_tweet", { text: "hi" });
+  assert.match(w, /cancelled/);
+  assert.match(w, MAY);
+  assert.doesNotMatch(await cancel(SEARCH, { query: "a" }), MAY);
+  ok("a write cancelled after it was sent says it may have gone through; a cancelled read does not");
+}
+{
+  // These send a POST and leave the account as it was, so there is nothing to check.
+  const timedOut = async () => { throw Object.assign(new Error("aborted"), { name: "AbortError" }); };
+  const drop = async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } }); };
+  for (const [name, args] of [
+    ["twitter_grok_chat", { message: "hi" }],
+    ["twitter_grok_chat_submit", { message: "hi" }],
+    ["twitter_media_upload", { media: "aGk=" }],
+    ["twitter_monitor_webhook_test", { id: "wh_1" }],
+  ]) {
+    for (const impl of [drop, timedOut, answer(502, "<html></html>"), answer(503, '{"error":"gateway_restarting"}'), answer(500, {})]) {
+      const r = await run(name, args, impl);
+      assert.equal(r.isError, true, name);
+      assert.doesNotMatch(textOf(r), /may have gone through|check the account/, name);
+    }
+  }
+  assert.match(textOf(await run("twitter_monitor_webhook_delete", { id: "wh_1" }, drop)), MAY);
+  ok("a call that changes nothing on the account never asks to check it");
+}
+
+// ── a header value that cannot be sent ───────────────────────────────────────
+{
+  const MARK = "do-not-repeat-me";
+  let sent = 0;
+  const count = async () => { sent++; return new Response("{}"); };
+  for (const [name, args, extra] of [
+    ["twitter_create_tweet", { text: "hi", auth_token: `${MARK}\nx`, ct0: "c" }],
+    ["twitter_create_tweet", { text: "hi", auth_token: "a", ct0: `${MARK}\u2026` }],
+    ["twitter_create_tweet", { text: "hi", proxy_url: `http://u:${MARK}\n@h:1` }],
+    [SEARCH, { query: "a" }, { apiKey: `${MARK}\nx` }],
+  ]) {
+    // The real fetch too: it is the one that repeats the value. Nothing listens there.
+    for (const impl of [count, fetch]) {
+      const made = build(impl, { baseUrl: "http://127.0.0.1:9", ...extra });
+      const t = textOf(await made.server._registeredTools[name].handler(args, {}));
+      assert.ok(!t.includes(MARK), `${name} echoed a header value`);
+      assert.match(t, /Nothing was sent/);
+      assert.doesNotMatch(t, MAY);
+      const last = made.getLastError();
+      assert.match(last.error, /Nothing was sent/);
+      assert.ok(!JSON.stringify(last).includes(MARK), "the last error carries a header value");
+    }
+  }
+  assert.equal(sent, 0);
+  ok("a header value that cannot be sent gives a fixed sentence, never the value");
 }
 
 // ── 422, 409 and the request id ──────────────────────────────────────────────
@@ -185,15 +292,45 @@ const MAY = /may have gone through/;
   ok("60 calls at once leave 10 at a time, and a failed one frees its place");
 }
 {
-  const s = build(hang, { timeoutMs: 40 }).server._registeredTools[SEARCH];
+  const s = build(hang, { timeoutMs: 500 }).server._registeredTools[SEARCH];
   const first = Array.from({ length: 10 }, () => s.handler({ query: "a" }, {}));
   const ctrl = new AbortController();
-  const t0 = Date.now();
+  let ended = false;
+  for (const p of first) p.then(() => { ended = true; });
   const waiting = s.handler({ query: "a" }, { signal: ctrl.signal });
   ctrl.abort();
   assert.match(textOf(await waiting), /cancelled/);
-  assert.ok(Date.now() - t0 < 30, "a cancelled call waited for a place");
+  assert.ok(!ended, "a cancelled call waited for a place");
   await Promise.all(first);
   ok("a call cancelled while it waits for a place returns at once");
 }
+const within = (p, what) => Promise.race([p, new Promise((_r, rej) => setTimeout(() => rej(new Error(what)), 1000).unref())]);
+{
+  // The one place is held, a waiting call is cancelled, and the place still goes on.
+  const open = [];
+  const s = build(() => new Promise((r) => open.push(() => r(new Response("{}")))), { maxInFlight: 1 }).server._registeredTools[SEARCH];
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const first = s.handler({ query: "a" }, {});
+  await tick();
+  const ctrl = new AbortController();
+  const waiting = s.handler({ query: "b" }, { signal: ctrl.signal });
+  ctrl.abort();
+  assert.match(textOf(await waiting), /cancelled/);
+  open.shift()();
+  await first;
+  const next = s.handler({ query: "c" }, {});
+  await tick();
+  assert.equal(open.length, 1, "the place was lost with the cancelled call");
+  open.shift()();
+  assert.ok(!(await next).isError);
+  ok("a call cancelled while it waits does not keep a place");
+}
+for (const maxInFlight of [0, NaN, -1, null]) {
+  let live = 0, peak = 0;
+  const slow = async () => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 2)); live--; return new Response("{}"); };
+  const s = build(slow, { maxInFlight }).server._registeredTools[SEARCH];
+  await within(Promise.all(Array.from({ length: 25 }, () => s.handler({ query: "a" }, {}))), `maxInFlight ${maxInFlight} stalled every call`);
+  assert.equal(peak, 10, `maxInFlight ${maxInFlight}`);
+}
+ok("a maxInFlight that is not a positive number falls back to 10");
 console.log(`\nagent-answers: ${n} checks passed`);

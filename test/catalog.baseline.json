@@ -1,5 +1,5 @@
 {
-  "toolCount": 121,
+  "toolCount": 120,
   "order": [
     "twitter_advanced_search",
     "twitter_user_search",
@@ -41,7 +41,6 @@
     "twitter_community_members",
     "twitter_community_moderators",
     "twitter_community_tweets",
-    "twitter_community_memberships",
     "twitter_creator_commentary_video",
     "twitter_grok_chat",
     "twitter_grok_chat_submit",
@@ -174,7 +173,7 @@
             "type": "string"
           },
           "allow_incomplete": {
-            "description": "\"true\" (default) returns a page marked incomplete when that is all there is. \"false\" returns a full page or an unbilled 503 with a wait. Any other value is a 400.",
+            "description": "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
             "type": "string",
             "enum": [
               "true",
@@ -975,7 +974,7 @@
             "type": "string"
           },
           "allow_incomplete": {
-            "description": "\"true\" (default) returns a page marked incomplete when that is all there is. \"false\" returns a full page or an unbilled 503 with a wait. Any other value is a 400.",
+            "description": "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
             "type": "string",
             "enum": [
               "true",
@@ -1878,7 +1877,7 @@
       "write": false,
       "destructive": false,
       "jsonBody": false,
-      "description": "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest comes from X's own List feed (source native, search_query null) at the same price, and its next_cursor stays on that feed. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/list-data/list-tweets",
+      "description": "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest can come from X's own List feed (source native, search_query null) at the same price, and its next_cursor then stays on that feed; any other call ends in an unbilled 503 with a wait. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/list-data/list-tweets",
       "args": [
         "list_id",
         "since",
@@ -2372,59 +2371,6 @@
         },
         "required": [
           "community_id"
-        ]
-      }
-    },
-    "twitter_community_memberships": {
-      "name": "twitter_community_memberships",
-      "path": "/twitter/community/memberships",
-      "method": "GET",
-      "write": false,
-      "destructive": false,
-      "jsonBody": false,
-      "description": "The INVERSE community lookup: given a numeric X USER id, lists the communities that account belongs to, cursor-paginated. Each row is the FULL community object (member counts, rules, topic, policies, admin and creator). Takes a numeric user id ONLY, not a @handle. An EMPTY communities array is a real, successful answer (the account is in no communities), not a not-found. role / can_join / is_pinned / viewer_relationship_type are null on every community returned, because this public read does not run as your account. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/communities/community-memberships",
-      "args": [
-        "user_id",
-        "count",
-        "cursor",
-        "fields",
-        "compact"
-      ],
-      "required": [
-        "user_id"
-      ],
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "description": "Numeric X user id, e.g. '1281109705495130113'. Not a @handle and not a community id."
-          },
-          "count": {
-            "description": "Max communities to return for this page. Defaults to 20 and is clamped to 1-100.",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          },
-          "cursor": {
-            "description": "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
-            "type": "string"
-          },
-          "fields": {
-            "description": "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
-            "type": "string"
-          },
-          "compact": {
-            "description": "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
-            "type": "string",
-            "enum": [
-              "1",
-              "true"
-            ]
-          }
-        },
-        "required": [
-          "user_id"
         ]
       }
     },

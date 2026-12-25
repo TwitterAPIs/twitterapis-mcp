@@ -58,7 +58,7 @@
     },
     {
       "name": "Communities",
-      "description": "Read an X Community: its metadata and rules, its member and moderator rosters, its own post timeline including the pinned post, and the inverse relation, every community a given account belongs to. These are public reads that do not run as your account, so the four fields that describe the CALLER's own relationship to a community (role, can_join, is_pinned, viewer_relationship_type) always come back null."
+      "description": "Read an X Community: its metadata and rules, its member and moderator rosters, and its own post timeline including the pinned post. These are public reads that do not run as your account, so the four fields that describe the CALLER's own relationship to a community (role, can_join, is_pinned, viewer_relationship_type) always come back null."
     },
     {
       "name": "Write Actions",
@@ -1950,17 +1950,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/tweet/advanced_search?query=from:naval&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp partial=\"\"\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/tweet/advanced_search?query=from:naval\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    # This page can miss posts. Send allow_incomplete=false to get a 503 instead.\n    [ \"$(jq '.incomplete' <<< \"$resp\")\" = \"true\" ] && partial=1\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n  [ -z \"$partial\" ] || echo \"Partial result: a page was marked incomplete, so posts can be missing.\" >&2\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/tweet/advanced_search\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"query\": \"from:naval\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport sys\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    partial = False\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/tweet/advanced_search\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"query\": \"from:naval\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        # This page can miss posts. Send allow_incomplete=false to get a 503 instead.\n        partial = partial or data.get(\"incomplete\", False)\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n    if partial:\n        print(\"Partial result: a page was marked incomplete, so posts can be missing.\", file=sys.stderr)\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { query: \"from:naval\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/tweet/advanced_search\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { query: \"from:naval\", cursor: \"\" };\nlet retries = 0;\nlet partial = false;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/tweet/advanced_search\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  // This page can miss posts. Send allow_incomplete=false to get a 503 instead.\n  if (data.incomplete) partial = true;\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}\nif (partial) console.warn(\"Partial result: a page was marked incomplete, so posts can be missing.\");"
           }
         ],
         "responses": {
@@ -2004,7 +2004,7 @@
                     },
                     "incomplete_reason": {
                       "type": "string",
-                      "description": "Why the page is marked incomplete: sample (search capacity was short, so the page holds a sample of the matching posts, and some post fields can be null or absent) or upstream_soft_limit (X soft-limited the search that served the page). Present only with incomplete."
+                      "description": "Why the page is marked incomplete: sample (search capacity was short, so the page holds a sample of the matching posts, and some post fields can be null or absent) or upstream_soft_limit (X soft-limited the search that served the page). Present only with incomplete. Check incomplete rather than one reason: the list of reasons can grow."
                     },
                     "upstream_limit": {
                       "type": "object",
@@ -2129,7 +2129,7 @@
             }
           },
           "503": {
-            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry. Search-backed reads try a second account only when the request's time budget leaves room.",
+            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2765,7 +2765,7 @@
             }
           },
           "503": {
-            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry. Search-backed reads try a second account only when the request's time budget leaves room.",
+            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3881,17 +3881,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/tweet/quotes?id=1759123456789012345&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/tweet/quotes?id=1759123456789012345\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/tweet/quotes\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"id\": \"1759123456789012345\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/tweet/quotes\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"id\": \"1759123456789012345\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { id: \"1759123456789012345\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/tweet/quotes\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { id: \"1759123456789012345\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/tweet/quotes\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -4114,7 +4114,7 @@
             }
           },
           "503": {
-            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry. Search-backed reads try a second account only when the request's time budget leaves room.",
+            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5823,17 +5823,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/tweets?username=naval&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/tweets?username=naval\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/tweets\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"username\": \"naval\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/tweets\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"username\": \"naval\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { username: \"naval\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/tweets\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { username: \"naval\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/tweets\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -6362,7 +6362,7 @@
                     },
                     "incomplete_reason": {
                       "type": "string",
-                      "description": "Why the page is marked incomplete: sample (search capacity was short, so the page holds a sample of the matching posts, and some post fields can be null or absent) or upstream_soft_limit (X soft-limited the search that served the page). Present only with incomplete."
+                      "description": "Why the page is marked incomplete: sample (search capacity was short, so the page holds a sample of the matching posts, and some post fields can be null or absent) or upstream_soft_limit (X soft-limited the search that served the page). Present only with incomplete. Check incomplete rather than one reason: the list of reasons can grow."
                     },
                     "upstream_limit": {
                       "type": "object",
@@ -6474,7 +6474,7 @@
             }
           },
           "503": {
-            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry. Search-backed reads try a second account only when the request's time budget leaves room.",
+            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7926,17 +7926,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/bookmarks?cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/bookmarks\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/bookmarks\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/bookmarks\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/bookmarks\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/bookmarks\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -8158,17 +8158,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/bookmark_search?query=cursor&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/bookmark_search?query=cursor\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/bookmark_search\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"query\": \"cursor\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/bookmark_search\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"query\": \"cursor\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { query: \"cursor\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/bookmark_search\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { query: \"cursor\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/bookmark_search\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -8574,17 +8574,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/bookmark_folder_timeline?folder_id=2073826456430592429&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/bookmark_folder_timeline?folder_id=2073826456430592429\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/bookmark_folder_timeline\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"folder_id\": \"2073826456430592429\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/bookmark_folder_timeline\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"folder_id\": \"2073826456430592429\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { folder_id: \"2073826456430592429\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/bookmark_folder_timeline\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { folder_id: \"2073826456430592429\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/bookmark_folder_timeline\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -8811,17 +8811,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/likes?user_id=44196397&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/likes?user_id=44196397\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/likes\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"user_id\": \"44196397\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/likes\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"user_id\": \"44196397\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { user_id: \"44196397\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/likes\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { user_id: \"44196397\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/likes\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -9051,17 +9051,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/home_timeline?cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/home_timeline\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/home_timeline\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/home_timeline\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/home_timeline\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/home_timeline\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -9289,17 +9289,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/blocking?cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.users | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.users[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/blocking\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.users | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.users[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/blocking\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/blocking\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/blocking\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/blocking\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -9515,17 +9515,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/muting?cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.users | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.users[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/muting\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.users | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.users[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/muting\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/muting\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/muting\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/muting\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -9760,6 +9760,15 @@
                       "type": "boolean",
                       "description": "True when more history remains: this page returned tweets and next_cursor is non-null. False once X returns no more posts on this endpoint. Equivalent to testing next_cursor, provided as a convenience loop-stop flag."
                     },
+                    "complete": {
+                      "type": "boolean",
+                      "description": "Whether the history is finished. True: X has no further page and this call holds the account's posts (stop_reason end_of_thread); this is also the answer for an account that reports 0 posts. False: more posts can exist than you hold. Null: X has no further page, but this call cannot tell whether posts are missing (stop_reason last_page). A walk of more than one call never ends with true, because a resumed call cannot count the posts before it. When complete is not true, call again with next_cursor if there is one.",
+                      "nullable": true
+                    },
+                    "stop_reason": {
+                      "type": "string",
+                      "description": "Why the call stopped: end_of_thread (the history ended: this call holds the posts the account reports, or nearly all of them, because X's own total can be slightly off), max_reached (max posts collected; resume with next_cursor), budget_exhausted (the server-side time or page budget ran out; resume with next_cursor), upstream_error (a page failed, came without posts data, or X repeated a page position; call again with next_cursor when it is set), upstream_stopped (X serves no further post of an account that reports more than its timeline shows) or last_page (X has no further page and it is not known whether posts are missing: you hold fewer than the account reports, its total was not sent, or the call was resumed from a cursor)."
+                    },
                     "tweets": {
                       "type": "array",
                       "description": "The collected tweets, newest first. Includes retweets (is_retweet true).",
@@ -9785,6 +9794,9 @@
                 "example": {
                   "count": 201,
                   "next_cursor": "DAAHCgABHNqVL6L__zsLAAIAAAAT",
+                  "has_more": true,
+                  "complete": false,
+                  "stop_reason": "max_reached",
                   "tweets": [
                     {
                       "id": "2071092912000246106",
@@ -10665,17 +10677,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/followers_you_know?user_id=44196397&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.users | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.users[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/followers_you_know?user_id=44196397\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.users | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.users[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/followers_you_know\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"user_id\": \"44196397\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/followers_you_know\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"user_id\": \"44196397\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { user_id: \"44196397\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/followers_you_know\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { user_id: \"44196397\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/followers_you_know\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -10904,17 +10916,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/user/followers?username=naval&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.users | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.users[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/user/followers?username=naval\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.users | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.users[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/followers\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"username\": \"naval\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/user/followers\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"username\": \"naval\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"users\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { username: \"naval\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/followers\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { username: \"naval\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/user/followers\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.users ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -12669,7 +12681,7 @@
             }
           },
           "503": {
-            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry. Search-backed reads try a second account only when the request's time budget leaves room.",
+            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12971,7 +12983,7 @@
             }
           },
           "503": {
-            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry. Search-backed reads try a second account only when the request's time budget leaves room.",
+            "description": "X did not return a usable answer (upstream_unavailable), or no capacity was free to serve the read right now (no_capacity). Not billed. Both carry a Retry-After header and retry_after_seconds (at most 120); wait that long, then retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13920,7 +13932,7 @@
                         },
                         "topics": {
                           "type": "array",
-                          "description": "Topics the host tagged, each { topic_id, name }. Null when the Space was read without an account.",
+                          "description": "Topics the host tagged, each { topic_id, name }. Can be null on some reads.",
                           "items": {
                             "type": "object",
                             "additionalProperties": true
@@ -13941,17 +13953,17 @@
                               "$ref": "#/components/schemas/Tweet"
                             }
                           ],
-                          "description": "The wrapper tweet X mints so the Space can be shared, or null. Also null when the Space was read without an account.",
+                          "description": "The wrapper tweet X mints so the Space can be shared, or null. Can also be null on some reads.",
                           "nullable": true
                         },
                         "community_id": {
                           "type": "string",
-                          "description": "Set when the Space is hosted inside a Community, otherwise null. Also null when the Space was read without an account.",
+                          "description": "Set when the Space is hosted inside a Community, otherwise null. Can also be null on some reads.",
                           "nullable": true
                         },
                         "mentioned_user_ids": {
                           "type": "array",
-                          "description": "User ids X lists as mentioned by the Space. Ids only, not profiles. Null when the Space was read without an account.",
+                          "description": "User ids X lists as mentioned by the Space. Ids only, not profiles. Can be null on some reads.",
                           "items": {
                             "type": "object",
                             "additionalProperties": true
@@ -13960,7 +13972,7 @@
                         },
                         "admins": {
                           "type": "array",
-                          "description": "Hosts and co-hosts, each { user_id, screen_name, display_name, avatar_url, periscope_user_id, is_verified, is_muted_by_admin, is_muted_by_guest, community_role, start }. community_role is null when the Space was read without an account.",
+                          "description": "Hosts and co-hosts, each { user_id, screen_name, display_name, avatar_url, periscope_user_id, is_verified, is_muted_by_admin, is_muted_by_guest, community_role, start }. community_role can be null on some reads.",
                           "items": {
                             "type": "object",
                             "additionalProperties": true
@@ -13968,7 +13980,7 @@
                         },
                         "speakers": {
                           "type": "array",
-                          "description": "Speakers, same shape as admins. Null when the Space was read without an account.",
+                          "description": "Speakers, same shape as admins. Can be null on some reads.",
                           "items": {
                             "type": "object",
                             "additionalProperties": true
@@ -14207,7 +14219,7 @@
       "get": {
         "operationId": "community-info",
         "summary": "Community Info",
-        "description": "Look up a single X Community by its numeric id and get back its name, description, member count, join policy, primary topic, posted rules and both banners. This endpoint returns the REDUCED form of the Community object: eight of its 24 fields come back empty here and are populated by Community Memberships instead, which the response table marks field by field. Billed at $0.0008 per call. Cost: $0.0008 per call.",
+        "description": "Look up a single X Community by its numeric id and get back its name, description, member count, join policy, primary topic, posted rules and both banners. Some of the 24 fields come back empty or partly filled for every community, which the response table marks field by field. Billed at $0.0008 per call. Cost: $0.0008 per call.",
         "tags": [
           "Communities"
         ],
@@ -14248,7 +14260,7 @@
                           "$ref": "#/components/schemas/Community"
                         }
                       ],
-                      "description": "The community, or null with a 404 when the id resolves to nothing. This is the shared Community object, and this endpoint returns the REDUCED form of it: admin, invites_policy, question, search_tags and members_facepile_ids come back empty here, moderator_count comes back 0, and creator comes back with id and name null. Community Memberships returns the same 24 keys populated. Each field's own row says which endpoint fills it.",
+                      "description": "The community, or null with a 404 when the id resolves to nothing. This is the shared Community object. admin, invites_policy, question, search_tags and members_facepile_ids come back empty here, moderator_count comes back 0, and creator comes back with id and name null. Each field's own row says what to expect.",
                       "nullable": true
                     }
                   }
@@ -14467,17 +14479,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/community/members?community_id=1493446837214187523&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.members | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.members[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/community/members?community_id=1493446837214187523\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.members | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.members[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/members\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"community_id\": \"1493446837214187523\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"members\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/members\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"community_id\": \"1493446837214187523\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"members\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { community_id: \"1493446837214187523\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/members\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.members ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { community_id: \"1493446837214187523\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/members\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.members ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -14759,17 +14771,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/community/moderators?community_id=1493446837214187523&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.members | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.members[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/community/moderators?community_id=1493446837214187523\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.members | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.members[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/moderators\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"community_id\": \"1493446837214187523\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"members\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/moderators\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"community_id\": \"1493446837214187523\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"members\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { community_id: \"1493446837214187523\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/moderators\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.members ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { community_id: \"1493446837214187523\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/moderators\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.members ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -15021,17 +15033,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/community/tweets?community_id=1493446837214187523&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.tweets | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.tweets[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/community/tweets?community_id=1493446837214187523\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.tweets | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.tweets[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/tweets\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"community_id\": \"1493446837214187523\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/tweets\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"community_id\": \"1493446837214187523\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"tweets\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { community_id: \"1493446837214187523\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/tweets\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { community_id: \"1493446837214187523\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/tweets\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.tweets ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -15253,277 +15265,6 @@
           },
           {
             "$ref": "#/components/parameters/paid_promotion"
-          }
-        ]
-      }
-    },
-    "/community/memberships": {
-      "get": {
-        "operationId": "community-memberships",
-        "summary": "Community Memberships",
-        "description": "The inverse relation: given a numeric X user id, list the communities that account belongs to, cursor-paginated. Each row is the FULL community object, and it is the most populated form of it this API returns: admin, invites_policy, question, search_tags, members_facepile_ids and a real moderator_count all arrive here and do not on Community Info. Profiling an account's community footprint takes one call per page rather than a follow-up lookup per community. Billed at $0.0008 per call. Cost: $0.0008 per call.",
-        "tags": [
-          "Communities"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-cost-usd": 0.0008,
-        "x-codeSamples": [
-          {
-            "lang": "bash",
-            "label": "cURL",
-            "source": "curl \"https://api.twitterapis.com/twitter/community/memberships?user_id=1281109705495130113\" \\\n  -H \"Authorization: Bearer $TWITTERAPIS_KEY\""
-          },
-          {
-            "lang": "python",
-            "label": "Python",
-            "source": "import os\nimport requests\n\nresp = requests.get(\n    \"https://api.twitterapis.com/twitter/community/memberships\",\n    headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n    params={\"user_id\": \"1281109705495130113\"},\n)\nresp.raise_for_status()\ndata = resp.json()\nprint(data)"
-          },
-          {
-            "lang": "js",
-            "label": "JavaScript",
-            "source": "const url = new URL(\"https://api.twitterapis.com/twitter/community/memberships\");\nurl.search = new URLSearchParams({ user_id: \"1281109705495130113\" }).toString();\nconst resp = await fetch(url, {\n  headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n});\nconst data = await resp.json();\nconsole.log(data);"
-          },
-          {
-            "lang": "bash",
-            "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/community/memberships?user_id=1281109705495130113&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.communities | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.communities[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
-          },
-          {
-            "lang": "python",
-            "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/memberships\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"user_id\": \"1281109705495130113\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"communities\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
-          },
-          {
-            "lang": "js",
-            "label": "JavaScript: Paginate all pages",
-            "source": "const params = { user_id: \"1281109705495130113\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/memberships\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.communities ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List every community a given account belongs to.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "communities": {
-                      "type": "array",
-                      "description": "The communities this account belongs to, for this page. Each entry is the shared Community object, the same 24 keys Community Info returns, so a client that renders one can render the other. It is also the MORE POPULATED of the two: admin, invites_policy, question, search_tags, members_facepile_ids, a real moderator_count and a full creator profile all come back here and do not on Community Info. Deduplicated by id.",
-                      "items": {
-                        "$ref": "#/components/schemas/Community"
-                      }
-                    },
-                    "next_cursor": {
-                      "type": "string",
-                      "description": "Opaque cursor for the next page, or null when there is none.",
-                      "nullable": true
-                    },
-                    "has_more": {
-                      "type": "boolean",
-                      "description": "True when this page returned communities and carried a usable next_cursor. False on the final page."
-                    }
-                  }
-                },
-                "example": {
-                  "communities": [
-                    {
-                      "id": "1828843041869713562",
-                      "name": "Build In Public - SaaS",
-                      "description": "Founders shipping in the open.",
-                      "created_at": 1724865134102,
-                      "member_count": 392,
-                      "moderator_count": 1,
-                      "join_policy": "RestrictedJoinRequestsRequireModeratorApproval",
-                      "invites_policy": "MemberInvitesAllowed",
-                      "is_nsfw": false,
-                      "question": "What are you currently building?",
-                      "primary_topic": {
-                        "topic_id": "303",
-                        "name": "Software"
-                      },
-                      "search_tags": [
-                        "saas",
-                        "buildinpublic"
-                      ],
-                      "rules": [
-                        {
-                          "id": "1828843041869713570",
-                          "name": "Be useful, not promotional",
-                          "description": null
-                        }
-                      ],
-                      "banner_url": "https://pbs.twimg.com/community_banner_img/...",
-                      "permalink": null,
-                      "admin": {
-                        "id": "1281109705495130113",
-                        "username": "pizzaboy",
-                        "name": "Dan Holdsworth"
-                      },
-                      "creator": {
-                        "id": "1281109705495130113",
-                        "username": "pizzaboy",
-                        "name": "Dan Holdsworth"
-                      },
-                      "members_facepile_ids": [
-                        "1281109705495130113"
-                      ],
-                      "role": null,
-                      "can_join": null,
-                      "is_pinned": null,
-                      "viewer_relationship_type": null
-                    }
-                  ],
-                  "next_cursor": null,
-                  "has_more": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "bad_request",
-                  "message": "Missing or malformed parameter. Fix the request before retrying."
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "unauthorized",
-                  "message": "The API key is missing, malformed, or revoked. Check the Authorization header."
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Insufficient credits. A billed call refused for lack of credit carries Retry-After: 60, and after 60 such answers to one API key inside a minute that key is answered 429 rate_limited with Retry-After: 60 instead, until a minute passes or the balance is topped up. Two refusals are a plain 402 with no Retry-After that is not counted: a batch read or user/audience_summary when the balance covers one unit but not the whole call, and grok/chat/submit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "insufficient_credits",
-                  "message": "Your balance is exhausted. Top up your credits to continue.",
-                  "top_up_url": "https://www.twitterapis.com/dashboard/buy-credits?utm_source=api&utm_medium=402"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "forbidden",
-                  "message": "X refused this resource for the acting account: on a read, the account is not a participant in the DM thread, the target is protected or has blocked it, or the session was attestation-blocked for calling from a datacenter or rotating IP; on a write, the account is not authorized for the action or has no logged-in session. The credentials are still valid, so do not re-register."
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "not_found",
-                  "message": "The resource does not exist, for example a deleted tweet or a private account."
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited. On a billed route this includes an API key held after 60 no-credit 402 answers inside a minute: Retry-After: 60, and the body carries retry_after_seconds, limit_per_minute and top_up_url; top up or wait.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "rate_limited",
-                  "message": "Too many requests. Back off and retry with exponential backoff."
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "Server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                },
-                "example": {
-                  "error": "server_error",
-                  "message": "Something failed on our side. Retry with backoff; if it persists, contact support."
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "user_id",
-            "in": "query",
-            "required": true,
-            "description": "The numeric X user id, NOT a handle and NOT a community id. Resolve a @handle to an id with User Info first; doing that resolution silently here would turn one billed read into two.",
-            "schema": {
-              "type": "string",
-              "description": "The numeric X user id, NOT a handle and NOT a community id. Resolve a @handle to an id with User Info first; doing that resolution silently here would turn one billed read into two.",
-              "example": "1281109705495130113"
-            },
-            "example": "1281109705495130113"
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "description": "Pagination cursor from a previous response's next_cursor. Omit on the first call.",
-            "schema": {
-              "type": "string",
-              "description": "Pagination cursor from a previous response's next_cursor. Omit on the first call."
-            }
-          },
-          {
-            "name": "count",
-            "in": "query",
-            "required": false,
-            "description": "Page size. Defaults to 20 and is clamped to 1-100. A non-numeric value is a 400.",
-            "schema": {
-              "type": "integer",
-              "description": "Page size. Defaults to 20 and is clamped to 1-100. A non-numeric value is a 400.",
-              "example": "20"
-            },
-            "example": "20"
-          },
-          {
-            "$ref": "#/components/parameters/fields"
-          },
-          {
-            "$ref": "#/components/parameters/compact"
           }
         ]
       }
@@ -15794,17 +15535,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/community/search?query=build%20in%20public&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.communities | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.communities[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/community/search?query=build%20in%20public\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.communities | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.communities[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/search\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"query\": \"build in public\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"communities\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/community/search\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"query\": \"build in public\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"communities\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { query: \"build in public\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/search\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.communities ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { query: \"build in public\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/community/search\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.communities ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -25310,17 +25051,17 @@
           {
             "lang": "bash",
             "label": "cURL: Paginate all pages",
-            "source": "# Walk every page until the collection array comes back empty.\ncursor=\"\"\nwhile : ; do\n  # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n  resp=$(curl -sS --fail --retry 5 \"https://api.twitterapis.com/twitter/article/list?lifecycle=draft&cursor=$cursor\" \\\n    -H \"Authorization: Bearer $TWITTERAPIS_KEY\") || { echo \"Stopped before the last page\" >&2; exit 1; }\n  count=$(echo \"$resp\" | jq '.articles | length')\n  [ \"$count\" -eq 0 ] && break\n  echo \"$resp\" | jq '.articles[]'\n  cursor=$(echo \"$resp\" | jq -r '.next_cursor // \"\"')\n  [ -z \"$cursor\" ] || [ \"$cursor\" = \"null\" ] && break\ndone"
+            "source": "# Walk every page until the collection array comes back empty.\npaginate() {\n  local cursor=\"\" resp\n  while : ; do\n    # A 429 or 503 is temporary: curl waits at least Retry-After and asks again, 5 times at most.\n    resp=$(curl -sS --fail --retry 5 -G \"https://api.twitterapis.com/twitter/article/list?lifecycle=draft\" \\\n      --data-urlencode \"cursor=$cursor\" \\\n      -H \"Authorization: Bearer $TWITTERAPIS_KEY\") \\\n      || { echo \"Stopped early. Resume with cursor: '$cursor'\" >&2; return 1; }\n    [ \"$(jq '.articles | length' <<< \"$resp\")\" -eq 0 ] && break\n    jq '.articles[]' <<< \"$resp\"\n    cursor=$(jq -r '.next_cursor // \"\"' <<< \"$resp\")\n    [ -z \"$cursor\" ] && break\n  done\n}\npaginate"
           },
           {
             "lang": "python",
             "label": "Python: Paginate all pages",
-            "source": "import os\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/article/list\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"lifecycle\": \"draft\", \"cursor\": cursor},\n        )\n        resp.raise_for_status()\n        data = resp.json()\n        items = data.get(\"articles\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
+            "source": "import os\nimport time\nimport requests\n\ndef paginate():\n    cursor = \"\"\n    retries = 0\n    while True:\n        resp = requests.get(\n            \"https://api.twitterapis.com/twitter/article/list\",\n            headers={\"Authorization\": f\"Bearer {os.environ['TWITTERAPIS_KEY']}\"},\n            params={\"lifecycle\": \"draft\", \"cursor\": cursor},\n        )\n        # A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n        if resp.status_code in (429, 503) and retries < 5:\n            retries += 1\n            time.sleep(float(resp.headers.get(\"Retry-After\") or 5))\n            continue\n        if not resp.ok:\n            raise RuntimeError(f\"HTTP {resp.status_code}. Resume with cursor: '{cursor}'\")\n        retries = 0\n        data = resp.json()\n        items = data.get(\"articles\", [])\n        if not items:\n            break\n        for item in items:\n            yield item\n        cursor = data.get(\"next_cursor\")\n        if not cursor:\n            break\n\nfor item in paginate():\n    print(item)"
           },
           {
             "lang": "js",
             "label": "JavaScript: Paginate all pages",
-            "source": "const params = { lifecycle: \"draft\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/article/list\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\") ?? 5);\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.articles ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
+            "source": "const params = { lifecycle: \"draft\", cursor: \"\" };\nlet retries = 0;\n\nwhile (true) {\n  const url = new URL(\"https://api.twitterapis.com/twitter/article/list\");\n  url.search = new URLSearchParams(params).toString();\n  const resp = await fetch(url, {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  // A 429 or 503 is temporary: wait, then ask for the same cursor again, 5 times at most.\n  if ((resp.status === 429 || resp.status === 503) && retries < 5) {\n    retries += 1;\n    const wait = Number(resp.headers.get(\"retry-after\")) || 5;\n    await new Promise((r) => setTimeout(r, wait * 1000));\n    continue;\n  }\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}. Resume with cursor: '${params.cursor}'`);\n  retries = 0;\n  const data = await resp.json();\n  const items = data.articles ?? [];\n  if (items.length === 0) break;\n  for (const item of items) console.log(item);\n  if (!data.next_cursor) break;\n  params.cursor = data.next_cursor;\n}"
           }
         ],
         "responses": {
@@ -25946,7 +25687,7 @@
             }
           },
           "402": {
-            "description": "Insufficient credits",
+            "description": "Insufficient credits. A billed call refused for lack of credit carries Retry-After: 60, and after 60 such answers to one API key inside a minute that key is answered 429 rate_limited with Retry-After: 60 instead, until a minute passes or the balance is topped up. Two refusals are a plain 402 with no Retry-After that is not counted: a batch read or user/audience_summary when the balance covers one unit but not the whole call, and grok/chat/submit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25988,8 +25729,94 @@
               }
             }
           },
+          "422": {
+            "description": "X answered, but no Grok answer could be read out of it, so answer is null and the call is not billed. reason is upstream_error unless X named another cause, and it can be temporary: wait before you try again. If error not_applied and message are also present, X refused the request for good and the same call can never succeed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "conversation_id",
+                    "response_id",
+                    "user_response_id",
+                    "answer",
+                    "citations",
+                    "citation_count",
+                    "tool_calls",
+                    "requested_model",
+                    "model",
+                    "mode",
+                    "reason"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "conversation_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "response_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "user_response_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "answer": {
+                      "type": "null"
+                    },
+                    "citations": {
+                      "type": "array"
+                    },
+                    "citation_count": {
+                      "type": "integer"
+                    },
+                    "tool_calls": {
+                      "type": "array"
+                    },
+                    "requested_model": {
+                      "type": "string"
+                    },
+                    "model": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "ok": false,
+                  "conversation_id": "2088999211077345534",
+                  "response_id": null,
+                  "user_response_id": null,
+                  "answer": null,
+                  "citations": [],
+                  "citation_count": 0,
+                  "tool_calls": [],
+                  "requested_model": "grok-4-auto",
+                  "model": null,
+                  "mode": "auto",
+                  "reason": "upstream_error"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "Rate limited",
+            "description": "Rate limited. On a billed route this includes an API key held after 60 no-credit 402 answers inside a minute: Retry-After: 60, and the body carries retry_after_seconds, limit_per_minute and top_up_url; top up or wait.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26031,7 +25858,37 @@
                   },
                   "messages": {
                     "type": "array",
-                    "description": "Array of prior turns, oldest first, sent in the request body. Each entry takes either { role: \"user\" | \"assistant\", content } or X's own { sender: 1 | 2, message }, where 1 is you and 2 is Grok, plus the optional response_id and parent_response_id we returned on earlier replies. Anything not explicitly marked as Grok is treated as a user turn. If you omit message, the last entry must be a user turn and becomes the prompt. Maximum 100 prior turns.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "description": "user or assistant. Use either role and content, or sender and message."
+                        },
+                        "content": {
+                          "type": "string",
+                          "description": "The text of this turn, with role."
+                        },
+                        "sender": {
+                          "type": "integer",
+                          "description": "X's own spelling: 1 is you, 2 is Grok. Use with message."
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "The text of this turn, with sender."
+                        },
+                        "response_id": {
+                          "type": "string",
+                          "description": "Optional. The response_id an earlier reply returned for this turn."
+                        },
+                        "parent_response_id": {
+                          "type": "string",
+                          "description": "Optional. The user_response_id an earlier reply returned, on the assistant turn that answered it."
+                        }
+                      }
+                    },
+                    "description": "Array of prior turns, oldest first, sent in the request body as a JSON array (not a string). Each entry takes either { role: \"user\" | \"assistant\", content } or X's own { sender: 1 | 2, message }, where 1 is you and 2 is Grok, plus the optional response_id and parent_response_id we returned on earlier replies. Anything not explicitly marked as Grok is treated as a user turn. If you omit message, the last entry must be a user turn and becomes the prompt. Maximum 100 prior turns.",
                     "example": [
                       {
                         "role": "user",
@@ -26041,23 +25898,7 @@
                         "role": "assistant",
                         "content": "The Celtics, 112-108."
                       }
-                    ],
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "role": {
-                          "type": "string",
-                          "enum": [
-                            "user",
-                            "assistant"
-                          ]
-                        },
-                        "content": {
-                          "type": "string"
-                        }
-                      },
-                      "additionalProperties": true
-                    }
+                    ]
                   },
                   "mode": {
                     "type": "string",
@@ -26085,7 +25926,7 @@
       "get": {
         "operationId": "grok-config",
         "summary": "Grok Config",
-        "description": "Read the Grok settings for the account behind your session: whether X has enabled Grok for it, the reasons if not, and the model options it is allowed to choose between. Grok eligibility belongs to the X account rather than to us, so this runs as your own session. Call it once before your first chat request. This call is free and is not metered. Cost: Free per call.",
+        "description": "Read the Grok settings for the account behind your session: whether X has enabled Grok for it, the reasons if not, and the model options it is allowed to choose between. Grok eligibility belongs to the X account rather than to us, so this runs as your own session. Call it once before your first chat request. This call is free. Cost: Free per call.",
         "tags": [
           "Grok"
         ],
@@ -26237,7 +26078,7 @@
             }
           },
           "402": {
-            "description": "Insufficient credits",
+            "description": "Insufficient credits. A billed call refused for lack of credit carries Retry-After: 60, and after 60 such answers to one API key inside a minute that key is answered 429 rate_limited with Retry-After: 60 instead, until a minute passes or the balance is topped up. Two refusals are a plain 402 with no Retry-After that is not counted: a batch read or user/audience_summary when the balance covers one unit but not the whole call, and grok/chat/submit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26245,7 +26086,8 @@
                 },
                 "example": {
                   "error": "insufficient_credits",
-                  "message": "Your balance is exhausted. Top up your credits to continue."
+                  "message": "Your balance is exhausted. Top up your credits to continue.",
+                  "top_up_url": "https://www.twitterapis.com/dashboard/buy-credits?utm_source=api&utm_medium=402"
                 }
               }
             }
@@ -26279,7 +26121,7 @@
             }
           },
           "429": {
-            "description": "Rate limited",
+            "description": "Rate limited. On a billed route this includes an API key held after 60 no-credit 402 answers inside a minute: Retry-After: 60, and the body carries retry_after_seconds, limit_per_minute and top_up_url; top up or wait.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26348,68 +26190,6 @@
             "source": "const resp = await fetch(\"https://api.twitterapis.com/twitter/grok/chat/submit\", {\n  method: \"POST\",\n  headers: {\n    Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}`,\n    \"Content-Type\": \"application/json\",\n  },\n  body: JSON.stringify({\"message\": \"https://x.com/i/status/1899999999999999999\", \"mode\": \"auto\"}),\n});\nconst job = await resp.json();\nconsole.log(job.job_id, job.poll);"
           }
         ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "message": {
-                    "type": "string",
-                    "description": "The prompt. A question, an instruction, or a bare post URL (https://x.com/<user>/status/<id>), which returns a summary of that post. Required unless you send messages[] whose last entry is a user turn. Maximum 20,000 characters; longer prompts are rejected with 400 before any Grok call is made, so an over-length prompt never costs you anything.",
-                    "example": "What are people on X saying about the WWDC keynote today?"
-                  },
-                  "messages": {
-                    "type": "array",
-                    "description": "Array of prior turns, oldest first, sent in the request body. Each entry takes either { role: \"user\" | \"assistant\", content } or X's own { sender: 1 | 2, message }, where 1 is you and 2 is Grok, plus the optional response_id and parent_response_id we returned on earlier replies. Anything not explicitly marked as Grok is treated as a user turn. If you omit message, the last entry must be a user turn and becomes the prompt. Maximum 100 prior turns.",
-                    "example": [
-                      {
-                        "role": "user",
-                        "content": "Who won the game?"
-                      },
-                      {
-                        "role": "assistant",
-                        "content": "The Celtics, 112-108."
-                      }
-                    ],
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "role": {
-                          "type": "string",
-                          "enum": [
-                            "user",
-                            "assistant"
-                          ]
-                        },
-                        "content": {
-                          "type": "string"
-                        }
-                      },
-                      "additionalProperties": true
-                    }
-                  },
-                  "mode": {
-                    "type": "string",
-                    "description": "auto, fast, or expert. auto lets X pick the model, fast is grok-3-latest, expert is grok-4 and thinks for longer. The raw model ids grok-3-latest and grok-4 are accepted as aliases. Anything unrecognised falls back to auto, which is also the default.",
-                    "example": "auto"
-                  },
-                  "conversation_id": {
-                    "type": "string",
-                    "description": "Continue an existing conversation, using the conversation_id from an earlier reply. Omit it and we open a fresh conversation for you and return its id.",
-                    "example": "2088999211077345534"
-                  },
-                  "image_count": {
-                    "type": "integer",
-                    "description": "How many images Grok may generate if the prompt calls for it. Clamped to 0 through 4; the default is 4, which is X's own. Set it to 0 for a text-only answer.",
-                    "example": "4"
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "202": {
             "description": "The job was created and is running.",
@@ -26492,7 +26272,7 @@
             }
           },
           "402": {
-            "description": "Insufficient credits",
+            "description": "Insufficient credits. A billed call refused for lack of credit carries Retry-After: 60, and after 60 such answers to one API key inside a minute that key is answered 429 rate_limited with Retry-After: 60 instead, until a minute passes or the balance is topped up. Two refusals are a plain 402 with no Retry-After that is not counted: a batch read or user/audience_summary when the balance covers one unit but not the whole call, and grok/chat/submit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26550,6 +26330,82 @@
               }
             }
           }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "The prompt. A question, an instruction, or a bare post URL (https://x.com/<user>/status/<id>), which returns a summary of that post. Required unless you send messages[] whose last entry is a user turn. Maximum 20,000 characters; longer prompts are rejected with 400 before any Grok call is made, so an over-length prompt never costs you anything.",
+                    "example": "What are people on X saying about the WWDC keynote today?"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "description": "user or assistant. Use either role and content, or sender and message."
+                        },
+                        "content": {
+                          "type": "string",
+                          "description": "The text of this turn, with role."
+                        },
+                        "sender": {
+                          "type": "integer",
+                          "description": "X's own spelling: 1 is you, 2 is Grok. Use with message."
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "The text of this turn, with sender."
+                        },
+                        "response_id": {
+                          "type": "string",
+                          "description": "Optional. The response_id an earlier reply returned for this turn."
+                        },
+                        "parent_response_id": {
+                          "type": "string",
+                          "description": "Optional. The user_response_id an earlier reply returned, on the assistant turn that answered it."
+                        }
+                      }
+                    },
+                    "description": "Array of prior turns, oldest first, sent in the request body as a JSON array (not a string). Each entry takes either { role: \"user\" | \"assistant\", content } or X's own { sender: 1 | 2, message }, where 1 is you and 2 is Grok, plus the optional response_id and parent_response_id we returned on earlier replies. Anything not explicitly marked as Grok is treated as a user turn. If you omit message, the last entry must be a user turn and becomes the prompt. Maximum 100 prior turns.",
+                    "example": [
+                      {
+                        "role": "user",
+                        "content": "Who won the game?"
+                      },
+                      {
+                        "role": "assistant",
+                        "content": "The Celtics, 112-108."
+                      }
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "description": "auto, fast, or expert. auto lets X pick the model, fast is grok-3-latest, expert is grok-4 and thinks for longer. The raw model ids grok-3-latest and grok-4 are accepted as aliases. Anything unrecognised falls back to auto, which is also the default.",
+                    "example": "auto"
+                  },
+                  "conversation_id": {
+                    "type": "string",
+                    "description": "Continue an existing conversation, using the conversation_id from an earlier reply. Omit it and we open a fresh conversation for you and return its id.",
+                    "example": "2088999211077345534"
+                  },
+                  "image_count": {
+                    "type": "integer",
+                    "description": "How many images Grok may generate if the prompt calls for it. Clamped to 0 through 4; the default is 4, which is X's own. Set it to 0 for a text-only answer.",
+                    "example": "4"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -26582,23 +26438,6 @@
             "lang": "js",
             "label": "JavaScript",
             "source": "let resp;\nwhile (true) {\n  resp = await fetch(\"https://api.twitterapis.com/twitter/grok/chat/result?job_id=5b0f6a52-3c7e-4f1a-9d2b-8e4c6a1f0b37\", {\n    headers: { Authorization: `Bearer ${process.env.TWITTERAPIS_KEY}` },\n  });\n  if (resp.status !== 202) break;\n  const { poll_after_seconds } = await resp.json();\n  await new Promise((r) => setTimeout(r, poll_after_seconds * 1000));\n}\nconsole.log(resp.status, await resp.json());"
-          }
-        ],
-        "parameters": [
-          {
-            "name": "job_id",
-            "in": "query",
-            "required": true,
-            "description": "The job_id POST /twitter/grok/chat/submit returned, a UUID.",
-            "schema": {
-              "type": "string",
-              "description": "The job_id POST /twitter/grok/chat/submit returned, a UUID.",
-              "example": "5b0f6a52-3c7e-4f1a-9d2b-8e4c6a1f0b37"
-            },
-            "example": "5b0f6a52-3c7e-4f1a-9d2b-8e4c6a1f0b37"
-          },
-          {
-            "$ref": "#/components/parameters/fields"
           }
         ],
         "responses": {
@@ -26830,7 +26669,24 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "query",
+            "required": true,
+            "description": "The job_id POST /twitter/grok/chat/submit returned, a UUID.",
+            "schema": {
+              "type": "string",
+              "description": "The job_id POST /twitter/grok/chat/submit returned, a UUID.",
+              "example": "5b0f6a52-3c7e-4f1a-9d2b-8e4c6a1f0b37"
+            },
+            "example": "5b0f6a52-3c7e-4f1a-9d2b-8e4c6a1f0b37"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ]
       }
     },
     "/monitor": {
@@ -27615,8 +27471,7 @@
                       "type": "array",
                       "description": "Why degraded is true; empty when it is false. tick_failures: the monitor was recorded as late, or was accepted while capacity was short, and has not been checked successfully since. stale_poll: stale is true. Both can be present.",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": true
+                        "type": "string"
                       }
                     },
                     "tier": {
@@ -27639,6 +27494,10 @@
                     "events_possibly_missed": {
                       "type": "integer",
                       "description": "Running count of possibly-missed events."
+                    },
+                    "events_possibly_missed_recent_24h": {
+                      "type": "integer",
+                      "description": "Number of this monitor's checks that may have missed posts, counted in a window of up to 24 hours that opens at the first of them. Back to 0 once 24 hours have passed since the window opened."
                     },
                     "last_tweet_id": {
                       "type": "string",
@@ -27670,6 +27529,7 @@
                   "stale": false,
                   "last_poll_age_ms": 42000,
                   "events_possibly_missed": 0,
+                  "events_possibly_missed_recent_24h": 0,
                   "last_tweet_id": "1899999999999999999",
                   "last_poll_at": "2026-08-13T11:58:00.000Z",
                   "backfilling": false,
@@ -29327,7 +29187,7 @@
           },
           "text": {
             "type": "string",
-            "description": "Full tweet text, including expanded URLs."
+            "description": "Full tweet text, including expanded URLs. On a sample page (incomplete_reason sample) a long post can be cut at about 280 characters; GET /tweet/detail returns the full text."
           },
           "created_at": {
             "type": "string",
@@ -29366,12 +29226,12 @@
           "bookmark_count": {
             "type": "integer",
             "nullable": true,
-            "description": "Number of bookmarks at fetch time. Null when the answer was served without an account (the first page of user/tweets may be answered that way). Can be null on a sample page (incomplete_reason sample)."
+            "description": "Number of bookmarks at fetch time. Can be null on some reads (the first page of user/tweets). Can be null on a sample page (incomplete_reason sample)."
           },
           "view_count": {
             "type": "integer",
             "nullable": true,
-            "description": "Number of views (impressions). May be null on older tweets posted before public view counts existed. Null when the answer was served without an account (the first page of user/tweets may be answered that way). Can be null on a sample page (incomplete_reason sample)."
+            "description": "Number of views (impressions). May be null on older tweets posted before public view counts existed. Can be null on some reads (the first page of user/tweets). Can be null on a sample page (incomplete_reason sample)."
           },
           "url": {
             "type": "string",
@@ -29404,17 +29264,17 @@
           "is_paid_promotion": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when X shows its own \"Paid partnership\" label on the post (X's branded-content disclosure). False when X shows no label. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "True when X shows its own \"Paid partnership\" label on the post (X's branded-content disclosure). False when X shows no label. Can be null on some reads (the first page of user/tweets)."
           },
           "has_community_note": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when the post carries a Community Note; null when X does not say; null when the answer was served without an account (tweet/detail and the first page of user/tweets may be answered that way)."
+            "description": "True when the post carries a Community Note; null when X does not say; can be null on some reads (tweet/detail and the first page of user/tweets)."
           },
           "is_edited": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when the post has been edited since it was first posted; null when X sends no edit information. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "True when the post has been edited since it was first posted; null when X sends no edit information. Can be null on some reads (the first page of user/tweets)."
           },
           "edit_history_ids": {
             "type": "array",
@@ -29422,7 +29282,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The ids of every version of the post, oldest first and including the original; null when X sends no edit information. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "The ids of every version of the post, oldest first and including the original; null when X sends no edit information. Can be null on some reads (the first page of user/tweets)."
           },
           "quoted_status_id": {
             "type": "string",
@@ -29432,7 +29292,7 @@
           "source": {
             "type": "string",
             "nullable": true,
-            "description": "Posting client/source label; frequently null; null when the answer was served without an account (tweet/detail and the first page of user/tweets may be answered that way)."
+            "description": "Posting client/source label; frequently null; can be null on some reads (tweet/detail and the first page of user/tweets)."
           },
           "conversation_id": {
             "type": "string",
@@ -29466,7 +29326,7 @@
           "is_limited_reply": {
             "type": "boolean",
             "nullable": true,
-            "description": "Whether replying to this tweet is restricted. True when X names a reply limitation, false when X names a limitation that is not about replies, and null when X names no limitation at all. Null is what every tweet sampled so far returns. The flag is relative to the account that read the tweet, and these public reads do not run as your account, so a value here would not describe you. It is a different question from the author's own who-can-reply setting, which this field does not report. Also null when the answer was served without an account (tweet/detail and the first page of user/tweets may be answered that way)."
+            "description": "Whether replying to this tweet is restricted. True when X names a reply limitation, false when X names a limitation that is not about replies, and null when X names no limitation at all. Null is what every tweet sampled so far returns. The flag is relative to the account that read the tweet, and these public reads do not run as your account, so a value here would not describe you. It is a different question from the author's own who-can-reply setting, which this field does not report. Can also be null on some reads (tweet/detail and the first page of user/tweets)."
           },
           "entities": {
             "type": "object",
@@ -29772,17 +29632,17 @@
           "parody_commentary_fan_label": {
             "type": "string",
             "nullable": true,
-            "description": "X's parody / commentary / fan account label, when the account is marked as one; null when it carries no such label; null when the answer was served without an account (user/info, tweet/detail and the first page of user/tweets may be answered that way)."
+            "description": "X's parody / commentary / fan account label, when the account is marked as one; null when it carries no such label; can be null on some reads (user/info, tweet/detail and the first page of user/tweets)."
           },
           "creator_subscriptions_enabled": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when the account sells X Subscriptions to its followers; null when X does not say; null when the answer was served without an account (user/info, tweet/detail and the first page of user/tweets may be answered that way)."
+            "description": "True when the account sells X Subscriptions to its followers; null when X does not say; can be null on some reads (user/info, tweet/detail and the first page of user/tweets)."
           },
           "can_media_tag": {
             "type": "boolean",
             "nullable": true,
-            "description": "Whether other accounts are permitted to tag this account in media; null when X does not report the media-tag permission; null when the answer was served without an account (user/info, tweet/detail and the first page of user/tweets may be answered that way)."
+            "description": "Whether other accounts are permitted to tag this account in media; null when X does not report the media-tag permission; can be null on some reads (user/info, tweet/detail and the first page of user/tweets)."
           },
           "has_custom_timelines": {
             "type": "boolean",
@@ -29797,7 +29657,7 @@
           "possibly_sensitive": {
             "type": "boolean",
             "nullable": true,
-            "description": "Whether the account is flagged as possibly posting sensitive media. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "Whether the account is flagged as possibly posting sensitive media. Can be null on some reads (the first page of user/tweets)."
           },
           "default_profile": {
             "type": "boolean",
@@ -29812,12 +29672,12 @@
           "professional_type": {
             "type": "string",
             "nullable": true,
-            "description": "Professional account type when set, for example \"Creator\" or \"Business\"; null otherwise. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "Professional account type when set, for example \"Creator\" or \"Business\"; null otherwise. Can be null on some reads (the first page of user/tweets)."
           },
           "profile_bio": {
             "type": "object",
             "nullable": true,
-            "description": "Structured bio with entity ranges, when present. Null when the answer was served without an account (the first page of user/tweets may be answered that way).",
+            "description": "Structured bio with entity ranges, when present. Can be null on some reads (the first page of user/tweets).",
             "properties": {
               "description": {
                 "type": "string",
@@ -29835,7 +29695,7 @@
           "affiliate_label": {
             "type": "object",
             "nullable": true,
-            "description": "Parent-organization/affiliate badge shown on the profile, when present. Null when the answer was served without an account (the first page of user/tweets may be answered that way).",
+            "description": "Parent-organization/affiliate badge shown on the profile, when present. Can be null on some reads (the first page of user/tweets).",
             "properties": {
               "description": {
                 "type": "string",
@@ -29857,7 +29717,7 @@
           "pinned_tweet_ids": {
             "nullable": true,
             "type": "array",
-            "description": "Numeric IDs (as strings) of the account's pinned tweet(s); empty array when the account has none pinned or when a trimmed user object omits the block. Null when the answer was served without an account (the first page of user/tweets may be answered that way).",
+            "description": "Numeric IDs (as strings) of the account's pinned tweet(s); empty array when the account has none pinned or when a trimmed user object omits the block. Can be null on some reads (the first page of user/tweets).",
             "items": {
               "type": "string",
               "description": "A pinned tweet ID as a string."
@@ -29876,12 +29736,12 @@
           "is_automated": {
             "type": "boolean",
             "nullable": true,
-            "description": "True when the profile carries X's automated-account label, which is how an account declares itself a bot. Null when no such label is on the profile. This field is never set to false by inference, so null means only that X did not label the account, never that a human runs it. Null on every account sampled so far, including accounts that are plainly automated. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "True when the profile carries X's automated-account label, which is how an account declares itself a bot. Null when no such label is on the profile. This field is never set to false by inference, so null means only that X did not label the account, never that a human runs it. Null on every account sampled so far, including accounts that are plainly automated. Can be null on some reads (the first page of user/tweets)."
           },
           "automated_by": {
             "type": "string",
             "nullable": true,
-            "description": "Handle of the account that manages this automated account, read from the link on the automated label. Null unless is_automated is true and that label carries a single-segment x.com or twitter.com profile link. Null on every account sampled so far. Null when the answer was served without an account (the first page of user/tweets may be answered that way)."
+            "description": "Handle of the account that manages this automated account, read from the link on the automated label. Null unless is_automated is true and that label carries a single-segment x.com or twitter.com profile link. Null on every account sampled so far. Can be null on some reads (the first page of user/tweets)."
           },
           "unavailable": {
             "type": "boolean",
@@ -30429,7 +30289,7 @@
       },
       "Community": {
         "type": "object",
-        "description": "An X Community. Returned by Community Info and by Community Memberships, always with the same 24 keys, but NOT with the same fields populated: Community Info is served by a reduced X operation and returns admin, invites_policy, question, search_tags and members_facepile_ids empty, moderator_count as 0, and creator with id and name null. Community Memberships returns all of those filled. Each property below states which endpoint fills it, so a null can be read correctly rather than guessed at.",
+        "description": "An X Community, from Community Info. Some fields are empty for every community; each field's description says so.",
         "properties": {
           "id": {
             "type": "string",
@@ -30437,64 +30297,64 @@
           },
           "name": {
             "type": "string",
-            "description": "The community's display name. Returned identically by both endpoints."
+            "description": "The community's display name."
           },
           "description": {
             "type": "string",
             "nullable": true,
-            "description": "The community's description text. Null when the community has not written one, which was 1 of 39 communities sampled. Returned identically by both endpoints."
+            "description": "The community's description text. Null when the community has not written one, which was 1 of 39 communities sampled."
           },
           "created_at": {
             "type": "integer",
-            "description": "Millisecond epoch the community was created, as an integer rather than an ISO string. 0 when X did not send it. Returned identically by both endpoints."
+            "description": "Millisecond epoch the community was created, as an integer rather than an ISO string. 0 when X did not send it."
           },
           "member_count": {
             "type": "integer",
-            "description": "Total members. Returned identically by both endpoints: it matched exactly on all 10 communities read through both on 2026-08-17, including one at 265135 members. Contrast moderator_count, which does not match."
+            "description": "Total members."
           },
           "moderator_count": {
             "type": "integer",
-            "description": "Total moderators, but only from Community Memberships. COMMUNITY INFO RETURNS 0 HERE FOR EVERY COMMUNITY, including communities that demonstrably have moderators. On 10 communities read through both endpoints on 2026-08-17, Community Memberships returned 1 to 6 and Community Info returned 0 every time, and the Community Moderators roster independently agreed with Community Memberships on all 5 it was checked against. Read a 0 from Community Info as not reported, never as no moderators."
+            "description": "Always 0: the number of moderators is not reported here. Read the 0 as not reported, never as no moderators. For the real roster, page Community Moderators."
           },
           "join_policy": {
             "type": "string",
             "nullable": true,
-            "description": "How the community admits members, passed through from X. Observed values: Open and RestrictedJoinRequestsRequireModeratorApproval. Only those two have been seen, which is not the same as those two being the whole set, so the field is passed through as a string rather than narrowed to an enum. Returned identically by both endpoints."
+            "description": "How the community admits members, passed through from X. Observed values: Open and RestrictedJoinRequestsRequireModeratorApproval. Only those two have been seen, which is not the same as those two being the whole set, so the field is passed through as a string rather than narrowed to an enum."
           },
           "invites_policy": {
             "type": "string",
             "nullable": true,
-            "description": "Who may invite new members, passed through from X. Observed values: MemberInvitesAllowed and ModeratorInvitesAllowed. ONLY COMMUNITY MEMBERSHIPS RETURNS IT. Community Info returns null here for every community, so a null from that endpoint means the operation serving it does not carry the field, NOT that the community has no invite policy. The two cases cannot be told apart from the response alone, which is why it is stated here: on 2026-08-17 this field was non-null on all 10 communities read through Community Memberships and null on the same 10 read through Community Info minutes later. When you need the invite policy, read it from Community Memberships."
+            "description": "Always null: the invite policy is not returned. A null does not mean that the community has no invite policy."
           },
           "is_nsfw": {
             "type": "boolean",
-            "description": "Whether the community is flagged not-safe-for-work. Defaults to false when X does not send the field, so an absent flag reads as not flagged rather than as unknown. Returned identically by both endpoints."
+            "description": "Whether the community is flagged not-safe-for-work. Defaults to false when X does not send the field, so an absent flag reads as not flagged rather than as unknown."
           },
           "question": {
             "type": "string",
             "nullable": true,
-            "description": "The join-screen prompt applicants answer, when the community sets one. Community Info returns null here for every community, including ones that do set a question, so read it from Community Memberships. A null from Community Memberships is the real answer and means the community asks nothing."
+            "description": "Always null: the join-screen prompt is not returned, even when the community sets one."
           },
           "primary_topic": {
             "type": "object",
             "nullable": true,
-            "description": "The single topic X assigns the community. Null when the community has no topic. Community Info fills name but leaves topic_id null, so take topic_id from Community Memberships if you need the numeric id. X spells the name topic_name on the wire; it is normalised to name so a consumer reading Spaces topics and Community topics does not have to care.",
+            "description": "The single topic X assigns the community. Null when the community has no topic. name is filled; topic_id is always null.",
             "properties": {
               "topic_id": {
                 "type": "string",
                 "nullable": true,
-                "description": "X's numeric topic id as a string, for example 603 for Entrepreneurship. Null on Community Info, which sends the name without the id."
+                "description": "Always null: the topic comes without its id."
               },
               "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "The topic's display name, for example Entrepreneurship or Education. Filled by both endpoints."
+                "description": "The topic's display name, for example Entrepreneurship or Education."
               }
             }
           },
           "search_tags": {
             "type": "array",
-            "description": "The community's search tags, as plain strings. Community Info returns an empty array for every community, including ones that do have tags, so read this from Community Memberships. An empty array from Community Memberships is the real answer and means the community set none.",
+            "description": "Always an empty array: the community's search tags are not returned, even when it has some.",
             "items": {
               "type": "string",
               "description": "One search tag, without a leading hash."
@@ -30502,7 +30362,7 @@
           },
           "rules": {
             "type": "array",
-            "description": "The community's posted rules, in the order X returns them. Returned identically by both endpoints.",
+            "description": "The community's posted rules, in the order X returns them.",
             "items": {
               "type": "object",
               "properties": {
@@ -30525,12 +30385,12 @@
           "banner_url": {
             "type": "string",
             "nullable": true,
-            "description": "The banner a client should actually render: the custom banner when the community set one, otherwise X's default. Computed for you, because both banners are always present and picking the wrong one silently shows every community the same stock gradient. Returned identically by both endpoints."
+            "description": "The banner a client should actually render: the custom banner when the community set one, otherwise X's default. Computed for you, because both banners are always present and picking the wrong one silently shows every community the same stock gradient."
           },
           "custom_banner": {
             "type": "object",
             "nullable": true,
-            "description": "The community's own banner, or null when the community never set one. Returned identically by both endpoints.",
+            "description": "The community's own banner, or null when the community never set one.",
             "properties": {
               "url": {
                 "type": "string",
@@ -30549,7 +30409,7 @@
           "default_banner": {
             "type": "object",
             "nullable": true,
-            "description": "X's stock banner. Present even when a custom banner exists, which is why banner_url is computed rather than left to the caller. Returned identically by both endpoints.",
+            "description": "X's stock banner. Present even when a custom banner exists, which is why banner_url is computed rather than left to the caller.",
             "properties": {
               "url": {
                 "type": "string",
@@ -30568,7 +30428,7 @@
           "permalink": {
             "type": "string",
             "nullable": true,
-            "description": "ALWAYS NULL, on both endpoints. X's community payload does not carry a permalink URL on either operation, and one is not synthesised here from the id. It was null on every community record sampled on 2026-08-17, through both endpoints. Build the link yourself: https://x.com/i/communities/ followed by the id."
+            "description": "Always null: X does not send a link, and none is built from the id here. Build it yourself: https://x.com/i/communities/ followed by the id."
           },
           "admin": {
             "allOf": [
@@ -30576,7 +30436,7 @@
                 "$ref": "#/components/schemas/User"
               }
             ],
-            "description": "The community admin's full user profile, but only from Community Memberships. COMMUNITY INFO RETURNS NULL HERE FOR EVERY COMMUNITY: a full profile came back on all 10 communities read through Community Memberships on 2026-08-17 and null on the same 10 read through Community Info. If you need the admin and are starting from a community id, page Community Moderators, whose Admin row carries the same account."
+            "description": "Always null. To find the admin, page Community Moderators, whose first row is the Admin."
           },
           "creator": {
             "allOf": [
@@ -30584,11 +30444,11 @@
                 "$ref": "#/components/schemas/User"
               }
             ],
-            "description": "The community creator's full user profile, but only from Community Memberships. Community Info returns a REDUCED object here with id and name null, carrying the username and the verification flags and nothing else, so treat what Community Info gives you as a handle rather than a profile. Frequently the same account as admin, but do not assume it always is."
+            "description": "The community creator, as a reduced object: id and name are null, and only the username and the verification flags are filled. Frequently the same account as the admin, but do not assume it always is."
           },
           "members_facepile_ids": {
             "type": "array",
-            "description": "User ids of the members X puts in the community facepile preview, ids only. Community Info returns an empty array for every community, so read this from Community Memberships. Use Community Members for the actual roster, which is the right tool whichever endpoint you started from.",
+            "description": "Always an empty array: the member preview is not returned. Use Community Members for the actual roster.",
             "items": {
               "type": "string",
               "description": "A numeric user id as a string."
@@ -30597,22 +30457,22 @@
           "role": {
             "type": "string",
             "nullable": true,
-            "description": "ALWAYS NULL, on both endpoints. It is the role of the ACCOUNT THAT MADE THE CALL, and these public reads do not run as your account, so any value here would describe a stranger. The key is kept rather than removed so it stays visible that X sends this field and we decline to answer it. For a real per-member role, use Community Members, whose members[].role is about that member and not about the caller."
+            "description": "ALWAYS NULL. It is the role of the ACCOUNT THAT MADE THE CALL, and these public reads do not run as your account, so any value here would describe a stranger. The key is kept rather than removed so it stays visible that X sends this field and we decline to answer it. For a real per-member role, use Community Members, whose members[].role is about that member and not about the caller."
           },
           "can_join": {
             "type": "boolean",
             "nullable": true,
-            "description": "ALWAYS NULL, on both endpoints, for the same caller-relative reason as role. It answers whether the CALLING account may join, and the calling account is one of ours. Use join_policy for the community's own admission rule, which is a real answer."
+            "description": "ALWAYS NULL, for the same caller-relative reason as role. It answers whether the CALLING account may join, and this public read does not run as your account. Use join_policy for the community's own admission rule, which is a real answer."
           },
           "is_pinned": {
             "type": "boolean",
             "nullable": true,
-            "description": "ALWAYS NULL, on both endpoints, for the same caller-relative reason as role. It answers whether the CALLING account pinned this community."
+            "description": "ALWAYS NULL, for the same caller-relative reason as role. It answers whether the CALLING account pinned this community."
           },
           "viewer_relationship_type": {
             "type": "string",
             "nullable": true,
-            "description": "ALWAYS NULL, on both endpoints, for the same caller-relative reason as role. It is the viewer relationship, and the viewer is not you."
+            "description": "ALWAYS NULL, for the same caller-relative reason as role. It is the viewer relationship, and the viewer is not you."
           }
         }
       },

@@ -152,7 +152,7 @@ export const ARG_GROUPS = {
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
     { name: "allow_incomplete", enum: ["true", "false"], required: false,
       describe:
-        "\"true\" (default) returns a page marked incomplete when that is all there is. \"false\" returns a full page or an unbilled 503 with a wait. Any other value is a 400." },
+        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400." },
   ],
   // Either-or account reference. The spec marks username required on most of
   // these endpoints because it documents the common call; the catalog accepts
@@ -665,7 +665,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_list_tweets",
     endpoint: "/list/tweets",
     description:
-      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest comes from X's own List feed (source native, search_query null) at the same price, and its next_cursor stays on that feed. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>).",
+      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest can come from X's own List feed (source native, search_query null) at the same price, and its next_cursor then stays on that feed; any other call ends in an unbilled 503 with a wait. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>).",
     args: [
       { name: "list_id",
         describe:
@@ -832,24 +832,6 @@ export const TOOL_OVERRIDES = [
           "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page." },
       "@PROJECTION",
       "@PAID_PROMOTION",
-    ],
-  },
-  {
-    name: "twitter_community_memberships",
-    endpoint: "/community/memberships",
-    description:
-      "The INVERSE community lookup: given a numeric X USER id, lists the communities that account belongs to, cursor-paginated. Each row is the FULL community object (member counts, rules, topic, policies, admin and creator). Takes a numeric user id ONLY, not a @handle. An EMPTY communities array is a real, successful answer (the account is in no communities), not a not-found. role / can_join / is_pinned / viewer_relationship_type are null on every community returned, because this public read does not run as your account.",
-    args: [
-      { name: "user_id",
-        describe:
-          "Numeric X user id, e.g. '1281109705495130113'. Not a @handle and not a community id." },
-      { name: "count", type: "int", min: 1, max: 100,
-        describe:
-          "Max communities to return for this page. Defaults to 20 and is clamped to 1-100." },
-      { name: "cursor",
-        describe:
-          "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page." },
-      "@PROJECTION",
     ],
   },
   // ── Reads: creators ────────────────────────────────────────────────────────

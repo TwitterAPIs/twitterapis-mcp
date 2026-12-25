@@ -1303,36 +1303,6 @@
    ],
    "$schema": "http://json-schema.org/draft-07/schema#"
   },
-  "twitter_community_memberships": {
-   "type": "object",
-   "properties": {
-    "user_id": {
-     "type": "string"
-    },
-    "count": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 100
-    },
-    "cursor": {
-     "type": "string"
-    },
-    "fields": {
-     "type": "string"
-    },
-    "compact": {
-     "type": "string",
-     "enum": [
-      "1",
-      "true"
-     ]
-    }
-   },
-   "required": [
-    "user_id"
-   ],
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
   "twitter_creator_commentary_video": {
    "type": "object",
    "properties": {
@@ -4696,36 +4666,6 @@
    },
    "required": [
     "community_id"
-   ],
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
-  "twitter_community_memberships": {
-   "type": "object",
-   "properties": {
-    "user_id": {
-     "type": "string"
-    },
-    "count": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 100
-    },
-    "cursor": {
-     "type": "string"
-    },
-    "fields": {
-     "type": "string"
-    },
-    "compact": {
-     "type": "string",
-     "enum": [
-      "1",
-      "true"
-     ]
-    }
-   },
-   "required": [
-    "user_id"
    ],
    "$schema": "http://json-schema.org/draft-07/schema#"
   },

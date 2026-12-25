@@ -95,7 +95,7 @@ Restart Claude Desktop. The `twitter_*` tools appear in the tool picker.
 
 ## Tools
 
-121 tools: 72 reads and 49 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `cursor` you pass back to get the next page. Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination, error and completeness keys always survive: `next_cursor`, `cursor`, `has_more`, `count`, `error`, `message`, `reason`, `partial`, `incomplete`, `incomplete_reason`, `upstream_limit`, `complete`, `is_complete`, `stop_reason`, `pages_fetched`, `coverage`, `coverage_hint`, `timeline_end`, `paid_promotion_filter`, the quote envelope (`quote_count`, `quote_matched`, `source`, `search_query`, `product_used`, `top_fallback`, `requested_count`, `effective_count`) and the trend story's `story` and `posts_tab`; a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Four of the reads are free account lookups (`twitter_account_me`, `twitter_account_payments`, `twitter_feedback_get`, `twitter_feedback_list`); the 14 monitoring tools and `twitter_feedback_send` are also free (account administration, not metered reads).
+120 tools: 71 reads and 49 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `cursor` you pass back to get the next page. Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination, error and completeness keys always survive: `next_cursor`, `cursor`, `has_more`, `count`, `error`, `message`, `reason`, `partial`, `incomplete`, `incomplete_reason`, `upstream_limit`, `complete`, `is_complete`, `stop_reason`, `pages_fetched`, `coverage`, `coverage_hint`, `timeline_end`, `paid_promotion_filter`, the quote envelope (`quote_count`, `quote_matched`, `source`, `search_query`, `product_used`, `top_fallback`, `requested_count`, `effective_count`) and the trend story's `story` and `posts_tab`; a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Four of the reads are free account lookups (`twitter_account_me`, `twitter_account_payments`, `twitter_feedback_get`, `twitter_feedback_list`); the 14 monitoring tools and `twitter_feedback_send` are also free (account administration, not metered reads).
 
 Public reads (search, profiles, tweets, followers, likes) work with just your API key. The **account-only** reads (bookmarks, DMs, home timeline, followers-you-know) and **most write actions** act AS an authenticated X account, so they need a session linked to your key first (returns HTTP 409 until then). Link a session either by registering your x.com cookies (`twitter_customer_session`) or by logging in with a username/password (`twitter_user_login`). Alternatively, pass **per-call inline credentials** on any of those tools (`auth_token` + `ct0`, with optional `proxy_url` / `user_agent`) to act AS that account for a single call without pre-registering a session, so one API key can act as many accounts. For write actions, set `proxy_url` to a residential proxy, since X soft-blocks writes that egress from datacenter IPs. Each write tool is annotated `readOnlyHint: false`; reversing actions (delete, unfollow, unlike, unretweet, unbookmark, monitor/webhook delete) are annotated `destructiveHint: true` so MCP clients can prompt before running them. The **monitoring** and **feedback** tools (see below) are the exception: they administer your twitterapis.com account, not an X session, so they need only your API key, no linked session and no inline credentials.
 
@@ -152,7 +152,6 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_community_members` | A community's member roster, each row carrying that member's `Admin` / `Moderator` / `Member` role |
 | `twitter_community_moderators` | A community's moderators and admins, from its own upstream operation (not a filter over the roster) |
 | `twitter_community_tweets` | A community's post timeline, with the pinned post returned as its own `pinned` field |
-| `twitter_community_memberships` | The inverse lookup: every community a given numeric `user_id` belongs to |
 | `twitter_creator_commentary_video` | Who posts native video about a topic: one search page grouped by author and ranked by video posts, then median and total views, with up to three top post ids per creator |
 | `twitter_grok_chat` | Ask X's own Grok, grounded in live X data, and get the answer plus the sources it cited |
 | `twitter_grok_chat_submit` | Start the same Grok chat as a background job and get a job_id at once, for clients that stop waiting before a long answer |
@@ -361,7 +360,7 @@ Then, while `next_cursor` is non-null: `{ user_id: "44196397", max: 800, cursor:
 
 ### Search pages that are not complete
 
-`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `upstream_soft_limit` or `sample` (some of the matches, and some of their fields can be null). To poll for full pages only, pass `allow_incomplete: "false"`: the call then returns a full page or an unbilled 503 that states how long to wait.
+`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `upstream_soft_limit` or `sample` (some of the matches, and some of their fields can be null). Pass `allow_incomplete: "false"` to never get a page marked incomplete: the call then ends in an unbilled 503 that states how long to wait. An empty page is still returned.
 
 ### Monitor brand mentions
 
@@ -383,9 +382,9 @@ count: 50
 
 **`HTTP 404 (not found)`** The user, tweet, or list may have been deleted, suspended, or the id/handle is wrong.
 
-**`HTTP 429 (rate limited)`** The error states the wait the API asked for; retry after it. When the API gives none, the error says so. The server sends at most 10 calls at once and queues the rest.
+**`HTTP 429 (rate limited)`** The error states the wait the API asked for; retry after it. When the API gives none, the error says so. The server you run locally (`npx`) sends at most 10 calls at once and queues the rest; the hosted server does not queue.
 
-**`HTTP 503 (temporarily unavailable)`** The error states the wait the same way. With `allow_incomplete: "false"` on a search it also means no full page was available; that call is not billed.
+**`HTTP 503 (temporarily unavailable)`** The error states the wait the same way. With `allow_incomplete: "false"` on a search it can also mean that only a page marked incomplete was available; that call is not billed.
 
 **`HTTP 422`** X refused the write, or no article was read. Not billed. The error says whether the same call can succeed later.
 
@@ -393,7 +392,7 @@ count: 50
 
 **`Note: this answer is not complete`** The API marked the answer as partial (`incomplete`, `partial`, `complete: false`, `is_complete: false`, `coverage`). The JSON is unchanged; the note is a second text block after it.
 
-**`This write may have gone through`** A write timed out or lost its connection before an answer came. Check the account before sending it again.
+**`This write may have gone through`** A write timed out, lost its connection, or was cut off by the gateway (a 502, a 504, or the 503 of an API restart) before an answer came. Check the account before sending it again.
 
 **`Request failed: timed out after 30000ms`** The default timeout is 30 s. For large paginated fetches set `TWITTERAPIS_TIMEOUT_MS` to a higher value (e.g. `60000`).
 
@@ -428,7 +427,7 @@ Calls are billed to your twitterapis.com account, at the price each tool's descr
 
 **Can my agent post or send DMs?** Yes, from an X account you link to your key. Undo actions such as delete and unfollow are marked destructive, so your client can ask before running them.
 
-**Is it read-only?** No. 72 read tools work with just your API key; 49 write actions (post, save or schedule a post, like, pin, retweet, follow, DM, media upload, profile name/bio/avatar/banner updates, List create/add member/remove member, community join/leave, article create/edit/publish/delete, monitor/webhook create/update/delete, feedback send) act as a linked X account or per-call inline credentials, except monitor/webhook CRUD and feedback, which are account administration and need only your API key.
+**Is it read-only?** No. 71 read tools work with just your API key; 49 write actions (post, save or schedule a post, like, pin, retweet, follow, DM, media upload, profile name/bio/avatar/banner updates, List create/add member/remove member, community join/leave, article create/edit/publish/delete, monitor/webhook create/update/delete, feedback send) act as a linked X account or per-call inline credentials, except monitor/webhook CRUD and feedback, which are account administration and need only your API key.
 
 **Which clients are supported?** Claude Desktop, Cursor, Windsurf, and VS Code (Copilot agent mode), or any Model Context Protocol client.
 

@@ -32,7 +32,7 @@ export function incompleteNote(bodyText, { allowIncomplete = false } = {}) {
   if (b.incomplete_reason === "sample") note += " It is a sample of the matching posts, and some of their fields can be null.";
   if (typeof b.next_cursor === "string" && b.next_cursor) note += " next_cursor continues it.";
   if (allowIncomplete && b.incomplete === true) {
-    note += " allow_incomplete=false accepts only a full page: the call then ends in an unbilled 503 with a wait when there is none.";
+    note += " With allow_incomplete=false no page marked incomplete comes back: the call ends in an unbilled 503 with a wait instead. An empty page is still returned.";
   }
   return note;
 }

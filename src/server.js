@@ -333,23 +333,25 @@ const jsonObject = (text) => {
 // How long the API asks the caller to wait, in whole seconds, or null when it does not say.
 // "A few seconds" beside a 98 second wait sent callers straight back into a second refusal.
 // The body's retry_after_seconds wins; the Retry-After header (seconds or a date) is the
-// fallback for an answer whose body carries none.
+// fallback for an answer whose body carries none. Above one day is not a usable wait.
+const MAX_WAIT_SECONDS = 86_400;
 export function waitSeconds(body, retryAfterHeader) {
-  const n = jsonObject(body)?.retry_after_seconds;
-  if (typeof n === "number" && Number.isFinite(n) && n > 0) return Math.ceil(n);
+  const usable = (n) => (typeof n === "number" && n > 0 && n <= MAX_WAIT_SECONDS ? Math.ceil(n) : null);
   const h = String(retryAfterHeader ?? "").trim();
-  if (/^\d{1,9}$/.test(h)) return Number(h) > 0 ? Number(h) : null;
   const at = /[a-z]{3}/i.test(h) ? Date.parse(h) : NaN;
-  const left = Math.ceil((at - Date.now()) / 1000);
-  return left > 0 ? left : null;
+  return usable(jsonObject(body)?.retry_after_seconds) ?? usable(/^\d+$/.test(h) ? Number(h) : (at - Date.now()) / 1000);
 }
 
 // A write that stopped without an answer may have been applied, and sending it again can post
 // or message twice. Said on a timeout, a dropped connection, a cancel and a gateway failure.
 export const WRITE_UNKNOWN_HINT =
   " This write may have gone through: check the account's current state before sending it again.";
+// POSTs that change nothing on the account, so there is nothing to check before another try.
+const CHANGES_NOTHING = /^\/twitter\/(grok\/chat(\/submit)?|media\/upload|webhook\/[^/]+\/test)$/;
 // Failures that happen before a request leaves, so nothing can have been applied.
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+const HEADER_ERROR =
+  "A header value (the API key, auth_token, ct0, user_agent or proxy_url) has a character a header cannot carry, such as a line break. Nothing was sent.";
 // The API's own account of a write X never answered; its message says what to do next.
 const WRITE_OUTCOME_STATED = new Set(["connection_failed", "not_sent", "no_answer"]);
 
@@ -393,6 +395,12 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
       : " (rate limited. The API did not say how long to wait; pause before retrying and send fewer calls at once)";
   }
   if (status === 503) {
+    // Not the API's own JSON, so the gateway spoke for it. It does that when the API is down,
+    // and also when the API stopped after it had taken the call.
+    const b = jsonObject(body);
+    if (write && (!b || b.error === "gateway_restarting")) {
+      return ` (temporarily unavailable. ${wait ? `Wait ${wait} second${wait === 1 ? "" : "s"}.` : "The API did not say how long to wait."}${WRITE_UNKNOWN_HINT})`;
+    }
     return wait
       ? ` (temporarily unavailable. ${waitText}; an earlier retry is likely to be refused too)`
       : " (temporarily unavailable. The API did not say how long to wait; pause before retrying, and if it persists check https://www.twitterapis.com/status)";
@@ -463,7 +471,8 @@ export const PER_CALL_CREDENTIALS_SENTENCE = " Per-call auth_token and ct0 are a
  *        that has already authenticated the caller some other way (an OAuth
  *        token resolved to an account) and forwards calls over its own trusted
  *        channel. When set, no API key is required or sent.
- * @param {number} [opts.maxInFlight]      calls sent at once, default 10; later ones wait their turn
+ * @param {number} [opts.maxInFlight]      calls this server sends at once, default 10 (also used
+ *                                         for anything below 1); later ones wait their turn
  * @param {boolean} [opts.inlineCredentials=true]
  *        false hides the per-call X session args (each tool's headerArgs: auth_token,
  *        ct0, proxy_url, user_agent) from every tool schema and drops them from calls.
@@ -495,11 +504,12 @@ export function createServer({
   // ── Calls in flight ────────────────────────────────────────────────────────
   // Per server, so per caller. Resolves true with a place, false when the call was
   // cancelled while it waited for one.
+  const places = maxInFlight >= 1 ? maxInFlight : MAX_IN_FLIGHT;
   let inFlight = 0;
   const queue = [];
   const takePlace = (signal) => {
     if (signal?.aborted) return Promise.resolve(false);
-    if (inFlight < maxInFlight) {
+    if (inFlight < places) {
       inFlight++;
       return Promise.resolve(true);
     }
@@ -630,6 +640,15 @@ export function createServer({
       if (proxy_url) headers["x-proxy-url"] = proxy_url;
     }
 
+    // fetch names the value it cannot send, and these values are credentials, so they are
+    // checked here and the value is never repeated.
+    try {
+      new Headers(headers);
+    } catch {
+      lastError = { path: resolvedPath, method, status: null, error: HEADER_ERROR, ts: Date.now() };
+      return { isError: true, content: [{ type: "text", text: `Request failed: ${HEADER_ERROR}` }] };
+    }
+
     // A DEPLOY RESTART IS NOT AN ERROR THE USER SHOULD SEE. While the API
     // restarts (about 30 to 60 seconds, measured 2026-09-29) the gateway answers
     // an HTML 502/503 or refuses the connection. A READ is retried through
@@ -637,7 +656,7 @@ export function createServer({
     // a request the API may already have handled is never sent twice (a gateway
     // 504 is not retried for that reason).
     const canRetry = method === "GET";
-    const write = !canRetry;
+    const write = !canRetry && !CHANGES_NOTHING.test(resolvedPath);
     // Only a REFUSED connection is retried: the request never reached the API,
     // so it cannot have been handled or billed. A reset, a broken pipe or a
     // socket dropped mid-answer can all happen after the API did the work, and
@@ -645,8 +664,10 @@ export function createServer({
     const RETRYABLE_NET = new Set(["ECONNREFUSED"]);
     // The gateway answers a restart two ways: nginx's stock HTML 502/503 page,
     // or (since 2026-09-29) its own JSON 503 whose error is "gateway_restarting".
-    // Nginx sends that JSON only when it could not reach the API at all, so the
-    // API's own JSON errors (which never use that code) are still never retried.
+    // Nginx sends that JSON in place of its own 502: the API could not be reached, or it
+    // stopped before it answered. A read is safe to send again in both cases; a write is
+    // not, so it is never retried and its error says it may have gone through. The API's
+    // own JSON errors never use that code and are never retried.
     const gatewayFailure = (status, text) => {
       if ((status === 502 || status === 503) && /^\s*<(!doctype|html)/i.test(text)) return true;
       if (status !== 503) return false;

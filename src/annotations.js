@@ -72,7 +72,6 @@ const ROWS = {
   twitter_community_members: READ_X("Get Community Members"),
   twitter_community_moderators: READ_X("Get Community Moderators"),
   twitter_community_tweets: READ_X("Get Community Tweets"),
-  twitter_community_memberships: READ_X("Get Community Memberships"),
   twitter_creator_commentary_video: READ_X("Rank Video Creators by Topic"),
   twitter_trends: READ_X("Get Trends"),
   twitter_trends_locations: READ_X("List Trend Locations"),

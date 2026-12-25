@@ -8,7 +8,7 @@
 // file in memory and fails if it does not match what is committed, so a hand edit
 // here is caught rather than shipped.
 //
-// Catalog: 121 tools (72 reads, 49 writes).
+// Catalog: 120 tools (71 reads, 49 writes).
 //
 // Each tool maps 1:1 to a REST endpoint at https://api.twitterapis.com. Tool arg
 // names map 1:1 to endpoint query params (every endpoint, including the POST
@@ -50,7 +50,7 @@ export const TOOLS = [
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       allow_incomplete: z.enum(["true","false"]).optional().describe(
-        "\"true\" (default) returns a page marked incomplete when that is all there is. \"false\" returns a full page or an unbilled 503 with a wait. Any other value is a 400.",
+        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
@@ -425,7 +425,7 @@ export const TOOLS = [
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       allow_incomplete: z.enum(["true","false"]).optional().describe(
-        "\"true\" (default) returns a page marked incomplete when that is all there is. \"false\" returns a full page or an unbilled 503 with a wait. Any other value is a 400.",
+        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
@@ -845,7 +845,7 @@ export const TOOLS = [
     name: "twitter_list_tweets",
     path: "/twitter/list/tweets",
     description:
-      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest comes from X's own List feed (source native, search_query null) at the same price, and its next_cursor stays on that feed. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/list-data/list-tweets",
+      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest can come from X's own List feed (source native, search_query null) at the same price, and its next_cursor then stays on that feed; any other call ends in an unbilled 503 with a wait. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/list-data/list-tweets",
     shape: {
       list_id: z.string().describe(
         "Numeric Twitter/X List id, found in the list URL: x.com/i/lists/<list_id>. Public Lists only.",
@@ -1054,29 +1054,6 @@ export const TOOLS = [
       ),
       paid_promotion: z.enum(["only","exclude"]).optional().describe(
         "Optional. Filters this page by X's Paid partnership label: \"only\" keeps tweets with is_paid_promotion true, \"exclude\" keeps the rest. Nothing extra is fetched, so a page can come back short while next_cursor still pages on; the response carries paid_promotion_filter {mode, kept, removed}. A retweet is judged by its own flag, not the retweeted post's. Same cost.",
-      ),
-    },
-  },
-  {
-    name: "twitter_community_memberships",
-    path: "/twitter/community/memberships",
-    description:
-      "The INVERSE community lookup: given a numeric X USER id, lists the communities that account belongs to, cursor-paginated. Each row is the FULL community object (member counts, rules, topic, policies, admin and creator). Takes a numeric user id ONLY, not a @handle. An EMPTY communities array is a real, successful answer (the account is in no communities), not a not-found. role / can_join / is_pinned / viewer_relationship_type are null on every community returned, because this public read does not run as your account. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/communities/community-memberships",
-    shape: {
-      user_id: z.string().describe(
-        "Numeric X user id, e.g. '1281109705495130113'. Not a @handle and not a community id.",
-      ),
-      count: z.number().int().min(1).max(100).optional().describe(
-        "Max communities to return for this page. Defaults to 20 and is clamped to 1-100.",
-      ),
-      cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
-      ),
-      fields: z.string().optional().describe(
-        "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
-      ),
-      compact: z.enum(["1","true"]).optional().describe(
-        "Optional. \"1\" keeps a built-in preset: ids, url, text, created_at, lang, engagement counts, reply/quote/retweet flags, conversation ids, core author fields, the quoted tweet's id/url/author username and the retweeted tweet's id/author username. With fields, the named paths are added to the preset.",
       ),
     },
   },
