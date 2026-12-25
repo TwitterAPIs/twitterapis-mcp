@@ -214,14 +214,14 @@ export const TOOL_OVERRIDES = [
     name: "twitter_advanced_search",
     endpoint: "/tweet/advanced_search",
     description:
-      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some matches, counts it lacks null).",
+      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
     args: [
       { name: "query",
         describe:
           "Full advanced-search query string. Supports X operators: from:handle, to:handle, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, filter:images, filter:videos, -filter:replies, lang:en, #hashtag, \"exact phrase\". Example: 'from:openai min_faves:500 since:2024-01-01'. At most 511 bytes (UTF-8, every operator counts); a longer query returns 400 query_too_long. Split a long OR list into several calls." },
-      { name: "product", enum: ["Top","Latest","Media","People"],
+      { name: "product", enum: ["Top","Latest","People","Photos","Videos"],
         describe:
-          "Result ranking mode. 'Latest' = reverse-chronological (default when omitted). 'Top' = engagement-ranked. 'Media' = tweets with images/video. 'People' = matching user accounts." },
+          "Result ranking mode. 'Latest' = reverse-chronological (default when omitted). 'Top' = engagement-ranked. 'People' = matching user accounts. 'Photos' = tweets with images. 'Videos' = tweets with video." },
       "@SEARCH_PAGINATION",
       "@PROJECTION",
       "@PAID_PROMOTION",
@@ -429,7 +429,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_mentions",
     endpoint: "/user/mentions",
     description:
-      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some matches, counts it lacks null).",
+      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
     args: [
       { name: "username",
         describe:

@@ -11,8 +11,9 @@
      "enum": [
       "Top",
       "Latest",
-      "Media",
-      "People"
+      "People",
+      "Photos",
+      "Videos"
      ]
     },
     "count": {
@@ -3418,8 +3419,9 @@
      "enum": [
       "Top",
       "Latest",
-      "Media",
-      "People"
+      "People",
+      "Photos",
+      "Videos"
      ]
     },
     "count": {

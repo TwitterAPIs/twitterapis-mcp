@@ -24,6 +24,7 @@ Still 121 tools. One new parameter on two tools, and calls that used to be sent 
 
 ### Fixed
 
+- **`product` on `twitter_advanced_search` takes `Photos` and `Videos`, not `Media`.** The API has no `Media` value and answered it with Latest results, so a search for media quietly returned ordinary ones. The accepted values are Top, Latest, People, Photos and Videos.
 - **A 503 states the API's wait**, as a 429 already did. The wait is read from the body or the `Retry-After` header, and when the API gives none the error says that instead of guessing.
 - **A write that timed out, lost its connection, was cancelled or hit a gateway error warns that it may have gone through** and to check before sending it again.
 - **A 409 asks for a linked X account only when that is the cause.** `already_member`, `not_member` and `join_requires_approval` no longer do.

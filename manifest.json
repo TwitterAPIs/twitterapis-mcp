@@ -45,7 +45,7 @@
   "tools": [
     {
       "name": "twitter_advanced_search",
-      "description": "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some matches, counts it lacks null). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/search/tweet-advanced-search"
+      "description": "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/search/tweet-advanced-search"
     },
     {
       "name": "twitter_user_search",
@@ -105,7 +105,7 @@
     },
     {
       "name": "twitter_user_mentions",
-      "description": "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some matches, counts it lacks null). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-mentions"
+      "description": "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-mentions"
     },
     {
       "name": "twitter_user_likes",

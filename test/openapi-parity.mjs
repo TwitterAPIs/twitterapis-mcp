@@ -43,10 +43,8 @@ const NO_TOOL_ALLOWLIST = new Set([]);
 // Query params the API reads that the docs spec does not list yet, copied into the
 // vendored snapshot by hand. Each is read from the snapshot until the docs spec carries
 // it; from then on the entry does nothing and is reported here for removal.
-const LEAD_PARAMS = {
-  "GET /tweet/advanced_search": ["allow_incomplete"],
-  "GET /user/mentions": ["allow_incomplete"],
-};
+// Entries read "GET /tweet/advanced_search": ["param"].
+const LEAD_PARAMS = {};
 
 // Tool args that map to request HEADERS or are universal pagination, so they are
 // NOT expected to appear as openapi query/body params.

@@ -29,7 +29,7 @@ export function incompleteNote(bodyText, { allowIncomplete = false } = {}) {
   if (!why.length) return null;
   for (const k of REASONS) if (typeof b[k] === "string" && CODE.test(b[k])) why.push(`${k}: ${b[k]}`);
   let note = `Note: this answer is not complete (${why.join(", ")}). Results may be missing from it.`;
-  if (b.incomplete_reason === "sample") note += " It is a sample of the matching posts, and counts it does not have are null.";
+  if (b.incomplete_reason === "sample") note += " It is a sample of the matching posts, and some of their fields can be null.";
   if (typeof b.next_cursor === "string" && b.next_cursor) note += " next_cursor continues it.";
   if (allowIncomplete && b.incomplete === true) {
     note += " allow_incomplete=false accepts only a full page: the call then ends in an unbilled 503 with a wait when there is none.";

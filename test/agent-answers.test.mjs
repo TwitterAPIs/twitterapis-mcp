@@ -30,6 +30,17 @@ for (const name of [SEARCH, "twitter_user_mentions"]) {
   ok("allow_incomplete takes true or false only and reaches the API");
 }
 
+// ── product values the API reads; any other was answered with Latest results ──
+{
+  const values = (name) => TOOLS.find((t) => t.name === name).shape.product.unwrap().options.slice().sort();
+  assert.deepEqual(values(SEARCH), ["Latest", "People", "Photos", "Top", "Videos"]);
+  for (const name of ["twitter_tweet_quotes", "twitter_list_tweets", "twitter_creator_commentary_video"]) {
+    assert.deepEqual(values(name), ["Latest", "Top"], name);
+  }
+  assert.equal(TOOLS.filter((t) => "product" in t.shape).length, 4);
+  ok("every product argument offers exactly the values the API reads");
+}
+
 // ── an incomplete answer says so ─────────────────────────────────────────────
 {
   const body = { count: 1, incomplete: true, incomplete_reason: "sample", next_cursor: "p.1", tweets: [{ id: "1" }] };

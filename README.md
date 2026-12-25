@@ -361,7 +361,7 @@ Then, while `next_cursor` is non-null: `{ user_id: "44196397", max: 800, cursor:
 
 ### Search pages that are not complete
 
-`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `upstream_soft_limit` or `sample` (some of the matches, with counts it does not have set to null). To poll for full pages only, pass `allow_incomplete: "false"`: the call then returns a full page or an unbilled 503 that states how long to wait.
+`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `upstream_soft_limit` or `sample` (some of the matches, and some of their fields can be null). To poll for full pages only, pass `allow_incomplete: "false"`: the call then returns a full page or an unbilled 503 that states how long to wait.
 
 ### Monitor brand mentions
 
