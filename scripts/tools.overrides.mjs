@@ -665,7 +665,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_list_tweets",
     endpoint: "/list/tweets",
     description:
-      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest can come from X's own List feed (source native, search_query null) at the same price, and its next_cursor then stays on that feed; any other call ends in an unbilled 503 with a wait. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>).",
+      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest can come from X's own List feed (source native, search_query null) at the same price, and its next_cursor then stays on that feed; a call with dates, product Top or a search cursor then ends in an unbilled 503 with a wait. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>).",
     args: [
       { name: "list_id",
         describe:

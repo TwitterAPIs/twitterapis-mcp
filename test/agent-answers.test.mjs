@@ -154,6 +154,15 @@ const MAY = /may have gone through/;
   assert.doesNotMatch(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, drop("ECONNREFUSED"))), MAY);
   assert.doesNotMatch(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, drop("ENOTFOUND"))), MAY);
   assert.doesNotMatch(textOf(await run(SEARCH, { query: "a" }, drop("ECONNRESET"))), MAY);
+  const unreachable = (code, syscall) => async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code, syscall } }); };
+  for (const code of ["ENETUNREACH", "EHOSTUNREACH"]) {
+    assert.doesNotMatch(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, unreachable(code, "connect"))), MAY, code);
+    assert.match(textOf(await run("twitter_dm_send", { recipient_id: "1", text: "x" }, unreachable(code, "read"))), MAY, code);
+  }
+  // Refused by fetch itself, before any connection.
+  const refused = textOf(await run("twitter_create_tweet", { text: "hi", auth_token: "a\u0001b", ct0: "c" }, fetch));
+  assert.match(refused, /Request failed/);
+  assert.doesNotMatch(refused, MAY);
   for (const status of [502, 504]) {
     const t = textOf(await run("twitter_create_tweet", { text: "hi" }, answer(status, "<html></html>")));
     assert.match(t, MAY);
@@ -258,6 +267,10 @@ const MAY = /may have gone through/;
   const temp = textOf(await run("twitter_favorite_tweet", { id: "20" }, answer(422, { ok: false, reason: "upstream_error" })));
   assert.match(temp, /not billed/);
   assert.doesNotMatch(temp, /refused again/);
+  // X gave no post id and no error: the post can be live, so nothing may read as safe to repeat.
+  const unsure = textOf(await run("twitter_create_tweet", { text: "hi" }, answer(422, { error: "not_applied", reason: "upstream_error", detail: "CreateTweet returned no tweet id and no error detail from X." })));
+  assert.match(unsure, /X did not confirm it: check the account before sending it again/);
+  assert.doesNotMatch(unsure, /not applied, not billed|can pass with time/);
   const owner = textOf(await run("twitter_article_get", { article_id: "1" }, answer(422, { article: null, reason: "upstream_error" })));
   assert.match(owner, /same call will be refused again/);
   ok("a 422 is said to be free, and final when its reason is");

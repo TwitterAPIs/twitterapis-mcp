@@ -349,7 +349,13 @@ export const WRITE_UNKNOWN_HINT =
 // POSTs that change nothing on the account, so there is nothing to check before another try.
 const CHANGES_NOTHING = /^\/twitter\/(grok\/chat(\/submit)?|media\/upload|webhook\/[^/]+\/test)$/;
 // Failures that happen before a request leaves, so nothing can have been applied.
-const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_INVALID_ARG"]);
+// An open connection can end with these too, after the call was sent, so only the connect step proves it was not.
+const UNREACHABLE = new Set(["ENETUNREACH", "EHOSTUNREACH"]);
+const neverSent = (err) => {
+  const code = err?.cause?.code ?? err?.code;
+  return NEVER_SENT.has(code) || (UNREACHABLE.has(code) && (err?.cause ?? err).syscall === "connect");
+};
 const HEADER_ERROR =
   "A header value (the API key, auth_token, ct0, user_agent or proxy_url) has a character a header cannot carry, such as a line break. Nothing was sent.";
 // The API's own account of a write X never answered; its message says what to do next.
@@ -361,14 +367,16 @@ const FINAL_REASONS = new Set([
   "tweet_not_found", "reply_target_not_found", "user_not_found", "not_authorized", "duplicate", "already_in_state",
   "no_op_declined", "article_published", "validation_failed", "invalid_lifecycle", "invalid_title",
 ]);
-function hint422(path, body) {
+function hint422(path, body, write) {
   const b = jsonObject(body);
+  // X answered neither yes nor a reason, so a post can be live all the same.
+  if (write && b?.reason === "upstream_error") return " (not billed. X did not confirm it: check the account before sending it again)";
   const final =
     b?.retryable !== true &&
     (b?.retryable === false || FINAL_REASONS.has(b?.reason) || (b?.error === "not_applied" && typeof b?.message === "string") || path === "/twitter/article/get");
   return final
     ? " (refused, not billed. The same call will be refused again)"
-    : " (not applied, not billed. reason in the body names the cause; upstream_error, automated_block, rate_limited and media_not_ready can pass with time)";
+    : " (not applied, not billed. reason in the body names the cause; automated_block, rate_limited and media_not_ready can pass with time)";
 }
 
 export function hintFor(status, path, body, { retryAfter, write = false } = {}) {
@@ -386,7 +394,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
     if (typeof err === "string" && err !== "session_required") return " (conflict with the current state. error in the body names the cause)";
     return " (no authenticated X session for this key. Write actions and account-only reads (likes, bookmarks, DMs, home timeline, follow, post) require linking an X account/session to your key first; see https://www.twitterapis.com/dashboard)";
   }
-  if (status === 422) return hint422(path, body);
+  if (status === 422) return hint422(path, body, write);
   const wait = status === 429 || status >= 500 ? waitSeconds(body, retryAfter) : null;
   const waitText = wait ? `Wait ${wait} second${wait === 1 ? "" : "s"} before retrying` : "";
   if (status === 429) {
@@ -746,7 +754,7 @@ export function createServer({
         continue;
       }
       const code = err?.cause?.code ?? err?.code;
-      const unknown = write && !NEVER_SENT.has(code) ? WRITE_UNKNOWN_HINT : "";
+      const unknown = write && !neverSent(err) ? WRITE_UNKNOWN_HINT : "";
       if (cancelled()) return { isError: true, content: [{ type: "text", text: `Request cancelled by the caller.${unknown}` }] };
       const timedOut = err?.name === "AbortError";
       const msg = timedOut

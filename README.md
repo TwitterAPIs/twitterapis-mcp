@@ -386,7 +386,7 @@ count: 50
 
 **`HTTP 503 (temporarily unavailable)`** The error states the wait the same way. With `allow_incomplete: "false"` on a search it can also mean that only a page marked incomplete was available; that call is not billed.
 
-**`HTTP 422`** X refused the write, or no article was read. Not billed. The error says whether the same call can succeed later.
+**`HTTP 422`** X refused the write or did not confirm it, or no article was read. Not billed. The error says whether the same call can succeed later, or that the account should be checked first.
 
 **`... does not take "x"` / `... needs a or b` / `... is not a numeric id`** The arguments were checked before anything was sent: an argument name the tool does not have, none of an either-or pair, or a value of the wrong shape. Nothing is charged.
 

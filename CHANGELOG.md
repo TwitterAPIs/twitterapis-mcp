@@ -33,7 +33,7 @@
 - **A write that timed out, lost its connection, was cancelled or hit a gateway error warns that it may have gone through** and to check before sending it again. That includes the 503 the gateway sends while the API restarts. Calls that change nothing on the account (Grok chat, media upload, webhook test) carry no such warning.
 - **A header value that cannot be sent is never repeated in the error.** An API key or token with a line break in it used to be printed back in the tool result.
 - **A 409 asks for a linked X account only when that is the cause.** `already_member`, `not_member` and `join_requires_approval` no longer do.
-- **A 422 says it is free, and whether the same call can succeed later.**
+- **A 422 says it is free, and whether the same call can succeed later.** A write X did not confirm (`upstream_error`) says to check the account before sending it again.
 - **The 429 text no longer suggests raising the timeout**, which does not help.
 
 ## 0.32.1 (2026-12-22)
