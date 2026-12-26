@@ -80,8 +80,9 @@ const writes = TOOLS.filter((t) => t.write);
 // twitter_community_join / twitter_community_leave, two writes. 116, 70, 46.
 // 2026-11-05: twitter_pin_tweet and twitter_unpin_tweet, two writes. 120, 71, 49.
 // 2026-11-20: twitter_trend_story, one read (trends/story). 121, 72, 49.
-const EXPECTED_TOOLS = 121;
-const EXPECTED_READS = 72;
+// 2026-12-26: twitter_community_memberships retired, one read. 120, 71, 49.
+const EXPECTED_TOOLS = 120;
+const EXPECTED_READS = 71;
 const EXPECTED_WRITES = 49;
 check(`${EXPECTED_TOOLS} tools (got ${TOOLS.length})`, TOOLS.length === EXPECTED_TOOLS);
 check(`${EXPECTED_READS} reads (got ${reads.length})`, reads.length === EXPECTED_READS);
@@ -398,12 +399,12 @@ for (const t of [GROK, GROK_SUBMIT]) {
 }
 
 // Every pinned spec path has to exist in the snapshot, or a refresh or a parity
-// run dies on it; the pin is what keeps grok/config's corrected free price.
+// run dies on it. grok/config was pinned for its price: it has to stay free without the pin.
 {
   const { LEAD_PATHS } = await import("../scripts/openapi-lead.mjs");
   const { readFileSync } = await import("node:fs");
   const snap = JSON.parse(readFileSync(new URL("./openapi.snapshot.json", import.meta.url), "utf8"));
-  check("every LEAD_PATHS entry is in the snapshot", LEAD_PATHS.length > 0 && LEAD_PATHS.every((p) => snap.paths[p]));
+  check("every LEAD_PATHS entry is in the snapshot", LEAD_PATHS.every((p) => snap.paths[p]));
   check("the snapshot keeps grok/config free", snap.paths["/grok/config"]?.get?.["x-cost-usd"] === 0);
 }
 

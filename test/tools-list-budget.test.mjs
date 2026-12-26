@@ -45,7 +45,10 @@ import { TOOLS } from "../src/tools.js";
 // README) and name fields_unmatched; seven tool descriptions gained their
 // completeness fields, and three tweet tools their 404 rule. 264,311 stdio and
 // 226,050 hosted, inside the same budgets.
-// About 2% headroom each.
+// 0.33.0 (2026-12-26): allow_incomplete on two search tools and what an incomplete page
+// means on both, the free final 422 on 26 write tools, and the List feed, replies, trends
+// and article wording, less one retired tool: 265,342 stdio and 227,081 hosted, inside the
+// same budgets.
 export const BUDGET_BYTES = 267_000;
 export const HOSTED_BUDGET_BYTES = 228_000;
 

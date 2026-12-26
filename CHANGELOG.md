@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.33.0 (2026-12-26)
+
+120 tools: 71 reads and 49 writes. One tool removed, one new parameter on two tools, and calls that used to be sent with a mistake in them are now refused before they are sent.
+
+### Added
+
+- **`allow_incomplete` on `twitter_advanced_search` and `twitter_user_mentions`.** `"true"` (the default) keeps today's behaviour. `"false"` never returns a page marked incomplete: the call ends in an unbilled 503 with a wait instead. An empty page is still returned.
+- **An incomplete answer says so in plain words.** When the API marks an answer as partial, the result carries a second text block naming the marker and the reason. The JSON itself is unchanged and stays the first block; a complete answer has no second block.
+- **Every API error prints its `request_id`.**
+
+### Removed
+
+- Removed `twitter_community_memberships`: X no longer shows which communities another person belongs to.
+
+### Changed
+
+- **Unknown argument names are refused.** They used to be dropped in silence. The error names them and lists what the tool takes. A client that adds arguments of its own to every call has to stop doing so.
+- **A call with none of an either-or pair is refused**, and so is an id, handle or post reference the API could not read. Both of a pair together still pass. Nothing is sent and nothing is charged.
+- **The server you run locally (`npx`) sends at most 10 calls at once**; the rest wait their turn. The hosted server has no such queue.
+- **`twitter_list_tweets`**: when search has no capacity, a first page with no dates and product Latest can come from X's own List feed (`source` `native`), and its cursor then stays on that feed.
+- **`twitter_trends`**: `copy_age_seconds` can be up to 900 when no fresh read was possible.
+- **`twitter_article_get`**: the `article_id` form answers 422, not 404, for an article that is missing or not the account's own.
+- **`twitter_tweet_replies_complete`**: `upstream_stopped` also covers a hidden section X showed but returned no reply for, and the cursor remembers such a section.
+- **26 write tools** say that a write X refuses for good is a 422 and not billed.
+- **The security contact** is emma@twitterapis.com.
+
+### Fixed
+
+- **`product` on `twitter_advanced_search` takes `Photos` and `Videos`, not `Media`.** The API has no `Media` value and answered it with Latest results, so a search for media quietly returned ordinary ones. The accepted values are Top, Latest, People, Photos and Videos.
+- **A 503 states the API's wait**, as a 429 already did. The wait is read from the body or the `Retry-After` header, and when the API gives none, or one longer than a day, the error says that instead of guessing.
+- **A write that timed out, lost its connection, was cancelled or hit a gateway error warns that it may have gone through** and to check before sending it again. That includes the 503 the gateway sends while the API restarts. Calls that change nothing on the account (Grok chat, media upload, webhook test) carry no such warning.
+- **A header value that cannot be sent is never repeated in the error.** An API key or token with a line break in it used to be printed back in the tool result.
+- **A 409 asks for a linked X account only when that is the cause.** `already_member`, `not_member` and `join_requires_approval` no longer do.
+- **A 422 says it is free, and whether the same call can succeed later.** A write X did not confirm (`upstream_error`) says to check the account before sending it again.
+- **The 429 text no longer suggests raising the timeout**, which does not help.
+
 ## 0.32.1 (2026-12-22)
 
 No tool, parameter or description changed. Still 121 tools.

@@ -40,6 +40,12 @@ const norm = (p) => p.replace(/^\/twitter/, "");
 // Entries are "METHOD /path", e.g. "DELETE /monitor/{id}".
 const NO_TOOL_ALLOWLIST = new Set([]);
 
+// Query params the API reads that the docs spec does not list yet, copied into the
+// vendored snapshot by hand. Each is read from the snapshot until the docs spec carries
+// it; from then on the entry does nothing and is reported here for removal.
+// Entries read "GET /tweet/advanced_search": ["param"].
+const LEAD_PARAMS = {};
+
 // Tool args that map to request HEADERS or are universal pagination, so they are
 // NOT expected to appear as openapi query/body params.
 const NON_PARAM_ARGS = new Set([
@@ -106,6 +112,14 @@ async function main() {
   }
   if (borrowed.length) console.log(`  openapi-parity: ${borrowed.length} lead path(s) read from the snapshot: ${borrowed.join(", ")}`);
   const oaIdx = openapiIndex(oa);
+  const vendoredIdx = openapiIndex(vendored);
+  for (const [k, names] of Object.entries(LEAD_PARAMS)) {
+    for (const p of names) {
+      if (!vendoredIdx[k]?.has(p)) throw new Error(`LEAD_PARAMS names ${p} on ${k}, which the snapshot does not carry`);
+      if (oaIdx[k]?.has(p)) console.log(`  openapi-parity: the docs spec now lists ${p} on ${k}; remove it from LEAD_PARAMS`);
+      else oaIdx[k]?.add(p);
+    }
+  }
   const oaKeys = new Set(Object.keys(oaIdx));
   const problems = [];
 

@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Email **security@twitterapis.com** with a description of the issue, the affected
+Email **emma@twitterapis.com** with a description of the issue, the affected
 version of `@twitterapis/mcp` (or the hosted endpoint at `https://api.twitterapis.com/mcp`),
 and the steps to reproduce it. If email is not an option, use
 https://www.twitterapis.com/contact. These are the same contacts published in

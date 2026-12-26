@@ -28,7 +28,7 @@ const ok = (m) => { n++; console.log(`  ok  ${m}`); };
 // Pure checks, exported shape kept local so the red controls below exercise the same code.
 function securityProblems(md) {
   const out = [];
-  if (!/security@twitterapis\.com/.test(md)) out.push("no security@twitterapis.com contact");
+  if (!/emma@twitterapis\.com/.test(md)) out.push("no emma@twitterapis.com contact");
   if (!/https:\/\/www\.twitterapis\.com\/contact/.test(md)) out.push("no www.twitterapis.com/contact fallback");
   if (!/^## Reporting a vulnerability/m.test(md)) out.push("no 'Reporting a vulnerability' section");
   if (!/^## Supported versions/m.test(md)) out.push("no 'Supported versions' section");
@@ -61,7 +61,7 @@ assert.ok(!pkg.files.includes("ci"), "the CI template leaked into the npm pack l
 ok("the CI template stays out of the npm package");
 
 // Red controls: each check can fail.
-assert.ok(securityProblems(sec.replace(/security@twitterapis\.com/g, "x")).length > 0);
+assert.ok(securityProblems(sec.replace(/emma@twitterapis\.com/g, "x")).length > 0);
 assert.ok(securityProblems(sec + "\nsomeone@example.org\n").some((p) => p.includes("non-tenant")));
 assert.ok(workflowProblems(yml.replace("--provenance ", "")).length > 0);
 assert.ok(workflowProblems(yml.replace("ubuntu-latest", "self-hosted")).length > 0);

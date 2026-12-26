@@ -11,8 +11,9 @@
      "enum": [
       "Top",
       "Latest",
-      "Media",
-      "People"
+      "People",
+      "Photos",
+      "Videos"
      ]
     },
     "count": {
@@ -22,6 +23,13 @@
     },
     "cursor": {
      "type": "string"
+    },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
     },
     "fields": {
      "type": "string"
@@ -471,6 +479,13 @@
     },
     "cursor": {
      "type": "string"
+    },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
     },
     "fields": {
      "type": "string"
@@ -1285,36 +1300,6 @@
    },
    "required": [
     "community_id"
-   ],
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
-  "twitter_community_memberships": {
-   "type": "object",
-   "properties": {
-    "user_id": {
-     "type": "string"
-    },
-    "count": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 100
-    },
-    "cursor": {
-     "type": "string"
-    },
-    "fields": {
-     "type": "string"
-    },
-    "compact": {
-     "type": "string",
-     "enum": [
-      "1",
-      "true"
-     ]
-    }
-   },
-   "required": [
-    "user_id"
    ],
    "$schema": "http://json-schema.org/draft-07/schema#"
   },
@@ -3404,8 +3389,9 @@
      "enum": [
       "Top",
       "Latest",
-      "Media",
-      "People"
+      "People",
+      "Photos",
+      "Videos"
      ]
     },
     "count": {
@@ -3415,6 +3401,13 @@
     },
     "cursor": {
      "type": "string"
+    },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
     },
     "fields": {
      "type": "string"
@@ -3864,6 +3857,13 @@
     },
     "cursor": {
      "type": "string"
+    },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
     },
     "fields": {
      "type": "string"
@@ -4666,36 +4666,6 @@
    },
    "required": [
     "community_id"
-   ],
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
-  "twitter_community_memberships": {
-   "type": "object",
-   "properties": {
-    "user_id": {
-     "type": "string"
-    },
-    "count": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 100
-    },
-    "cursor": {
-     "type": "string"
-    },
-    "fields": {
-     "type": "string"
-    },
-    "compact": {
-     "type": "string",
-     "enum": [
-      "1",
-      "true"
-     ]
-    }
-   },
-   "required": [
-    "user_id"
    ],
    "$schema": "http://json-schema.org/draft-07/schema#"
   },

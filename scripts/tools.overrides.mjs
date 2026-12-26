@@ -150,6 +150,9 @@ export const ARG_GROUPS = {
     { name: "cursor",
       describe:
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
+    { name: "allow_incomplete", enum: ["true", "false"], required: false,
+      describe:
+        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400." },
   ],
   // Either-or account reference. The spec marks username required on most of
   // these endpoints because it documents the common call; the catalog accepts
@@ -211,14 +214,14 @@ export const TOOL_OVERRIDES = [
     name: "twitter_advanced_search",
     endpoint: "/tweet/advanced_search",
     description:
-      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'.",
+      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
     args: [
       { name: "query",
         describe:
           "Full advanced-search query string. Supports X operators: from:handle, to:handle, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, filter:images, filter:videos, -filter:replies, lang:en, #hashtag, \"exact phrase\". Example: 'from:openai min_faves:500 since:2024-01-01'. At most 511 bytes (UTF-8, every operator counts); a longer query returns 400 query_too_long. Split a long OR list into several calls." },
-      { name: "product", enum: ["Top","Latest","Media","People"],
+      { name: "product", enum: ["Top","Latest","People","Photos","Videos"],
         describe:
-          "Result ranking mode. 'Latest' = reverse-chronological (default when omitted). 'Top' = engagement-ranked. 'Media' = tweets with images/video. 'People' = matching user accounts." },
+          "Result ranking mode. 'Latest' = reverse-chronological (default when omitted). 'Top' = engagement-ranked. 'People' = matching user accounts. 'Photos' = tweets with images. 'Videos' = tweets with video." },
       "@SEARCH_PAGINATION",
       "@PROJECTION",
       "@PAID_PROMOTION",
@@ -426,7 +429,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_mentions",
     endpoint: "/user/mentions",
     description:
-      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person.",
+      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
     args: [
       { name: "username",
         describe:
@@ -552,7 +555,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_tweet_replies_complete",
     endpoint: "/tweet/replies-complete",
     description:
-      "Returns every direct reply under a tweet in one call, walking the reply pages server-side: { count, next_cursor, has_more, is_complete, complete, stop_reason, pages_fetched, sort, tweets }. complete is the completion signal, not count: true only when the thread really ended (stop_reason end_of_thread). Otherwise stop_reason is max_reached, budget_exhausted (time budget or page cap), upstream_stopped (X sent no more although the post's reply_count is higher, or sent no post and no reason) or upstream_error (a page failed or X repeated a cursor). is_complete is true when X left no cursor. A non-null next_cursor passed back as cursor continues. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false. Billed flat per call however many pages it walks, so one call over a long conversation costs less than paging it one reply page at a time.",
+      "Returns every direct reply under a tweet in one call, walking the reply pages server-side: { count, next_cursor, has_more, is_complete, complete, stop_reason, pages_fetched, sort, tweets }. complete is the completion signal, not count: true only when the thread really ended (stop_reason end_of_thread). Otherwise stop_reason is max_reached, budget_exhausted (time budget or page cap), upstream_stopped (X sent no more although replies are missing: reply_count says more exist, or X showed a hidden section, such as Show probable spam, and returned no reply for it) or upstream_error (a page failed or X repeated a cursor). is_complete is true when X left no cursor, which can happen on upstream_stopped too. A non-null next_cursor passed back as cursor continues. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false. Billed flat per call however many pages it walks, so one call over a long conversation costs less than paging it one reply page at a time.",
     args: [
       "@TWEET_REF",
       { name: "max", type: "int", min: 1,
@@ -563,7 +566,7 @@ export const TOOL_OVERRIDES = [
           "Optional reply ordering: \"relevance\" (X's default ranking), \"latest\" (newest first) or \"likes\" (most liked first). The response echoes the applied ordering in sort." },
       { name: "cursor",
         describe:
-          "Resume point from a previous response's next_cursor when is_complete was false. Absent on the first request." },
+          "Resume point from a previous response's next_cursor when is_complete was false, passed back unchanged: it also remembers a hidden section an earlier call could not read. Absent on the first request." },
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -662,7 +665,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_list_tweets",
     endpoint: "/list/tweets",
     description:
-      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>).",
+      "Returns the posts written by the members of a public Twitter/X List, newest first, through X's search index. This is the FILTERABLE List feed: it accepts since and until date bounds and an include_replies toggle. It returns no retweets, and search-index lag applies, so a post made moments ago can be missing for a short while. When search has no capacity, a first page with no dates and product Latest can come from X's own List feed (source native, search_query null) at the same price, and its next_cursor then stays on that feed; a call with dates, product Top or a search cursor then ends in an unbilled 503 with a wait. Cursor-paginated. The list_id appears in the X.com list URL (x.com/i/lists/<list_id>).",
     args: [
       { name: "list_id",
         describe:
@@ -831,24 +834,6 @@ export const TOOL_OVERRIDES = [
       "@PAID_PROMOTION",
     ],
   },
-  {
-    name: "twitter_community_memberships",
-    endpoint: "/community/memberships",
-    description:
-      "The INVERSE community lookup: given a numeric X USER id, lists the communities that account belongs to, cursor-paginated. Each row is the FULL community object (member counts, rules, topic, policies, admin and creator). Takes a numeric user id ONLY, not a @handle. An EMPTY communities array is a real, successful answer (the account is in no communities), not a not-found. role / can_join / is_pinned / viewer_relationship_type are null on every community returned, because this public read does not run as your account.",
-    args: [
-      { name: "user_id",
-        describe:
-          "Numeric X user id, e.g. '1281109705495130113'. Not a @handle and not a community id." },
-      { name: "count", type: "int", min: 1, max: 100,
-        describe:
-          "Max communities to return for this page. Defaults to 20 and is clamped to 1-100." },
-      { name: "cursor",
-        describe:
-          "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page." },
-      "@PROJECTION",
-    ],
-  },
   // ── Reads: creators ────────────────────────────────────────────────────────
   // GET /twitter/creator/commentary_video (backend #667, backlog 5328). One
   // search page for `<query> filter:native_video` aggregated by author. Billed
@@ -932,7 +917,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_trends",
     endpoint: "/trends",
     description:
-      "Returns the current top trends for a location, or for one of X's Explore topic tabs. With no parameter, returns Worldwide (WOEID 1, X's own default). country takes an ISO code or country name (e.g. 'US' or 'Japan'); woeid takes a numeric WOEID and wins when both are given. category reads an X Explore tab instead (trending, news, sports, entertainment or for_you), or business_and_finance for only the ranked trends X labels Business and finance, read from the Trending and News tabs. category cannot be combined with country or woeid (400). business_and_finance returns no story items and can return an empty list when X labels nothing Business and finance at that moment. Category results reflect the Explore view of the account the API reads with. Returns the ranked trends with as_of, fetched_at and copy_age_seconds; a location call also returns the resolved location, created_at and list_age_seconds. fetched_at is when this API read the list from X and copy_age_seconds is the whole seconds since then (0 on a fresh read, up to 60 on a cached repeat), so it is the measure of how fresh the ranks are. created_at is X's own stamp on that location's list, which X can leave unchanged while the ranks move and can be a day old; list_age_seconds is that stamp's age at the read, not the age of the ranks. A category response echoes category and has location and created_at null. An Explore tab response lists X's ranked trends first, then the tab's story items: AI-written headlines X marks, each with the headline as query, an x.com/i/trending/<id> url and the post count as tweet_volume. Story items carry is_ai_story true, but so can a ranked trend X flags as AI-written; the x.com/i/trending url is what marks a story item. A tab may hold only story items. count truncates the list. A location X does not serve returns a 400.",
+      "Returns the current top trends for a location, or for one of X's Explore topic tabs. With no parameter, returns Worldwide (WOEID 1, X's own default). country takes an ISO code or country name (e.g. 'US' or 'Japan'); woeid takes a numeric WOEID and wins when both are given. category reads an X Explore tab instead (trending, news, sports, entertainment or for_you), or business_and_finance for only the ranked trends X labels Business and finance, read from the Trending and News tabs. category cannot be combined with country or woeid (400). business_and_finance returns no story items and can return an empty list when X labels nothing Business and finance at that moment. Category results reflect the Explore view of the account the API reads with. Returns the ranked trends with as_of, fetched_at and copy_age_seconds; a location call also returns the resolved location, created_at and list_age_seconds. fetched_at is when this API read the list from X and copy_age_seconds is the whole seconds since then (0 on a fresh read, up to 60 on a cached repeat, up to 900 when no fresh read was possible), so it is the measure of how fresh the ranks are. created_at is X's own stamp on that location's list, which X can leave unchanged while the ranks move and can be a day old; list_age_seconds is that stamp's age at the read, not the age of the ranks. A category response echoes category and has location and created_at null. An Explore tab response lists X's ranked trends first, then the tab's story items: AI-written headlines X marks, each with the headline as query, an x.com/i/trending/<id> url and the post count as tweet_volume. Story items carry is_ai_story true, but so can a ranked trend X flags as AI-written; the x.com/i/trending url is what marks a story item. A tab may hold only story items. count truncates the list. A location X does not serve returns a 400.",
     args: [
       { name: "category", enum: ["trending", "news", "sports", "entertainment", "for_you", "business_and_finance"],
         describe:
@@ -1201,7 +1186,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/dm/send",
     write: true,
     description:
-      "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible.",
+      "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "recipient_id",
         describe:
@@ -1218,7 +1203,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/create",
     write: true,
     description:
-      "Posts a new tweet as the authenticated account. reply_to posts it as a reply, quote as a quote-tweet. It publishes publicly and is not silently reversible; removal is a separate delete. Requires an authenticated X session with write capability behind the API key. Returns the new tweet_id and url.",
+      "Posts a new tweet as the authenticated account. reply_to posts it as a reply, quote as a quote-tweet. It publishes publicly and is not silently reversible; removal is a separate delete. Requires an authenticated X session with write capability behind the API key. Returns the new tweet_id and url. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "text", minLength: 1,
         describe:
@@ -1240,7 +1225,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/delete",
     write: true, destructive: true,
     description:
-      "Deletes a tweet as the authenticated account. Irreversible: the tweet is permanently removed. Only tweets the authenticated account authored can be deleted. Takes the tweet id or url. Requires write capability behind the API key.",
+      "Deletes a tweet as the authenticated account. Irreversible: the tweet is permanently removed. Only tweets the authenticated account authored can be deleted. Takes the tweet id or url. Requires write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1261,7 +1246,7 @@ export const TOOL_OVERRIDES = [
     // is correct regardless, since the docs document these as body params.
     jsonBody: true,
     description:
-      "Changes the display name, bio, location or link on the authenticated account's own X profile. This is a PARTIAL update: only the fields sent change, and every omitted field keeps its current value, so a name alone leaves the bio intact. An empty string CLEARS that field, which differs from omitting it: \"\" blanks the value, an absent key leaves it alone. At least one of name, description, location or url is required, and a request whose only value is an empty string is a valid clear rather than an empty request. It writes a real profile and takes effect immediately with no undo. Requires an authenticated X session behind the API key. Returns ok and updated_fields, which echoes the field names SENT rather than a diff against the previous profile.",
+      "Changes the display name, bio, location or link on the authenticated account's own X profile. This is a PARTIAL update: only the fields sent change, and every omitted field keeps its current value, so a name alone leaves the bio intact. An empty string CLEARS that field, which differs from omitting it: \"\" blanks the value, an absent key leaves it alone. At least one of name, description, location or url is required, and a request whose only value is an empty string is a valid clear rather than an empty request. It writes a real profile and takes effect immediately with no undo. Requires an authenticated X session behind the API key. Returns ok and updated_fields, which echoes the field names SENT rather than a diff against the previous profile. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "name",
         describe:
@@ -1287,7 +1272,7 @@ export const TOOL_OVERRIDES = [
     // all, so the backend's route-body-modes.json classification is exact here.
     jsonBody: true,
     description:
-      "Replaces the profile picture on the authenticated account's own X profile. Takes ONE field, image, holding base64-encoded image bytes: not a URL, not multipart, and not a media upload id. It writes a real profile and takes effect immediately with NO UNDO, and X keeps no history of the previous picture; its current URL is profile_image_url on the profile. Returns ok. X mints a new media id for every accepted upload, so profile_image_url changes even when the image is byte-identical to the one already in place. Requires an authenticated X session behind the API key.",
+      "Replaces the profile picture on the authenticated account's own X profile. Takes ONE field, image, holding base64-encoded image bytes: not a URL, not multipart, and not a media upload id. It writes a real profile and takes effect immediately with NO UNDO, and X keeps no history of the previous picture; its current URL is profile_image_url on the profile. Returns ok. X mints a new media id for every accepted upload, so profile_image_url changes even when the image is byte-identical to the one already in place. Requires an authenticated X session behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "image",
         describe:
@@ -1301,7 +1286,7 @@ export const TOOL_OVERRIDES = [
     write: true,
     jsonBody: true,
     description:
-      "Replaces the wide header image on the authenticated account's own X profile. Takes ONE field, banner, holding base64-encoded image bytes: not a URL, not multipart, and not a media upload id. X renders the header as a wide strip, so a 3:1 image fills it without cropping. It writes a real profile and takes effect immediately with NO UNDO, and X keeps no history of the previous banner; its current URL is cover_picture on the profile. Returns ok. At least one of X's own endpoints reports cover_picture as empty for accounts that plainly have a banner, so an empty cover_picture is not by itself evidence the account has none. Requires an authenticated X session behind the API key.",
+      "Replaces the wide header image on the authenticated account's own X profile. Takes ONE field, banner, holding base64-encoded image bytes: not a URL, not multipart, and not a media upload id. X renders the header as a wide strip, so a 3:1 image fills it without cropping. It writes a real profile and takes effect immediately with NO UNDO, and X keeps no history of the previous banner; its current URL is cover_picture on the profile. Returns ok. At least one of X's own endpoints reports cover_picture as empty for accounts that plainly have a banner, so an empty cover_picture is not by itself evidence the account has none. Requires an authenticated X session behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "banner",
         describe:
@@ -1342,7 +1327,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/draft/edit",
     write: true,
     description:
-      "Replaces the contents of one existing PRIVATE draft on the authenticated account. The fields sent BECOME the draft rather than merging into it, so any field left out is dropped, including media. Posts nothing. Requires an authenticated X session behind the API key. Returns ok and the draft_tweet_id edited.",
+      "Replaces the contents of one existing PRIVATE draft on the authenticated account. The fields sent BECOME the draft rather than merging into it, so any field left out is dropped, including media. Posts nothing. Requires an authenticated X session behind the API key. Returns ok and the draft_tweet_id edited. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "id",
         describe:
@@ -1367,7 +1352,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/draft/delete",
     write: true, destructive: true,
     description:
-      "Deletes one PRIVATE draft from the authenticated account by id. Irreversible, but low-stakes: a draft is not public, so this retracts nothing and notifies nobody. Requires an authenticated X session behind the API key. Returns ok, deleted, and the draft_tweet_id targeted.",
+      "Deletes one PRIVATE draft from the authenticated account by id. Irreversible, but low-stakes: a draft is not public, so this retracts nothing and notifies nobody. Requires an authenticated X session behind the API key. Returns ok, deleted, and the draft_tweet_id targeted. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "id",
         describe:
@@ -1393,7 +1378,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/scheduled/create",
     write: true,
     description:
-      "Schedules a tweet to POST PUBLICLY at a future instant from the authenticated account. This is NOT a draft: it goes out on its own at execute_at unless it is cancelled first. execute_at is epoch SECONDS, not milliseconds (a Date.now() millisecond value is 1000x too large), and a millisecond value is refused with a message naming the unit rather than scheduling the post tens of thousands of years out. It has to be strictly in the future. Requires an authenticated X session behind the API key. Returns ok, scheduled_tweet_id, and the execute_at sent.",
+      "Schedules a tweet to POST PUBLICLY at a future instant from the authenticated account. This is NOT a draft: it goes out on its own at execute_at unless it is cancelled first. execute_at is epoch SECONDS, not milliseconds (a Date.now() millisecond value is 1000x too large), and a millisecond value is refused with a message naming the unit rather than scheduling the post tens of thousands of years out. It has to be strictly in the future. Requires an authenticated X session behind the API key. Returns ok, scheduled_tweet_id, and the execute_at sent. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "text", minLength: 1,
         describe:
@@ -1418,7 +1403,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/scheduled/delete",
     write: true, destructive: true,
     description:
-      "Cancels one PENDING scheduled post on the authenticated account so it does not publish. Applies only before its execute_at: once the post has gone out there is no scheduled row left to cancel, and what remains is an ordinary tweet. Requires an authenticated X session behind the API key. Returns ok, deleted, and the scheduled_tweet_id targeted.",
+      "Cancels one PENDING scheduled post on the authenticated account so it does not publish. Applies only before its execute_at: once the post has gone out there is no scheduled row left to cancel, and what remains is an ordinary tweet. Requires an authenticated X session behind the API key. Returns ok, deleted, and the scheduled_tweet_id targeted. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "id",
         describe:
@@ -1445,7 +1430,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/favorite",
     write: true,
     description:
-      "Likes (favorites) a tweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key. Reversible.",
+      "Likes (favorites) a tweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key. Reversible. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1460,7 +1445,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/unfavorite",
     write: true, destructive: true,
     description:
-      "Removes a like (unfavorite) from a tweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key.",
+      "Removes a like (unfavorite) from a tweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1475,7 +1460,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/pin",
     write: true,
     description:
-      "Pins one of the authenticated account's own tweets to the top of its profile. Pinning replaces any existing pinned post, since a profile has one. Takes the tweet id or url. Requires write capability behind the API key. Reversible.",
+      "Pins one of the authenticated account's own tweets to the top of its profile. Pinning replaces any existing pinned post, since a profile has one. Takes the tweet id or url. Requires write capability behind the API key. Reversible. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1490,7 +1475,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/unpin",
     write: true, destructive: true,
     description:
-      "Unpins the tweet pinned to the top of the authenticated account's profile, leaving the profile with no pinned tweet. The tweet itself stays posted. Takes the tweet id or url. Requires write capability behind the API key.",
+      "Unpins the tweet pinned to the top of the authenticated account's profile, leaving the profile with no pinned tweet. The tweet itself stays posted. Takes the tweet id or url. Requires write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1505,7 +1490,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/retweet",
     write: true,
     description:
-      "Retweets a tweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key. Reversible.",
+      "Retweets a tweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key. Reversible. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1520,7 +1505,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/unretweet",
     write: true, destructive: true,
     description:
-      "Undoes a retweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key.",
+      "Undoes a retweet as the authenticated account. Takes the tweet id or url. Requires write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1535,7 +1520,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/bookmark",
     write: true,
     description:
-      "Bookmarks a tweet to the authenticated account's private bookmarks. Takes the tweet id or url. Requires write capability behind the API key. Reversible.",
+      "Bookmarks a tweet to the authenticated account's private bookmarks. Takes the tweet id or url. Requires write capability behind the API key. Reversible. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1550,7 +1535,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/tweet/unbookmark",
     write: true, destructive: true,
     description:
-      "Removes a tweet from the authenticated account's bookmarks. Takes the tweet id or url. Requires write capability behind the API key.",
+      "Removes a tweet from the authenticated account's bookmarks. Takes the tweet id or url. Requires write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       "@TWEET_REF",
       "@INLINE",
@@ -1566,7 +1551,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/user/follow",
     write: true,
     description:
-      "Follows a user as the authenticated account, by numeric user_id or by @handle (exactly one of the two). Requires write capability behind the API key. Reversible.",
+      "Follows a user as the authenticated account, by numeric user_id or by @handle (exactly one of the two). Requires write capability behind the API key. Reversible. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "user_id",
         describe:
@@ -1586,7 +1571,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/user/unfollow",
     write: true, destructive: true,
     description:
-      "Unfollows a user as the authenticated account, by numeric user_id or by @handle (exactly one of the two). Requires write capability behind the API key.",
+      "Unfollows a user as the authenticated account, by numeric user_id or by @handle (exactly one of the two). Requires write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "user_id",
         describe:
@@ -1658,7 +1643,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/list/create",
     write: true,
     description:
-      "Creates a new Twitter/X List owned by the registered X session, with a name and an optional description and privacy flag. Returns ok, action, the new list_id, member_count, and the full list object X returned. A List is PUBLIC unless is_private is \"true\", and a private List is not readable through the public List reads (members, tweets, timeline).",
+      "Creates a new Twitter/X List owned by the registered X session, with a name and an optional description and privacy flag. Returns ok, action, the new list_id, member_count, and the full list object X returned. A List is PUBLIC unless is_private is \"true\", and a private List is not readable through the public List reads (members, tweets, timeline). A write X refuses for good is a 422, not billed.",
     args: [
       { name: "name", minLength: 1,
         describe:
@@ -1824,7 +1809,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/media/upload",
     write: true, jsonBody: true,
     description:
-      "Uploads an image to X and returns a media_id for a tweet's media_ids. Takes media_data as base64-encoded image bytes. Acts as the X session registered against the API key. Per-call auth_token and ct0 are also accepted. Returns ok and the media_id. Only base64 image data is supported over this JSON transport.",
+      "Uploads an image to X and returns a media_id for a tweet's media_ids. Takes media_data as base64-encoded image bytes. Acts as the X session registered against the API key. Per-call auth_token and ct0 are also accepted. Returns ok and the media_id. Only base64 image data is supported over this JSON transport. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "media_data",
         describe:
@@ -1858,7 +1843,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/article/create",
     write: true,
     description:
-      "Starts a new DRAFT article ('Note') as the authenticated account. No input required. Returns the new article's entity id and its full article object. Requires an authenticated X session with write capability behind the API key.",
+      "Starts a new DRAFT article ('Note') as the authenticated account. No input required. Returns the new article's entity id and its full article object. Requires an authenticated X session with write capability behind the API key. A write X refuses for good is a 422, not billed.",
     args: [
       "@INLINE",
     ],
@@ -1919,7 +1904,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/article/publish",
     write: true,
     description:
-      "Publishes a DRAFT article as the authenticated account, transitioning it to Published and posting a REAL, PUBLIC announcement tweet that followers and anyone with the link can see. A consequential, hard-to-fully-undo action, unlike saving a draft: unpublishing reverts the article to Draft but LEAVES the announcement tweet up, and only deleting a published article both unpublishes it and removes the announcement tweet, by which time the content was public for however long it stayed up. Takes the article's entity id; audience accepts only 'Everyone' (or 'Public') and reply_control only 'Everyone', both the default when omitted, and any other value is refused with a 400; caption is optional text that becomes the announcement post's text. Requires an authenticated X session with write capability behind the API key. Returns the updated (Published) article object.",
+      "Publishes a DRAFT article as the authenticated account, transitioning it to Published and posting a REAL, PUBLIC announcement tweet that followers and anyone with the link can see. A consequential, hard-to-fully-undo action, unlike saving a draft: unpublishing reverts the article to Draft but LEAVES the announcement tweet up, and only deleting a published article both unpublishes it and removes the announcement tweet, by which time the content was public for however long it stayed up. Takes the article's entity id; audience accepts only 'Everyone' (or 'Public') and reply_control only 'Everyone', both the default when omitted, and any other value is refused with a 400; caption is optional text that becomes the announcement post's text. Requires an authenticated X session with write capability behind the API key. Returns the updated (Published) article object. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "id",
         describe:
@@ -1941,7 +1926,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/article/unpublish",
     write: true, destructive: true,
     description:
-      "Reverts a PUBLISHED article back to Draft as the authenticated account. The announcement tweet the publish posted is LEFT IN PLACE and stays publicly visible; deleting the article is what removes that tweet. X refuses this with an 'invalid_lifecycle' error if the article is not currently Published. Requires an authenticated X session with write capability behind the API key. Returns the updated (Draft) article object.",
+      "Reverts a PUBLISHED article back to Draft as the authenticated account. The announcement tweet the publish posted is LEFT IN PLACE and stays publicly visible; deleting the article is what removes that tweet. X refuses this with an 'invalid_lifecycle' error if the article is not currently Published. Requires an authenticated X session with write capability behind the API key. Returns the updated (Draft) article object. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "id",
         describe:
@@ -1953,7 +1938,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_article_get",
     endpoint: "/article/get",
     description:
-      "Returns an article's full content (title, content_state, cover media, author, timestamps, public_url). Two mutually exclusive forms. PUBLIC: id or url of the article's announcement tweet; no registered session or per-call credentials needed, only the API key; PUBLISHED articles only. OWNER-ONLY: article_id (the article's own entity id); requires an authenticated session, and also reaches the account's own Drafts, which have no announcement tweet the public form could resolve. Returns 404 (article null) if not found, not visible, or (article_id form) not owned by the calling account. A public read whose body X did not send carries partial true and incomplete_reason \"article_body_unavailable\" beside an empty content_state.",
+      "Returns an article's full content (title, content_state, cover media, author, timestamps, public_url). Two mutually exclusive forms. PUBLIC: id or url of the article's announcement tweet; no registered session or per-call credentials needed, only the API key; PUBLISHED articles only. OWNER-ONLY: article_id (the article's own entity id); requires an authenticated session, and also reaches the account's own Drafts, which have no announcement tweet the public form could resolve. The public form returns 404 (article null) if not found or not visible. The article_id form returns 422 (article null, not billed) for an article that is missing or not the account's own; a retry does not change it. A public read whose body X did not send carries partial true and incomplete_reason \"article_body_unavailable\" beside an empty content_state.",
     args: [
       "@TWEET_REF",
       { name: "article_id", required: false,
@@ -1985,7 +1970,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/article/delete",
     write: true, destructive: true,
     description:
-      "Deletes an article as the authenticated account. A DRAFT is hard-deleted outright; a PUBLISHED article is unpublished first and then its announcement tweet is deleted too, so this fully removes a published article's public footprint, unlike unpublishing, which leaves the tweet up. Irreversible. lifecycle and tweet_id are optional fast-path hints from a prior create or list response: when omitted, the server resolves the lifecycle itself by scanning the account's own Draft then Published articles, which costs an extra round trip. Requires an authenticated X session with write capability behind the API key. Returns ok/deleted and the id targeted.",
+      "Deletes an article as the authenticated account. A DRAFT is hard-deleted outright; a PUBLISHED article is unpublished first and then its announcement tweet is deleted too, so this fully removes a published article's public footprint, unlike unpublishing, which leaves the tweet up. Irreversible. lifecycle and tweet_id are optional fast-path hints from a prior create or list response: when omitted, the server resolves the lifecycle itself by scanning the account's own Draft then Published articles, which costs an extra round trip. Requires an authenticated X session with write capability behind the API key. Returns ok/deleted and the id targeted. A write X refuses for good is a 422, not billed.",
     args: [
       { name: "id",
         describe:

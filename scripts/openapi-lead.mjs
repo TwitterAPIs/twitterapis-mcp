@@ -10,12 +10,4 @@
 //
 // Delete an entry once the docs spec publishes that path with the same facts. Only
 // a path named here is exempt, so an unlisted gap still fails parity.
-export const LEAD_PATHS = [
-  // Async Grok pair, live since 2026-11-04.
-  "/grok/chat/submit",
-  "/grok/chat/result",
-  // The docs spec still says $0.0008; billing charges $0 and the website spec says free.
-  "/grok/config",
-  // The docs spec types messages as a string; the API reads only a real array of turns.
-  "/grok/chat",
-];
+export const LEAD_PATHS = [];
