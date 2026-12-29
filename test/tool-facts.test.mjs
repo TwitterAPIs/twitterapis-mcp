@@ -46,7 +46,7 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   }
   assert.ok(INSTRUCTIONS.length <= MAX_INSTRUCTIONS);
   assert.ok(INSTRUCTIONS.includes("user_followers and user_following equal their _v2"));
-  for (const pair of ["user_tweets", "tweet_replies"]) assert.ok(INSTRUCTIONS.includes(`${pair} is one page, ${pair}_complete`), pair);
+  assert.ok(INSTRUCTIONS.includes("user_tweets and tweet_replies are one page, their _complete many"));
   // The short names in the instructions are real tools.
   for (const m of /Pairs: .*/.exec(INSTRUCTIONS)[0].matchAll(/\b(?:user|tweet)_[a-z0-9_]+/g)) assert.ok(TOOLS.some((t) => t.name === `twitter_${m[0]}`), m[0]);
   for (const pair of [["followers", "followers_v2"], ["following", "following_v2"], ["user_tweets", "user_tweets_complete"], ["tweet_replies", "tweet_replies_complete"]]) {
