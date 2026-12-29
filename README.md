@@ -179,7 +179,7 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_follow_user` / `twitter_unfollow_user` | Follow / unfollow a user by `user_id` or `username` (exactly one) |
 | `twitter_dm_send` | Send a Direct Message to a user by their numeric `recipient_id` |
 | `twitter_list_create` | Create a Twitter/X List owned by your session (`name`, optional `description` / `is_private`) |
-| `twitter_list_add_member` / `twitter_list_remove_member` | Add / remove one account on a List you own; `member_count` comes back as proof the write landed |
+| `twitter_list_add_member` / `twitter_list_remove_member` | Add / remove one account on a List you own; `ok` says whether the write applied; `member_count` is information and can be null on a write that did |
 | `twitter_community_join` / `twitter_community_leave` | Join / leave an X Community by numeric `community_id`. A community that needs moderator approval answers 409 `join_requires_approval` and nothing is submitted; refusals are not billed |
 | `twitter_media_upload` | Upload a base64 image, returns a `media_id` for `twitter_create_tweet` |
 | `twitter_update_profile` | Change your own name, bio, location or link. A PARTIAL update: omitted fields keep their values, an empty string clears one |
@@ -233,10 +233,10 @@ Watch an X account for new posts and get them pushed to your own HTTPS endpoint,
 | `twitter_x_user_stream_remove_user` | Compat drop-in for `twitter_monitor_delete` using an x_user_stream-shaped envelope |
 | `twitter_x_user_stream_list_users` | Compat drop-in for `twitter_monitor_list` using an x_user_stream-shaped envelope |
 | `twitter_monitor_webhook_create` | Register an HTTPS delivery URL; returns the HMAC signing secret **once** |
-| `twitter_monitor_webhook_list` | List every webhook registered on your account |
+| `twitter_monitor_webhook_list` | List every webhook registered on your account, with its `status`: `active`, `paused` (a redrive resumes it, `paused_reason` says why) or `disabled` (register it again) |
 | `twitter_monitor_webhook_delete` | Soft-delete a webhook by id (irreversible from the caller's side) |
 | `twitter_monitor_webhook_test` | Send one signed test event to a webhook right now, synchronously |
-| `twitter_monitor_webhook_redrive` | Replay deliveries that dead-lettered while your endpoint was down, oldest first |
+| `twitter_monitor_webhook_redrive` | Replay deliveries that dead-lettered while your endpoint was down, oldest first, and resume a paused webhook |
 
 ### Feedback _(report a bug or a gap to the twitterapis.com team without leaving your session; free)_
 

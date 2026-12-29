@@ -1604,17 +1604,15 @@ export const TOOL_OVERRIDES = [
   // route-body-modes.json manifest classifies all three as mode "either", which
   // is what test/body-mode-parity.mjs asserts against.
   //
-  // ON member_count: X returns a populated errors[] on 100% of SUCCESSFUL calls
-  // to these three ops, so a caller cannot use the error array to decide whether
-  // the write applied. The List's member_count, read back from X after the
-  // write, is the check that works, which is why every description below points
-  // a model at it instead of at ok alone.
+  // ON ok AND member_count: ok is the verdict the API reaches from X's answer, and a
+  // write that did not apply is a 422 with a reason. member_count is information only:
+  // X can leave it out of the answer to a write that landed, so null is not a failure.
   {
     name: "twitter_list_add_member",
     endpoint: "/list/add_member",
     write: true,
     description:
-      "Adds one account to a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: adding each speaker at a conference to a List as they are announced. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. member_count confirms the change landed; it is null when X returned no list object at all, which is itself the not-applied signal. A write that does not apply (the account is already a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
+      "Adds one account to a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: adding each speaker at a conference to a List as they are announced. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. ok says whether the write applied. member_count is the List's size as X reports it and can be null on a write that applied. A write that does not apply (the account is already a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
     args: [
       { name: "list_id",
         describe:
@@ -1630,7 +1628,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/list/remove_member",
     write: true, destructive: true,
     description:
-      "Removes one account from a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: pruning accounts that have gone quiet from a curated List. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. member_count confirms the removal landed; it is null when X returned no list object at all, which is itself the not-applied signal. A write that does not apply (the account was not a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
+      "Removes one account from a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: pruning accounts that have gone quiet from a curated List. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. ok says whether the write applied. member_count is the List's size as X reports it and can be null on a write that applied. A write that does not apply (the account was not a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
     args: [
       { name: "list_id",
         describe:
@@ -2160,7 +2158,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/webhook",
     method: "GET",
     description:
-      "Lists every webhook registered on the account: id, url, status ('active' delivers, 'disabled' means the endpoint returned a 410 Gone and needs re-registering to reactivate), and created_at. The signing secret is not returned here; it is returned at creation alone. Takes no arguments.",
+      "Lists every webhook registered on the account: id, url, status, paused_reason, paused_at, consecutive_failures and created_at. status is 'active' (delivers), 'paused' (delivery stopped by itself, with paused_reason rate_limited for an endpoint that kept answering 429, config_fault for one that kept answering 404, or consecutive_failures after 20 failed deliveries in a row; a redrive of the webhook resumes it) or 'disabled' (the endpoint returned a 410 Gone; it takes re-registering to reactivate). The signing secret is not returned here; it is returned at creation alone. Takes no arguments.",
     args: [],
   },
   {
@@ -2197,7 +2195,7 @@ export const TOOL_OVERRIDES = [
     // body-mode-parity, which reads the backend's own generated manifest.
     jsonBody: true,
     description:
-      "Replays deliveries that dead-lettered while the endpoint was down. A delivery is dead-lettered after it fails all 8 attempts across 21 minutes, so an outage longer than that window loses those events; this re-queues them with a full retry budget, oldest first. Bounded by default so a recovered endpoint is not flooded: max_age_hours defaults to 24 and limit to 100. Returns requeued and skipped_permanent. A delivery that died for a permanent reason (a 410 Gone, a deleted webhook, or a URL egress refused) is not replayed, because it would fail the same way and spend the budget again. Replayed events carry the same signature and payload as the original, so a receiver idempotent on the event id sees no duplicate effect. Returns 409 if the webhook is disabled, which happens after the endpoint answers 410 Gone; a disabled webhook has to be re-registered.",
+      "Replays deliveries that dead-lettered while the endpoint was down. A delivery is dead-lettered after it fails all 8 attempts across 21 minutes, so an outage longer than that window loses those events; this re-queues them with a full retry budget, oldest first. Bounded by default so a recovered endpoint is not flooded: max_age_hours defaults to 24 and limit to 100. Returns requeued, skipped_permanent and resumed. A paused webhook is active again after this call and new events resume, even with nothing to replay; resumed is then true. A delivery that died for a permanent reason (a 410 Gone, a deleted webhook, or a URL egress refused) is not replayed, because it would fail the same way and spend the budget again. Replayed events carry the same signature and payload as the original, so a receiver idempotent on the event id sees no duplicate effect. Returns 409 if the webhook is disabled, which happens after the endpoint answers 410 Gone; a disabled webhook has to be re-registered.",
     args: [
       { name: "id",
         describe:
