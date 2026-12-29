@@ -49,6 +49,13 @@
 //     Verify with a REAL live call (see test/smoke.mjs for the pattern), not
 //     just by reading the route -- a static read is a hypothesis, not proof.
 
+// Same argument, same handler function (allowIncomplete) on the search-backed reads.
+const ALLOW_INCOMPLETE = {
+  name: "allow_incomplete", enum: ["true", "false"], required: false,
+  describe:
+    "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
+};
+
 /** Reusable arg runs. A tool references one as the string "@NAME". */
 export const ARG_GROUPS = {
   // One body, two routes: grok/chat and grok/chat/submit parse it with the same
@@ -151,9 +158,7 @@ export const ARG_GROUPS = {
     { name: "cursor",
       describe:
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
-    { name: "allow_incomplete", enum: ["true", "false"], required: false,
-      describe:
-        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400." },
+    ALLOW_INCOMPLETE,
   ],
   // Either-or account reference. The spec marks username required on most of
   // these endpoints because it documents the common call; the catalog accepts
@@ -375,10 +380,13 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_tweets",
     endpoint: "/user/tweets",
     description:
-      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end.",
+      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. A first page read by username can be marked incomplete: it then holds part of the newest posts, without replies and reposts. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end.",
     args: [
       "@USER_REF",
       "@PAGINATION",
+      { name: "allow_incomplete", enum: ["true", "false"], required: false,
+        describe:
+          "\"true\" (default) can return a first page marked incomplete when a full one cannot be read right now. With \"false\" the call ends in an unbilled 503 or 429 with a wait instead. Any other value is a 400." },
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -604,7 +612,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_tweet_quotes",
     endpoint: "/tweet/quotes",
     description:
-      "Lists the tweets that QUOTE a specific tweet, cursor-paginated as full tweet objects, so each carries the commentary attached rather than just a number. A plain retweet carries no text and a reply is not a quote, so neither appears here. The endpoint is SEARCH-BACKED: X exposes no dedicated quote-tweets operation, so it runs the query quoted_tweet_id:<id> against X's search index. The returned 'count' is how many quotes this search returned, not the tweet's true total; the authoritative total is 'quote_count' on the tweet object, and the two differ because of index lag and because deleted, protected, suspended and region-withheld quotes are absent from search. Every response carries 'source' (\"search\"), 'search_query' (the exact query sent), and 'quote_matched' (how many returned tweets demonstrably quote the requested id). quote_matched equal to count means every row is genuine; quote_matched 0 on a NON-EMPTY page means X stopped honouring the operator and the rows are unrelated to the tweet. An empty first Top page is served from Latest instead of reading as zero quotes: the response then says product_used \"Latest\" and top_fallback true, and its next_cursor pages that Latest list. Search does not return every quote for some accounts, so a page can be empty with has_more false while the tweet has quotes; every response therefore also carries 'quote_count' (the tweet's real total, null when it could not be read or read as 0) and 'coverage': \"complete\" (the search ended on its first page holding at least quote_count rows), \"partial\" (it ended with fewer, plus a 'coverage_hint'; the rest were withheld by search) or \"unknown\" (more pages to walk, a later page, or no total). Count 0 with coverage \"partial\" means quotes exist that search withheld. X serves at most 20 quotes per page, so count above 20 is clamped to 20; 'requested_count' and 'effective_count' echo it. Page with next_cursor for more.",
+      "Lists the tweets that QUOTE a specific tweet, cursor-paginated as full tweet objects, so each carries the commentary attached rather than just a number. A plain retweet carries no text and a reply is not a quote, so neither appears here. The endpoint is SEARCH-BACKED: X exposes no dedicated quote-tweets operation, so it runs the query quoted_tweet_id:<id> against X's search index. The returned 'count' is how many quotes this search returned, not the tweet's true total; the authoritative total is 'quote_count' on the tweet object, and the two differ because of index lag and because deleted, protected, suspended and region-withheld quotes are absent from search. Every response carries 'source' (\"search\"), 'search_query' (the exact query sent), and 'quote_matched' (how many returned tweets demonstrably quote the requested id). quote_matched equal to count means every row is genuine; quote_matched 0 on a NON-EMPTY page means X stopped honouring the operator and the rows are unrelated to the tweet. An empty first Top page is served from Latest instead of reading as zero quotes: the response then says product_used \"Latest\" and top_fallback true, and its next_cursor pages that Latest list. Search does not return every quote for some accounts, so a page can be empty with has_more false while the tweet has quotes; every response therefore also carries 'quote_count' (the tweet's real total, null when it could not be read or read as 0) and 'coverage': \"complete\" (the search ended with at least quote_count rows), \"partial\" (it ended with fewer, plus a 'coverage_hint'; the rest were withheld by search) or \"unknown\" (more pages to walk, no total, or a page marked incomplete, which holds part of the quotes). Count 0 with coverage \"partial\" means quotes exist that search withheld. X serves at most 20 quotes per page, so count above 20 is clamped to 20; 'requested_count' and 'effective_count' echo it. Page with next_cursor for more.",
     args: [
       "@TWEET_REF",
       { name: "product", enum: ["Latest","Top"],
@@ -619,6 +627,7 @@ export const TOOL_OVERRIDES = [
       { name: "cursor",
         describe:
           "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page." },
+      ALLOW_INCOMPLETE,
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -1596,7 +1605,9 @@ export const TOOL_OVERRIDES = [
   // Register once with twitter_customer_session, or pass auth_token and ct0 per
   // call via @INLINE.
   //
-  // jsonBody deliberately UNSET, and this was checked rather than copied: the
+  // jsonBody is set on list_create alone: its name and description are text a person
+  // wrote, and a URL ends up in access logs. On the member writes it is deliberately
+  // unset, and this was checked rather than copied: the
   // backend handlers (listAddMemberRoute / listRemoveMemberRoute /
   // listCreateRoute in twitterapis-backend scraper/src/server/routes/
   // list-write.ts) read every field through resolveBodyParam, the dual-mode
@@ -1642,7 +1653,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_list_create",
     endpoint: "/list/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Creates a new Twitter/X List owned by the registered X session, with a name and an optional description and privacy flag. Returns ok, action, the new list_id, member_count, and the full list object X returned. A List is PUBLIC unless is_private is \"true\", and a private List is not readable through the public List reads (members, tweets, timeline). A write X refuses for good is a 422, not billed.",
     args: [
@@ -1666,17 +1677,19 @@ export const TOOL_OVERRIDES = [
   // jsonBody deliberately UNSET, checked rather than copied: communityWriteRoute
   // in twitterapis-backend scraper/src/server/routes/community-write.ts reads
   // community_id through resolveBodyParam (query string or JSON body), and the
-  // backend's route-body-modes.json classifies both routes as mode "either".
+  // backend's route-body-modes.json classifies the three routes as mode "either".
+  // request_join sends a body; join and leave carry an id alone and keep the query.
   //
   // Status codes are read from COMMUNITY_WRITE_STATUS in the same file. Every
   // non-200 is unbilled. An approval-gated community answers 409
-  // join_requires_approval and nothing else is submitted.
+  // join_requires_approval and nothing else is submitted; request_join is the call
+  // for it. X offers no way to withdraw a request, so the API has none.
   {
     name: "twitter_community_join",
     endpoint: "/community/join",
     write: true,
     description:
-      "Joins an X Community as the authenticated account, by numeric community id. One upstream call, nothing read first. Returns ok, action ('join'), community_id, status ('joined') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 join_requires_approval (the community requires moderator approval; no join request is submitted), 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible.",
+      "Joins an X Community as the authenticated account, by numeric community id. The account's membership is checked before anything is sent. Returns ok, action ('community_join'), community_id, status ('joined') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 join_requires_approval (its moderators approve new members, which takes a separate call that asks to join; nothing is submitted here), 409 join_request_pending, 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible.",
     args: [
       { name: "community_id",
         describe:
@@ -1685,11 +1698,24 @@ export const TOOL_OVERRIDES = [
     ],
   },
   {
+    name: "twitter_community_request_join",
+    endpoint: "/community/request_join",
+    write: true, jsonBody: true,
+    description:
+      "Asks to join an X Community whose moderators approve new members, as the authenticated account, by numeric community id. Returns ok, action ('community_request_join'), community_id, status ('requested') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null. Status 'requested' is not membership: a moderator of the community approves or declines the request later, and the answer is not reported here. A sent request cannot be withdrawn through this API. Refusals come back with the same fields plus an error code and are not billed: 409 already_requested (a request is already pending), 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session.",
+    args: [
+      { name: "community_id",
+        describe:
+          "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is a 400 before any upstream call." },
+      "@INLINE",
+    ],
+  },
+  {
     name: "twitter_community_leave",
     endpoint: "/community/leave",
     write: true, destructive: true,
     description:
-      "Leaves an X Community as the authenticated account, by numeric community id. One upstream call, nothing read first. Returns ok, action ('leave'), community_id, status ('left') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 not_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible for a community open to anyone; a community that requires moderator approval cannot be rejoined through this API, since a join there answers 409 join_requires_approval.",
+      "Leaves an X Community as the authenticated account, by numeric community id. The account's membership is checked before anything is sent. Returns ok, action ('community_leave'), community_id, status ('left') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 not_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible for a community open to anyone; one whose moderators approve new members takes a new request to join, which they can decline.",
     args: [
       { name: "community_id",
         describe:
@@ -1871,7 +1897,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_article_update_title",
     endpoint: "/article/update_title",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Sets or replaces the title of a DRAFT article as the authenticated account. Takes the article's entity id and the new title. Edits are verified on drafts only. When X refuses an edit and the article is among the first 100 PUBLISHED articles X lists for the account, the call answers 422 article_published and is not billed; the detail names a path that avoids a published-article edit (unpublish, edit the draft, publish again). That round trip is not verified end to end, so it suits only an article that can stay unpublished if republishing fails. Requires an authenticated X session with write capability behind the API key. Returns the updated article object.",
     args: [
@@ -1903,7 +1929,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_article_publish",
     endpoint: "/article/publish",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Publishes a DRAFT article as the authenticated account, transitioning it to Published and posting a REAL, PUBLIC announcement tweet that followers and anyone with the link can see. A consequential, hard-to-fully-undo action, unlike saving a draft: unpublishing reverts the article to Draft but LEAVES the announcement tweet up, and only deleting a published article both unpublishes it and removes the announcement tweet, by which time the content was public for however long it stayed up. Takes the article's entity id; audience accepts only 'Everyone' (or 'Public') and reply_control only 'Everyone', both the default when omitted, and any other value is refused with a 400; caption is optional text that becomes the announcement post's text. Requires an authenticated X session with write capability behind the API key. Returns the updated (Published) article object. A write X refuses for good is a 422, not billed.",
     args: [

@@ -58,7 +58,7 @@ export function incompleteNote(bodyText, { allowIncomplete = false, search = fal
   const empty = noRows(b);
   const holds = empty
     ? "this answer has no rows and is marked unfinished, which is not that there are none"
-    : pageLimit ? "this page holds part of the matching posts" : "this answer holds part of the results";
+    : pageLimit ? `this page holds part of the ${search ? "matching posts" : "posts"}` : "this answer holds part of the results";
   const next = [];
   if (unfinished) next.push(`Send the ${unfinished === 1 ? "entry" : `${unfinished} entries`} in unfinished again.`);
   if (typeof b.next_cursor === "string" && b.next_cursor) next.push("Continue with next_cursor.");
@@ -68,7 +68,7 @@ export function incompleteNote(bodyText, { allowIncomplete = false, search = fal
   else if (search && b.incomplete === true) next.push("For more posts, split the search into shorter time windows.");
   if (typeof b.coverage_hint === "string" && b.coverage_hint) next.push("coverage_hint in the answer says more.");
   if (allowIncomplete && b.incomplete === true) {
-    next.push("With allow_incomplete=false such a page is answered with an unbilled 503 and a wait instead; an empty page is still returned.");
+    next.push("With allow_incomplete=false the call ends in an unbilled error with a wait instead of such a page.");
   }
   return [`Note: ${holds} (${why.join(", ")}).`, ...next].join(" ");
 }

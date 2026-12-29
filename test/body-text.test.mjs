@@ -24,6 +24,10 @@ const CASES = {
   twitter_draft_create: ["/twitter/draft/create", { text: TEXT, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
   twitter_draft_edit: ["/twitter/draft/edit", { id: "1899999999999999996", text: TEXT, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
   twitter_scheduled_create: ["/twitter/scheduled/create", { text: TEXT, execute_at: 1829752200, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
+  twitter_list_create: ["/twitter/list/create", { name: TEXT, description: "private notes", is_private: "true" }],
+  twitter_article_update_title: ["/twitter/article/update_title", { id: "QXJ0aWNsZToxMjM=", title: TEXT }],
+  twitter_article_publish: ["/twitter/article/publish", { id: "QXJ0aWNsZToxMjM=", audience: "Everyone", reply_control: "Everyone", caption: TEXT }],
+  twitter_community_request_join: ["/twitter/community/request_join", { community_id: "1493446837214187523" }],
 };
 
 for (const [name, [path, args]] of Object.entries(CASES)) {
@@ -35,7 +39,17 @@ for (const [name, [path, args]] of Object.entries(CASES)) {
   // Every argument the tool takes is covered here, so a new one cannot slip into a URL.
   assert.deepEqual(Object.keys(TOOLS.find((t) => t.name === name).shape).sort(), Object.keys({ ...args, ...SESSION }).sort(), name);
 }
-ok("a DM, a post, a draft and a scheduled post carry every field in the body and nothing in the URL");
+ok(`${Object.keys(CASES).length} write tools carry every field in the body and nothing in the URL`);
+
+{
+  // The sweep: a write either sends a body, or takes nothing but ids, handles, post URLs and
+  // fixed choices. A new argument on a write that sends a query string fails here until it
+  // is looked at.
+  const NOT_TEXT = new Set(["id", "url", "user_id", "username", "list_id", "community_id", "media_id", "media_category", "lifecycle", "tweet_id", ...Object.keys(SESSION)]);
+  const left = TOOLS.filter((t) => t.write && !t.jsonBody).flatMap((t) => Object.keys(t.shape).filter((a) => !NOT_TEXT.has(a)).map((a) => `${t.name}.${a}`));
+  assert.deepEqual(left, [], "a write sends text in its URL");
+  ok("no write tool sends text a person wrote in its URL");
+}
 
 for (const [name, [, args]] of Object.entries(CASES)) {
   const { init } = await sent(name, { ...args, proxy_url: SESSION.proxy_url });

@@ -51,9 +51,11 @@ import { TOOLS } from "../src/tools.js";
 // same budgets.
 // 0.34.0 (2026-12-29): page_limit and incomplete_hint on two search tools, ok and
 // member_count on the List writes, the paused webhook status, and one page or many on the
-// look-alike pairs: 265,951 stdio and 227,690 hosted, inside the same budgets.
-export const BUDGET_BYTES = 267_000;
-export const HOSTED_BUDGET_BYTES = 228_000;
+// look-alike pairs: 265,951 stdio and 227,690 hosted. One new tool
+// (twitter_community_request_join) and allow_incomplete on two more reads then took it to
+// 269,036 and 230,041, so both budgets rise by 3,000.
+export const BUDGET_BYTES = 270_000;
+export const HOSTED_BUDGET_BYTES = 231_000;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BASELINE = resolve(HERE, "param-set.baseline.json");

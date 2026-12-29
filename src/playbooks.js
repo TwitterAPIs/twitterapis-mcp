@@ -181,7 +181,7 @@ are two observation windows and do not divide into each other.
 const LINK_X_ACCOUNT = `# Link an X account
 
 Writes and account-only reads (likes, bookmarks, DMs, home timeline, follow, post)
-act as a real X account. Of the catalog's tools, 47 run as the caller's linked
+act as a real X account. Of the catalog's tools, 53 run as the caller's linked
 account and the rest are public reads that need only the API key. This is the
 sequence that gets one linked, and the states it can end in.
 
@@ -292,18 +292,16 @@ already in the catalog.
 2. **At login.** \`twitter_user_login\` takes the same two, and the login itself
    is driven through the proxy, so the cookies are minted from the address they
    will later be used from.
-3. **Per call, together with cookies.** 40 of the 52 session tools take
+3. **Per call, together with cookies.** 37 of the 53 session tools take
    \`auth_token\`, \`ct0\`, \`proxy_url\` and \`user_agent\` directly and send them as
-   request headers rather than in the URL. This route is all or nothing: the
-   headers are attached only when BOTH \`auth_token\` and \`ct0\` are present in
-   the same call. A \`proxy_url\` passed on its own is dropped, and the call
-   leaves over whatever the stored session or the shared address would have used,
-   with no error. So this route is for acting as a different account on one call,
-   not for changing the proxy of the account already linked. The twelve remaining
-   session tools (sending a DM, creating a post, creating or editing a draft,
-   scheduling a post, the profile, avatar and banner updates, media upload, the
-   article content update and the two Grok chat tools) send their arguments in
-   the request body instead.
+   request headers rather than in the URL. The other sixteen (sending a DM,
+   creating a post, creating or editing a draft, scheduling a post, creating a
+   List, asking to join a community, the profile, avatar and banner updates,
+   media upload, publishing an article, its title and its content, and the two
+   Grok chat tools) send them in the request body. Both cookies have to be there
+   to act as another account; one of them alone is not used. A \`proxy_url\` is
+   sent even without them: a write then leaves through that proxy while still
+   acting as your linked account, and a read ignores it, with no error.
 
 A hosted deployment can hide the per-call arguments, in which case routes 1 and 2
 are the only ones available.

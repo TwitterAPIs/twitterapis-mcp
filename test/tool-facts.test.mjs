@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TOOLS } from "../src/tools.js";
-import { INSTRUCTIONS, MAX_INSTRUCTIONS } from "../src/server.js";
+import { createServer, hintFor, INSTRUCTIONS, MAX_INSTRUCTIONS } from "../src/server.js";
+import { annotationsFor } from "../src/annotations.js";
 
 let n = 0;
 const ok = (m) => { n++; console.log(`  ok  ${m}`); };
@@ -52,5 +53,35 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
     assert.ok(readme.split("\n").some((l) => l.startsWith("- ") && pair.every((x) => l.includes(`${x}\``))), pair.join(" / "));
   }
   ok("each look-alike pair says which one to use, and the v2 names are not called richer");
+}
+{
+  const t = TOOLS.find((x) => x.name === "twitter_community_request_join");
+  assert.ok(t, "no tool asks to join a community that needs approval");
+  assert.equal(t.path, "/twitter/community/request_join");
+  assert.ok(t.method === "POST" && t.write && t.jsonBody && !t.destructive);
+  assert.deepEqual(Object.keys(t.shape), ["community_id", "auth_token", "ct0", "proxy_url", "user_agent"]);
+  assert.match(t.description, /'requested'[^.]*not membership/);
+  assert.match(t.description, /moderator[^.]*(approves|decides)/);
+  assert.match(t.description, /already_requested/);
+  assert.match(t.description, /cannot be withdrawn through this API/);
+  assert.match(t.description, /\$0\.0008 per call/);
+  const a = annotationsFor(t.name);
+  assert.deepEqual([a.readOnlyHint, a.destructiveHint, a.idempotentHint, a.openWorldHint], [false, false, true, true]);
+  assert.ok(Object.hasOwn(createServer({ apiKey: "k", toolGroups: "writes" }).server._registeredTools, t.name));
+  assert.ok(!Object.hasOwn(createServer({ apiKey: "k", toolGroups: "reads" }).server._registeredTools, t.name));
+
+  // A description may not name another tool, so join's own text describes the separate call
+  // and the refusal itself names the tool, at the moment it is needed.
+  assert.match(text("twitter_community_join"), /join_requires_approval[^;]*separate call that asks to join/);
+  assert.match(text("twitter_community_join"), /join_request_pending/);
+  for (const name of ["twitter_community_join", "twitter_community_leave"]) {
+    assert.doesNotMatch(text(name), /nothing read first/, name);
+    assert.ok(text(name).includes(`action ('${name.replace("twitter_", "")}')`), `${name} states an action value the API does not send`);
+  }
+  assert.doesNotMatch(text("twitter_community_leave"), /cannot be rejoined/);
+  assert.match(hintFor(409, "/twitter/community/join", JSON.stringify({ error: "join_requires_approval" }), { write: true }), /twitter_community_request_join/);
+  for (const error of ["already_member", "join_request_pending", "already_requested"]) assert.doesNotMatch(hintFor(409, "/twitter/community/join", JSON.stringify({ error }), { write: true }), /twitter_community_request_join/, error);
+  assert.ok(readme.includes("`twitter_community_request_join`"));
+  ok("asking to join a community is its own tool, says it is not membership, and a refused join points at it");
 }
 console.log(`\ntool-facts: ${n} checks passed`);

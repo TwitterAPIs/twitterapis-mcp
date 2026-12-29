@@ -108,7 +108,7 @@ ok("a read told to wait 5 seconds waits them, never less, and returns the answer
   assert.ok(Date.now() - t0 < 6000);
   ok("a request sent after a wait is stopped at the total deadline");
 }
-for (const [name, args] of [["twitter_create_tweet", { text: "hi" }], ["twitter_dm_send", { recipient_id: "1", text: "hi" }], ["twitter_favorite_tweet", { id: "20" }], ["twitter_monitor_delete", { id: "m1" }], ["twitter_grok_chat", { message: "hi" }]]) {
+for (const [name, args] of [["twitter_create_tweet", { text: "hi" }], ["twitter_dm_send", { recipient_id: "1", text: "hi" }], ["twitter_favorite_tweet", { id: "20" }], ["twitter_monitor_delete", { id: "m1" }], ["twitter_community_request_join", { community_id: "12345" }], ["twitter_grok_chat", { message: "hi" }]]) {
   assert.ok(TOOLS.find((t) => t.name === name).method !== "GET");
   for (const a of [noCapacity(1), perMinute(1), concurrent(1)]) {
     const t = rig([a, good]);

@@ -16,7 +16,7 @@ const textOf = (r) => r.content.map((c) => c.text).join("\n");
 const SEARCH = "twitter_advanced_search";
 
 // ── allow_incomplete ─────────────────────────────────────────────────────────
-for (const name of [SEARCH, "twitter_user_mentions"]) {
+for (const name of [SEARCH, "twitter_user_mentions", "twitter_tweet_quotes", "twitter_user_tweets"]) {
   const arg = TOOLS.find((t) => t.name === name).shape.allow_incomplete;
   assert.ok(arg, `${name} has no allow_incomplete`);
   assert.ok(arg.isOptional());
@@ -30,7 +30,7 @@ for (const name of [SEARCH, "twitter_user_mentions"]) {
   ok("allow_incomplete takes true or false only and reaches the API");
 }
 
-for (const name of [SEARCH, "twitter_user_mentions"]) {
+for (const name of [SEARCH, "twitter_user_mentions", "twitter_tweet_quotes"]) {
   const text = TOOLS.find((t) => t.name === name).shape.allow_incomplete.description;
   assert.doesNotMatch(text, /full page/, `${name} promises a full page`);
   assert.match(text, /empty page is still returned/, name);
@@ -58,7 +58,6 @@ ok("allow_incomplete=false promises no page marked incomplete, not a full page")
   assert.match(note, /holds part of the matching posts/);
   assert.match(note, /Continue with next_cursor/);
   assert.match(note, /allow_incomplete/);
-  assert.match(note, /empty page is still returned/);
   assert.ok(!r.isError);
   const other = await run("twitter_tweet_replies_complete", { id: "20" }, answer(200, { complete: false, stop_reason: "upstream_stopped", next_cursor: null }));
   assert.match(other.content[1].text, /complete: false, stop_reason: upstream_stopped/);

@@ -418,6 +418,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
     // Other 409s (already_member, not_member, join_requires_approval) are about the target,
     // and linking an account would not change them.
     const err = jsonObject(body)?.error;
+    if (err === "join_requires_approval") return " (moderators approve who joins this community, and nothing was submitted. twitter_community_request_join asks them)";
     if (typeof err === "string" && err !== "session_required") return " (conflict with the current state. error in the body names the cause)";
     return " (no authenticated X session for this key. Write actions and account-only reads (likes, bookmarks, DMs, home timeline, follow, post) require linking an X account/session to your key first; see https://www.twitterapis.com/dashboard)";
   }

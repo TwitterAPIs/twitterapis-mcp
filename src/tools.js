@@ -8,12 +8,12 @@
 // file in memory and fails if it does not match what is committed, so a hand edit
 // here is caught rather than shipped.
 //
-// Catalog: 120 tools (71 reads, 49 writes).
+// Catalog: 121 tools (71 reads, 50 writes).
 //
 // Each tool maps 1:1 to a REST endpoint at https://api.twitterapis.com. Tool arg
 // names map 1:1 to endpoint query params (every endpoint, including the POST
 // write actions, reads its params from the query string), except the per-call
-// inline credentials, which travel as x-* request headers, the 21
+// inline credentials, which travel as x-* request headers, the 25
 // jsonBody tools, whose fields travel in a JSON request body, and any arg listed
 // in pathParams, which is substituted into the URL path (e.g. {id}) instead. A
 // tool with `method: "POST"` or `method: "DELETE"` is a write that acts on
@@ -300,7 +300,7 @@ export const TOOLS = [
     name: "twitter_user_tweets",
     path: "/twitter/user/tweets",
     description:
-      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-tweets",
+      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. A first page read by username can be marked incomplete: it then holds part of the newest posts, without replies and reposts. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-tweets",
     shape: {
       username: z.string().optional().describe(
         "Twitter/X handle without the leading @ (e.g. \"elonmusk\", \"openai\"). Exactly one of username or user_id is required.",
@@ -313,6 +313,9 @@ export const TOOLS = [
       ),
       cursor: z.string().optional().describe(
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
+      ),
+      allow_incomplete: z.enum(["true","false"]).optional().describe(
+        "\"true\" (default) can return a first page marked incomplete when a full one cannot be read right now. With \"false\" the call ends in an unbilled 503 or 429 with a wait instead. Any other value is a 400.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
@@ -764,7 +767,7 @@ export const TOOLS = [
     name: "twitter_tweet_quotes",
     path: "/twitter/tweet/quotes",
     description:
-      "Lists the tweets that QUOTE a specific tweet, cursor-paginated as full tweet objects, so each carries the commentary attached rather than just a number. A plain retweet carries no text and a reply is not a quote, so neither appears here. The endpoint is SEARCH-BACKED: X exposes no dedicated quote-tweets operation, so it runs the query quoted_tweet_id:<id> against X's search index. The returned 'count' is how many quotes this search returned, not the tweet's true total; the authoritative total is 'quote_count' on the tweet object, and the two differ because of index lag and because deleted, protected, suspended and region-withheld quotes are absent from search. Every response carries 'source' (\"search\"), 'search_query' (the exact query sent), and 'quote_matched' (how many returned tweets demonstrably quote the requested id). quote_matched equal to count means every row is genuine; quote_matched 0 on a NON-EMPTY page means X stopped honouring the operator and the rows are unrelated to the tweet. An empty first Top page is served from Latest instead of reading as zero quotes: the response then says product_used \"Latest\" and top_fallback true, and its next_cursor pages that Latest list. Search does not return every quote for some accounts, so a page can be empty with has_more false while the tweet has quotes; every response therefore also carries 'quote_count' (the tweet's real total, null when it could not be read or read as 0) and 'coverage': \"complete\" (the search ended on its first page holding at least quote_count rows), \"partial\" (it ended with fewer, plus a 'coverage_hint'; the rest were withheld by search) or \"unknown\" (more pages to walk, a later page, or no total). Count 0 with coverage \"partial\" means quotes exist that search withheld. X serves at most 20 quotes per page, so count above 20 is clamped to 20; 'requested_count' and 'effective_count' echo it. Page with next_cursor for more. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-quotes",
+      "Lists the tweets that QUOTE a specific tweet, cursor-paginated as full tweet objects, so each carries the commentary attached rather than just a number. A plain retweet carries no text and a reply is not a quote, so neither appears here. The endpoint is SEARCH-BACKED: X exposes no dedicated quote-tweets operation, so it runs the query quoted_tweet_id:<id> against X's search index. The returned 'count' is how many quotes this search returned, not the tweet's true total; the authoritative total is 'quote_count' on the tweet object, and the two differ because of index lag and because deleted, protected, suspended and region-withheld quotes are absent from search. Every response carries 'source' (\"search\"), 'search_query' (the exact query sent), and 'quote_matched' (how many returned tweets demonstrably quote the requested id). quote_matched equal to count means every row is genuine; quote_matched 0 on a NON-EMPTY page means X stopped honouring the operator and the rows are unrelated to the tweet. An empty first Top page is served from Latest instead of reading as zero quotes: the response then says product_used \"Latest\" and top_fallback true, and its next_cursor pages that Latest list. Search does not return every quote for some accounts, so a page can be empty with has_more false while the tweet has quotes; every response therefore also carries 'quote_count' (the tweet's real total, null when it could not be read or read as 0) and 'coverage': \"complete\" (the search ended with at least quote_count rows), \"partial\" (it ended with fewer, plus a 'coverage_hint'; the rest were withheld by search) or \"unknown\" (more pages to walk, no total, or a page marked incomplete, which holds part of the quotes). Count 0 with coverage \"partial\" means quotes exist that search withheld. X serves at most 20 quotes per page, so count above 20 is clamped to 20; 'requested_count' and 'effective_count' echo it. Page with next_cursor for more. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-quotes",
     shape: {
       id: z.string().optional().describe(
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
@@ -783,6 +786,9 @@ export const TOOLS = [
       ),
       cursor: z.string().optional().describe(
         "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page.",
+      ),
+      allow_incomplete: z.enum(["true","false"]).optional().describe(
+        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
@@ -2427,6 +2433,7 @@ export const TOOLS = [
     path: "/twitter/list/create",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Creates a new Twitter/X List owned by the registered X session, with a name and an optional description and privacy flag. Returns ok, action, the new list_id, member_count, and the full list object X returned. A List is PUBLIC unless is_private is \"true\", and a private List is not readable through the public List reads (members, tweets, timeline). A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/list-create",
@@ -2461,10 +2468,37 @@ export const TOOLS = [
     write: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
-      "Joins an X Community as the authenticated account, by numeric community id. One upstream call, nothing read first. Returns ok, action ('join'), community_id, status ('joined') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 join_requires_approval (the community requires moderator approval; no join request is submitted), 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/community-join",
+      "Joins an X Community as the authenticated account, by numeric community id. The account's membership is checked before anything is sent. Returns ok, action ('community_join'), community_id, status ('joined') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 join_requires_approval (its moderators approve new members, which takes a separate call that asks to join; nothing is submitted here), 409 join_request_pending, 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/community-join",
     shape: {
       community_id: z.string().describe(
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is rejected with a 400 before any upstream call.",
+      ),
+      auth_token: z.string().optional().describe(
+        "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
+      ),
+      ct0: z.string().optional().describe(
+        "Optional. The account's ct0 cookie, paired with auth_token; same transport (x-ct0 header or JSON body).",
+      ),
+      proxy_url: z.string().optional().describe(
+        "Optional. Residential proxy URL the call egresses through (X soft-blocks writes from datacenter IPs). On a read it applies only with auth_token and ct0. Sent as the x-proxy-url header or in the JSON body.",
+      ),
+      user_agent: z.string().optional().describe(
+        "Optional. User-Agent for this session; sent as the x-user-agent header or in the JSON body.",
+      ),
+    },
+  },
+  {
+    name: "twitter_community_request_join",
+    path: "/twitter/community/request_join",
+    method: "POST",
+    write: true,
+    jsonBody: true,
+    headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
+    description:
+      "Asks to join an X Community whose moderators approve new members, as the authenticated account, by numeric community id. Returns ok, action ('community_request_join'), community_id, status ('requested') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null. Status 'requested' is not membership: a moderator of the community approves or declines the request later, and the answer is not reported here. A sent request cannot be withdrawn through this API. Refusals come back with the same fields plus an error code and are not billed: 409 already_requested (a request is already pending), 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/community-request-join",
+    shape: {
+      community_id: z.string().describe(
+        "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is a 400 before any upstream call.",
       ),
       auth_token: z.string().optional().describe(
         "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
@@ -2488,7 +2522,7 @@ export const TOOLS = [
     destructive: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
-      "Leaves an X Community as the authenticated account, by numeric community id. One upstream call, nothing read first. Returns ok, action ('leave'), community_id, status ('left') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 not_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible for a community open to anyone; a community that requires moderator approval cannot be rejoined through this API, since a join there answers 409 join_requires_approval. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/community-leave",
+      "Leaves an X Community as the authenticated account, by numeric community id. The account's membership is checked before anything is sent. Returns ok, action ('community_leave'), community_id, status ('left') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 not_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible for a community open to anyone; one whose moderators approve new members takes a new request to join, which they can decline. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/community-leave",
     shape: {
       community_id: z.string().describe(
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is rejected with a 400 before any upstream call.",
@@ -2689,6 +2723,7 @@ export const TOOLS = [
     path: "/twitter/article/update_title",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Sets or replaces the title of a DRAFT article as the authenticated account. Takes the article's entity id and the new title. Edits are verified on drafts only. When X refuses an edit and the article is among the first 100 PUBLISHED articles X lists for the account, the call answers 422 article_published and is not billed; the detail names a path that avoids a published-article edit (unpublish, edit the draft, publish again). That round trip is not verified end to end, so it suits only an article that can stay unpublished if republishing fails. Requires an authenticated X session with write capability behind the API key. Returns the updated article object. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/articles/article-update-title",
@@ -2748,6 +2783,7 @@ export const TOOLS = [
     path: "/twitter/article/publish",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Publishes a DRAFT article as the authenticated account, transitioning it to Published and posting a REAL, PUBLIC announcement tweet that followers and anyone with the link can see. A consequential, hard-to-fully-undo action, unlike saving a draft: unpublishing reverts the article to Draft but LEAVES the announcement tweet up, and only deleting a published article both unpublishes it and removes the announcement tweet, by which time the content was public for however long it stayed up. Takes the article's entity id; audience accepts only 'Everyone' (or 'Public') and reply_control only 'Everyone', both the default when omitted, and any other value is refused with a 400; caption is optional text that becomes the announcement post's text. Requires an authenticated X session with write capability behind the API key. Returns the updated (Published) article object. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/articles/article-publish",

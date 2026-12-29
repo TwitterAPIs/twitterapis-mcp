@@ -335,6 +335,13 @@
     "cursor": {
      "type": "string"
     },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
+    },
     "fields": {
      "type": "string"
     },
@@ -931,6 +938,13 @@
     },
     "cursor": {
      "type": "string"
+    },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
     },
     "fields": {
      "type": "string"
@@ -2728,6 +2742,30 @@
    "$schema": "http://json-schema.org/draft-07/schema#"
   },
   "twitter_community_join": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    },
+    "auth_token": {
+     "type": "string"
+    },
+    "ct0": {
+     "type": "string"
+    },
+    "proxy_url": {
+     "type": "string"
+    },
+    "user_agent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_request_join": {
    "type": "object",
    "properties": {
     "community_id": {
@@ -3713,6 +3751,13 @@
     "cursor": {
      "type": "string"
     },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
+    },
     "fields": {
      "type": "string"
     },
@@ -4297,6 +4342,13 @@
     },
     "cursor": {
      "type": "string"
+    },
+    "allow_incomplete": {
+     "type": "string",
+     "enum": [
+      "true",
+      "false"
+     ]
     },
     "fields": {
      "type": "string"
@@ -5638,6 +5690,18 @@
    "$schema": "http://json-schema.org/draft-07/schema#"
   },
   "twitter_community_join": {
+   "type": "object",
+   "properties": {
+    "community_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "community_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "twitter_community_request_join": {
    "type": "object",
    "properties": {
     "community_id": {
