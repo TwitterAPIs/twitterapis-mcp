@@ -112,7 +112,7 @@ for (const [name, args] of [
   ["twitter_user_mentions", { username: "x" }], ["twitter_list_tweets", { list_id: "1" }], ["twitter_creator_commentary_video", { username: "x" }],
   ["twitter_bookmark_search", { query: "x" }], ["twitter_user_tweets_complete", { username: "x" }], ["twitter_tweet_replies_complete", { id: "20" }],
   ["twitter_audience_summary", { username: "x" }], ["twitter_user_about_batch", { usernames: "x,y" }], ["twitter_check_follow_relationship_batch", { source: "x", targets: "y" }],
-  ["twitter_dm_list", {}], ["twitter_bookmarks", {}],
+  ["twitter_dm_list", {}], ["twitter_bookmarks", {}], ["twitter_user_info_by_id", { user_id: "20" }],
 ]) {
   const t = rig([noCapacity(2), slow(26_900)]);
   const r = await t.call(name, args);

@@ -12,21 +12,23 @@ const GONE = "[removed]";
 
 // ── Names ────────────────────────────────────────────────────────────────────
 const TOKEN_NAME = String.raw`(?:(?:api|app|consumer|access|auth|authentication|refresh|session|bearer|oauth|csrf|xsrf|bot|login|private|secret|signing|webhook|encryption)[ _-]?(?:key|token|secret|cookie)s?|twitterapis_key|_twitter_sess|(?:totp|2fa|mfa|otp)(?:[ _-]?(?:secret|seed|key|code))?|secrets?|(?<![a-z0-9])(?:ct0|kdt|twid|jwt)|(?<![a-z0-9])(?<!(?:next|prev|previous|page|pagination|continuation|sync)[ _-]?)token)`;
-const PASSWORD_NAME = String.raw`(?:pass(?:word|wd|phrase|code)s?|(?<![a-z0-9])(?:pwd|pass))`;
+const PASSWORD_NAME = String.raw`(?:pass(?:word|wd|phrase|code)s?|(?<![a-z0-9])(?:pwd|pw|pass))`;
 const NAMED = new RegExp(String.raw`(?:(${TOKEN_NAME})|${PASSWORD_NAME})(?:[_-]?(?:value|header|hex|raw|old|new|\d))?(?![a-z0-9])`, "gi");
 const SECRET_KEY = new RegExp(String.raw`^(?:[\w-]{0,40}(?:${TOKEN_NAME}|${PASSWORD_NAME})|(?:set-)?cookies?|(?:proxy-)?authorization)$`, "i");
 
 // Between a name and its value: "=", ":", "=>", {"name": n, "value": v}, a tuple, a line
-// break, or a few plain words.
-const ASSIGN = /(?:\\*["'`])?\]?(?:[\s,]{1,20}(?:\\*["'`])?(?:cookie|value|header|is|was)(?:\\*["'`])?){0,3}\s{0,20}(?:=>|->|:=|={1,3}|:)\s{0,40}/iy;
+// break, a table cell, or a few plain words. The name may be in Markdown bold.
+const ASSIGN = /(?:\\*["'`]|\*{1,2})?\]?(?:[\s,]{1,20}(?:\\*["'`])?(?:cookie|value|header|is|was)(?:\\*["'`])?){0,3}\s{0,20}(?:=>|->|:=|={1,3}|:\*{0,2})\s{0,40}/iy;
 const TUPLE = /\\*["'`]\s{0,20},\s{0,20}(?=\\*["'`])/y;
+const CELL = /\s{0,20}\|(?!\|)\s{0,20}/y;
 const LOOSE = /(?:\\*["'`])?(?:\s{1,3}(?:cookie|value|header|is|was|of|as)){0,4}\s{1,40}/iy;
 const OPEN = /[<({[]{0,3}\s{0,3}(?:(?:\\*["'`])?(?:value|raw)(?:\\*["'`])?\s{0,3}[:=]\s{0,3})?/iy;
 
 // Words that say something about a credential and are not one.
-const STATE = /^(?:missing|required|null|none|nil|undefined|empty|invalid|incorrect|wrong|expired|rejected|refused|ignored|dropped|failed|not|no|is|was|are|be|it|unset|set|true|false|yes|hidden|blank|optional|unknown|unchanged|changed|reset|sent|ok|valid|accepted|redacted|removed|omitted|absent|present|given|provided|supplied|and|or|but|the|a|an|by|in|on|to|if|when|then|for|with|without|from|see|string|text|value|field|param|parameter|argument|n\/a|x+|\*+|\.+|-+|user(?:name)?|login|email|name|id|proxy_url|user_agent)$/i;
-const stateOnly = (v) => v.split(/\s+/).every((w) => !w || STATE.test(w.replace(/[.,;:!?)\]}>]+$/, "")) || new RegExp(`^${NAMED.source}$`, "i").test(w));
-const placeholder = (v) => /^(?:\$\{?\w|%[sd]|\{\{|<[a-z _-]*>?$)/i.test(v);
+const STATE = /^(?:missing|required|null|none|nil|undefined|empty|invalid|incorrect|wrong|expired|rejected|refused|ignored|dropped|failed|not|no|is|was|are|be|it|unset|set|true|false|yes|hidden|blank|optional|unknown|unchanged|changed|reset|sent|ok|valid|accepted|redacted|removed|omitted|absent|present|given|provided|supplied|and|or|but|the|a|an|by|in|on|to|if|when|then|for|with|without|from|see|string|text|value|field|param|parameter|argument|must|too|n\/a|x+|\*+|\.+|-+|user(?:name)?|login|email|name|id|proxy_url|user_agent)$/i;
+const stateOnly = (v) => /^(?:must be|too) [\w ]+$/i.test(v) || v.split(/\s+/).every((w) => !w || STATE.test(w.replace(/[.,;:!?)\]}>]+$/, "")) || new RegExp(`^${NAMED.source}$`, "i").test(w));
+// $PASSWORD, ${TOKEN} and $password stand for a value; $ecret99x is one.
+const placeholder = (v) => /^(?:\$[{(]|%[sd]$|\{\{|<[a-zA-Z _-]*>?$|\$[A-Z_][A-Z0-9_]*\W*$)/.test(v) || (v[0] === "$" && SECRET_KEY.test(v.slice(1)));
 // Made by a machine: long, or shorter with a digit in it, or a base32 seed.
 const machine = (v) => v.length >= 20 || (v.length >= 8 && /\d/.test(v)) || /^[A-Z2-7]{16,}$/.test(v);
 
@@ -70,6 +72,7 @@ function stripNamed(text, count) {
     let kind = "assign";
     let len = at(ASSIGN, text, after);
     if (len < 0) { kind = "tuple"; len = at(TUPLE, text, after); }
+    if (len < 0) { kind = "cell"; len = at(CELL, text, after); }
     if (len < 0) { kind = /(?:^|\s)--?[\w-]{0,40}$/.test(text.slice(Math.max(0, m.index - 42), m.index)) ? "flag" : "loose"; len = at(LOOSE, text, after); }
     if (len < 0) continue;
     // "pass: 12, fail: 0" is a test result.
@@ -87,10 +90,13 @@ function stripNamed(text, count) {
     const { from, to, quoted } = valueAt(text, i);
     const v = text.slice(from, to);
     if (!v || v.includes(GONE) || placeholder(v) || stateOnly(v)) continue;
+    const query = /[?&][\w-]{0,40}$/.test(text.slice(Math.max(0, m.index - 42), m.index));
     const newline = !quoted && /\n\s*$/.test(text.slice(after, from));
     let hit;
     if (kind === "loose") hit = /^[0-9a-f]{16,}$/i.test(v) || (/^[\w~+=-]{16,}$/.test(v) && /\d/.test(v) && /[a-z]/i.test(v)) || (password && /^(?=\S*\d)(?=\S*[a-z])\S{6,}$/i.test(v));
-    else if (!password) hit = machine(v);
+    else if (!password) hit = machine(v) || (query && v.length >= 4 && /\d/.test(v));
+    // The cell beside "password" is often its description.
+    else if (kind === "cell") hit = /\d/.test(v) && v.length >= 3;
     else hit = (quoted || v.length >= 3) && !(newline && (/^\W+$/.test(v) || text[to] === ":"));
     if (!hit) continue;
     out += text.slice(done, from) + GONE;
@@ -104,12 +110,14 @@ function stripNamed(text, count) {
 const METHOD = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/i;
 // "email:me@x.example" is an address with a label in front of it.
 const LABEL = /^(?:.*[^a-z])?(?:mailto|e?-?mail|to|from|cc|bcc|contact|account|by|author|support|reply|sip|npm|git|ssh|https?)$/i;
-const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|json|py|go|rb|rs|java|php|sh|md|html?|css|ya?ml|log|txt)$/i;
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|json|py|go|rb|rs|java|php|kt|vue|sh|md|html?|css|ya?ml|log|txt)$/i;
 const DOTTED = String.raw`(?:(?:[\w-]{1,63}\.){1,8}[\w-]{1,63}|localhost)`;
 const HOST = String.raw`(?:[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}:\d{2,5}(?!\d)|(?:[\w-]{1,63}\.){1,8}[a-z]{2,24}(?![\w-])|\d{1,3}(?:\.\d{1,3}){3}(?!\d)|localhost\b)`;
 const isPort = (s) => /^\d{1,5}(?:[/?#]|$)/.test(s);
 // A 40-hex value that says it is a hash or an id. Without a word in front, a commit and an X
-// auth_token look the same, so an unnamed one goes.
+// auth_token look the same, so an unnamed one goes. So does one beside a credential's name
+// ("auth_token id ..."), and one longer than any common hash.
+const BESIDE_NAME = new RegExp(String.raw`(?:(?:${TOKEN_NAME})(?:[^a-z0-9]{1,5}[a-z0-9-]{1,10})?|(?:session|cookie)[^a-z0-9]{0,3}ids?)[^a-z0-9]{0,6}$`, "i");
 const HASH_LABEL = /(?:(?<![a-z])(?:commit|show|checkout|sha-?\d{0,3}|hash|digest|checksum|rev(?:ision)?|ref|head|tree|parent|blob|object|merged?|etag|at|(?:[a-z]{1,30}[_-])?ids?)s?\\*["'`]?\s{0,3}[:=@#(/]{0,2}\s{0,3}\[?\\*["'`]?|@)$/i;
 
 const SHAPES = [
@@ -122,7 +130,7 @@ const SHAPES = [
   [/\b((?:bearer|basic)\s{1,3}(?:\\*["'`])?)([\w%.~+/=|-]{8,})/gi, (m, before, v) => (machine(v) ? before + GONE : m)],
   // curl -u user:pass
   [/((?:^|\s)(?:-u|-U|--user|--proxy-user)(?:[\s=]{1,3}(?:\\*["'`])?|\\*["'`]))((?<=["'`])[^"'`\n]{1,1000}|[^\s"'`]{1,1000})/g,
-    (m, before, v) => (/^[^:]+:[^$]/.test(v) && !/^\d+:\d+$/.test(v) ? before + GONE : m)],
+    (m, before, v) => (/^[^:]+:./.test(v) && !placeholder(v.slice(v.indexOf(":") + 1)) && !/^\d+:\d+$/.test(v) ? before + GONE : m)],
   // scheme://user:pass@host, where the password may hold a "/" or a "?"
   [/((?<![a-z0-9+.-])[a-z][a-z0-9+.-]{1,20}:\/\/)((?:(?![a-z][a-z0-9+.-]{1,20}:\/\/)[^\s"'`])+)/gi, (m, scheme, rest) => {
     const authority = rest.split(/[/?#\\]/, 1)[0];
@@ -139,7 +147,9 @@ const SHAPES = [
   [new RegExp(String.raw`(?<![\w.%+-])([\w.%+-]{1,200}):([^\s"'\x60]{1,1000})@(?=${HOST})`, "gi"), (m, user, pass, i, all) => {
     const inUrl = /[a-z][a-z0-9+.-]{1,20}:\/\/[^\s"'`]{0,400}$/i.test(all.slice(Math.max(0, i - 420), i));
     const port = /^[\w.-]{1,300}:\d/.test(all.slice(i + m.length, i + m.length + 310));
-    return LABEL.test(user) || pass.includes(GONE) || pass[0] === "/" || isPort(pass) || (inUrl && !port) ? m : `${GONE}@`;
+    // "host:443/path?q=a@b" is an address, "12:30@b" a time, "bob:12345@host:port" a login.
+    const address = isPort(pass) && (/[/?#]/.test(pass) || (/^\d+$/.test(user) && !port));
+    return (LABEL.test(user) && !port) || pass.includes(GONE) || pass[0] === "/" || address || (inUrl && !port) ? m : `${GONE}@`;
   }],
   // host:port:user:pass. "john.doe:12345:host:port" fits it too, so there both go.
   [new RegExp(String.raw`(?<![\w.-])(${DOTTED}):(\d{2,5}):([^\s:@"'\x60\[]{1,200}):([^\s"'\x60]{1,1000})`, "gi"), (m, host, port, user, pass) => {
@@ -153,7 +163,10 @@ const SHAPES = [
   [/(?<![\w-])eyJ[\w-]{5,}(?:\.[\w-]*){1,4}/g, () => GONE],
   [/\b(?:twitterapis-[a-z0-9]{16,}|whsec_[\w-]{8,})/gi, () => GONE],
   [/(?<![\w-])(?=[A-Z2-7]*[2-7])(?=[A-Z2-7]*[A-Z])[A-Z2-7]{16,}(?![\w-])/g, () => GONE],
-  [/(?<![0-9a-z])[0-9a-f]{40,}(?![0-9a-z])/gi, (m, i, all) => (m.length === 64 || HASH_LABEL.test(all.slice(Math.max(0, i - 60), i)) ? m : GONE)],
+  [/(?<![0-9a-z])[0-9a-f]{40,}(?![0-9a-z])/gi, (m, i, all) => {
+    const before = all.slice(Math.max(0, i - 60), i);
+    return m.length <= 64 && !BESIDE_NAME.test(before) && (m.length === 64 || HASH_LABEL.test(before)) ? m : GONE;
+  }],
 ];
 
 function strip(value) {

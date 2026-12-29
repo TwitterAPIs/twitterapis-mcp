@@ -107,6 +107,22 @@ const SECRETS = [
   ["saw JBSWY3DPEHPK3PXP used", "JBSWY3DPEHPK3PXP", "used"],
   ['Cookie: personalization_id="v1_abc=="; lang=en', "v1_abc", "Cookie"],
   ["password: hunter, id: 5", "hunter", "id: 5"],
+  // A numeric password, and a login name that is also a label
+  ["bob:12345@proxy.example:8080 refused", "bob:12345", "proxy.example:8080 refused"],
+  ["account:s3cretpw9@proxy.example:8080 refused", "s3cretpw9", "proxy.example:8080 refused"],
+  ["support:s3cretpw9@1.2.3.4:8080 refused", "s3cretpw9", "1.2.3.4:8080 refused"],
+  // "id" beside a credential's name is not an id
+  [`ct0 id: ${HEX160} used`, HEX160, "used"],
+  [`session id: ${HEX160} used`, HEX160, "used"],
+  [`auth_token id ${HEX40} used`, HEX40, "used"],
+  ["password=$ecret99x used", "$ecret99x", "used"],
+  ["curl -u bob:$ecret99x https://api.test/x", "$ecret99x", "https://api.test/x"],
+  // Markdown, a query string, a short name
+  ["**password**: hunter2x used", "hunter2x", "used"],
+  ["**api_key:** 9f8e7d6c5b4a11 used", "9f8e7d6c5b4a11", "used"],
+  ["| password | hunter2x |", "hunter2x", "| password |"],
+  ["https://api.test/x?api_key=abc123&id=5", "abc123", "&id=5"],
+  ["pw: hunter2x used", "hunter2x", "used"],
 ];
 for (const [text, gone, stays] of SECRETS) {
   const r = stripSecrets(text);
@@ -142,6 +158,10 @@ for (const text of [
   "password: missing, auth_token: 'expired', password=\"not set\", token=<value>, secret: null",
   "password: <password>, password=$PASSWORD, curl -u $USER:$PASS, docker run -u 1000:1000",
   "fields: ['auth_token', 'ct0'], ['password', 'username']",
+  "password=${TOKEN}, password: $password, password: must be 8 characters, password: too short",
+  '{"password":"must be 8 characters"}, {"password":"too short"}',
+  "| password | Account password | required |, **password**: missing, https://api.test/x?api_key=missing&id=5",
+  "App.vue:120:45:error at Main.kt:57:TypeError:bad",
   // Hashes and ids that say what they are
   `commit ${HEX40}, sha256:${HEX160.slice(0, 64)}, plain ${HEX160.slice(0, 64)}`,
   `git show ${HEX40}`, `https://code.example/a/b/commit/${HEX40}`, `package@${HEX40}`,

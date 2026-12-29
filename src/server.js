@@ -53,18 +53,22 @@ export const MAX_IN_FLIGHT = 10;
 // refused again. So a read waits here, when the wait leaves time for a real answer.
 // One deadline covers the queue, every wait and every request of the call: the call's own
 // timeout. No wait ends later than WAIT_END_MS, because a client stops waiting for a tool on
-// its own (60 seconds is a common limit). When less than the read can need would be left,
-// the refusal and its wait are handed over instead: an answer cut off is worse than either.
+// its own (60 seconds is a common limit). When less than readNeedMs would be left, the
+// refusal and its wait are handed over instead.
 export const WAIT_END_MS = 45_000;
 export const MAX_WAIT_RETRIES = 2;
 
-// What a read can need for its answer. The API gives a search 27 seconds, a read as the
-// account can take about as long, and a many-page read ends its walk after 20 to 26 seconds
-// and then finishes the page it is on. Other reads end within 15 to 20.
+// The time a read must still have after a wait. The API gives a search 27 seconds, a profile
+// by id and a read as the account can take about as long, and a many-page read ends its walk
+// after 20 to 26 seconds and then finishes the page it is on.
+// ACCEPTED: any other read can take up to about 27 seconds in the worst case too, and gets
+// 20. With 27, the default timeout of 30 would leave room for a wait of 1 second only, which
+// is no wait at all in practice. So a rare slow answer after a wait of 5 to 9 seconds is
+// still lost to the timeout, and the error then names the refusal that came first.
 const MANY_PAGES = /(complete|\/batch|audience_summary)$/;
-const SEARCHES = /(search|\/quotes|\/mentions|list\/tweets|commentary_video)$/;
+const NEARLY_ALL = /(info_by_id|search|\/quotes|\/mentions|list\/tweets|commentary_video)$/;
 export const readNeedMs = (path, actsAsAccount) =>
-  MANY_PAGES.test(path) ? 40_000 : SEARCHES.test(path) || actsAsAccount ? 28_000 : 20_000;
+  MANY_PAGES.test(path) ? 40_000 : NEARLY_ALL.test(path) || actsAsAccount ? 28_000 : 20_000;
 
 // PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
 //

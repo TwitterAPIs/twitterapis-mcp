@@ -92,6 +92,13 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   const list = text("twitter_dm_list"), conv = text("twitter_dm_conversation"), send = text("twitter_dm_send");
   for (const f of ["account_has_xchat", "xchat_status", "xchat_note"]) assert.ok(list.includes(f), `twitter_dm_list does not describe ${f}`);
   for (const f of ["xchat_status", "xchat_note"]) assert.ok(conv.includes(f), `twitter_dm_conversation does not describe ${f}`);
+  // An ordinary read can still run out of time after a wait, so nothing promises a whole answer.
+  const notes = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8").split(/^## /m)[1];
+  for (const t of [readme, notes]) {
+    const said = t.split("\n").find((l) => /A read waits/.test(l));
+    assert.doesNotMatch(said, /whole answer|never cut/i);
+    assert.match(said, /can still (run out of time|time out) after a wait/);
+  }
   // `compact` keeps the status on every chat.
   for (const t of [list, readme]) assert.doesNotMatch(t, /compact[^.]{0,20} drops/);
   for (const t of [list, conv]) {
