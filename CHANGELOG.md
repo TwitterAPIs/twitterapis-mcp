@@ -9,6 +9,7 @@
 - **`twitter_community_request_join`** asks to join a community whose moderators approve new members, at $0.0008 per call. The status `requested` is not membership: a moderator approves or declines later. A join refused with 409 `join_requires_approval` now names this tool.
 - **A read waits for the time the API asks for.** On a 503 `no_capacity`, or a 429 that names its wait, a read waits (with a small random spread) and tries again, at most twice and inside the call's own timeout. A longer wait is not waited for: the error states the seconds at once and, where the API's answer shows it, that the call was not charged. A write, an empty balance and a used-up plan are never retried, and a cancel ends a wait at once.
 - **`allow_incomplete` on `twitter_tweet_quotes` and `twitter_user_tweets`**, as on the two search tools: `"false"` ends the call in an unbilled error with a wait instead of returning a page marked incomplete.
+- **The X Chat fields of the DM tools are described.** From 1 January 2027 UTC X moves one-to-one chats to encrypted X Chat when both accounts have it, and new messages in a moved chat are not in the DM reads. `twitter_dm_list` and `twitter_dm_conversation` now say what `account_has_xchat`, `xchat_status` and `xchat_note` mean, and `twitter_dm_send` says that a refusal is a 403 or a 422, is not billed and can carry `xchat_note`. No tool takes an X Chat PIN or private key.
 - **`TWITTERAPIS_TOOLS`** loads only the groups you name: `reads`, `writes`, `monitoring`. Unset loads every tool, as before. A name that is not a group stops the server with a message.
 - **Which of two similar tools to use** is stated for followers, following, user tweets and tweet replies, in the server instructions and the README.
 
@@ -24,6 +25,7 @@
 - **`twitter_list_add_member` and `twitter_list_remove_member`** no longer call a null `member_count` a failed write. `ok` says whether the write applied.
 - **`twitter_monitor_webhook_list`** names the `paused` status and its reasons, and says that a redrive resumes the webhook.
 - **`twitter_community_join` and `twitter_community_leave`** say that the membership is read before anything is sent, and name `join_request_pending`. Leaving an approval community no longer reads as final: a new request to join can be sent.
+- **The error of a refused DM or post keeps its reason.** A long message, echoed first, could push the reason and `xchat_note` past the cut.
 - **The proxy playbook** said a `proxy_url` without the cookie pair is dropped. It is sent: a write leaves through it as your linked account, and a read ignores it.
 - **The README** no longer points a caller with a 429 at a longer timeout.
 

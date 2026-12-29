@@ -318,6 +318,14 @@ export function echoBody(bodyText) {
   return bodyText;
 }
 
+// A refused DM or post echoes its text ahead of the reason and xchat_note, so a long one is
+// shortened instead of pushing them past the cut.
+function errorBody(bodyText) {
+  if (bodyText.length <= 1200) return bodyText;
+  const b = jsonObject(bodyText);
+  return (typeof b?.text === "string" ? JSON.stringify({ ...b, text: `${b.text.slice(0, 100)}...` }) : bodyText).slice(0, 1200);
+}
+
 function paywallResult(kind, detail = "", topUpUrl) {
   const p = paywallFor(kind);
   if (kind === "credits" && topUpUrl && topUpUrl !== TOP_UP_URL) {
@@ -409,6 +417,7 @@ function hint422(path, body, write) {
 export function hintFor(status, path, body, { retryAfter, write = false } = {}) {
   if (status === 401) return " (invalid or missing API key, verify TWITTERAPIS_KEY at https://www.twitterapis.com/dashboard)";
   if (status === 402) return " (insufficient credits, top up at https://www.twitterapis.com/dashboard)";
+  if (status === 403 && jsonObject(body)?.xchat_note) return " (X refused this message, not billed. xchat_note in the body gives a possible cause and how to go on)";
   if (status === 403) return " (access forbidden. The resource may be private or your plan does not include this endpoint)";
   if (status === 404) {
     for (const [re, h] of NOT_FOUND_HINTS) if (re.test(path || "")) return h;
@@ -478,26 +487,27 @@ export function parseToolGroups(value) {
 // policy and the confirm-before-publishing rule therefore belong in this string,
 // which the directory permits a server to use for guiding the model.
 export const INSTRUCTIONS = [
-  "twitterapis.com MCP server. Read tools cost credits; account, monitoring and feedback tools are free.",
+  "twitterapis.com. Read tools cost credits; account, monitoring and feedback tools are free.",
   // Feedback first: Claude Code keeps only the first 2048 chars of a server's instructions
   // (MAX_INSTRUCTIONS below), so the consent rule must sit well inside that window.
-  "Feedback: if a call fails with an error other than 401/402/409/422/429 and the user has to work around it, if no tool covers the ask, " +
-    "a documented field is empty or wrong, or the user is frustrated with a result, draft a report with twitter_feedback_send (action \"draft\"). " +
+  "Feedback: if a call fails, other than 401/402/409/422/429, and the user has to work around it, if no tool covers the ask, " +
+    "a documented field is empty or wrong, or the user is frustrated, draft a report with twitter_feedback_send (action \"draft\"). " +
     "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), never a quote; identifiers only, never payloads, keys or secrets. " +
     "Never send a draft unless the user names it after reviewing action \"list\"; send only the ids the user named.",
-  "Before reporting that a parameter is IGNORED or a field EMPTY, re-run the call with a distinctive value that could only match if the parameter was honoured, and with the phrase quoted; " +
-    "if either comes back on topic the issue is ranking or matching, so title it that way and say what the control showed.",
+  "Before reporting a parameter as IGNORED or a field as EMPTY, re-run with a distinctive value that only matches if it was honoured, and with the phrase quoted; " +
+    "if either is on topic, title it as ranking or matching and say what the control showed.",
   // Acting as the user's X account.
   "Writes act as the X session linked with twitter_customer_session or twitter_user_login; never echo credential values. " +
-    "Confirm with the user before twitter_article_publish: its public announcement tweet survives twitter_article_unpublish; only twitter_article_delete removes it. " +
-    "twitter_scheduled_create publishes on its own; twitter_draft_create never posts. X keeps no avatar or banner history: save the image from twitter_user_info first.",
+    "Confirm with the user before twitter_article_publish: its public tweet survives twitter_article_unpublish; only twitter_article_delete removes it. " +
+    "twitter_scheduled_create publishes on its own; twitter_draft_create never posts. X keeps no old avatar or banner: save it from twitter_user_info first. " +
+    "DMs: xchat_status eligible means newer messages may be only in X's own Chat; tell the user. Never ask for or pass an X Chat PIN or private key.",
   // Routing and chaining; the descriptions state the facts, this only links tools.
   "Routing: twitter_user_info gives user_id; twitter_user_status tells a ban from a typo; twitter_dm_list gives conversation_id; twitter_media_upload gives media_id; " +
     "twitter_tweet_quotes is search-backed (true count: quote_count in twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's native feed; " +
     "long Grok: twitter_grok_chat_submit, then twitter_grok_chat_result.",
   // Look-alikes. The two v2 names are served by the same route as the plain ones; a
   // _complete call walks the pages itself and is priced as three (test/tool-facts.test.mjs).
-  "Pairs: user_followers = user_followers_v2, user_following = user_following_v2; " +
+  "Pairs: user_followers and user_following equal their _v2; " +
     "user_tweets is one page, user_tweets_complete many; tweet_replies is one page, tweet_replies_complete all (price of 3 pages).",
 ].join(" ");
 
@@ -816,7 +826,7 @@ export function createServer({
             : " If this blocked the user's task and looks like a defect or a missing capability, draft a report with twitter_feedback_send (queued locally until the user reviews it).";
         const pw = classifyPaywall(res.status, body);
         if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined);
-        return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${body.slice(0, 1200)}${feedbackHint}` }] };
+        return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${errorBody(body)}${feedbackHint}` }] };
       }
       // A success clears the record so a later draft never inherits an old
       // failure's endpoint or request id (review 2026-09-04: a delete's draft

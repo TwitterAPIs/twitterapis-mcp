@@ -1169,7 +1169,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_dm_list",
     endpoint: "/dm/list",
     description:
-      "Lists the authenticated account's Direct Message conversations (inbox), each with the participant and its conversation_id. Requires an authenticated X session behind the API key. Read-only: sends nothing. It reads X's standard DM inbox, so conversations X has moved to end-to-end encrypted chat may not appear, and conversations still in the message-requests folder may be missing.",
+      "Lists the authenticated account's Direct Message conversations (inbox) with participants and conversation_id. Requires an authenticated X session behind the API key. Read-only. Message requests may be missing. From 1 January 2027 UTC X moves a 1:1 chat to encrypted X Chat when both accounts have it: the chat may then be missing here, and its new messages show in X's own Chat. xchat_status of each chat: eligible (both have X Chat, so it may have moved), not_eligible (one has none, so it stays here until that changes) or unknown (a group, or not known now). account_has_xchat: true, false (none seen) or null (not known, as with per-call cookies). xchat_note comes with an eligible chat. compact drops xchat_status.",
     args: [
       "@INLINE",
       "@PROJECTION",
@@ -1179,7 +1179,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_dm_conversation",
     endpoint: "/dm/conversation",
     description:
-      "Returns the messages in one Direct Message conversation by its conversation_id. Requires an authenticated X session behind the API key. Returns each message with sender id, time, and text, plus min_entry_id and max_entry_id for the page; max_id set to a page's min_entry_id returns the next older page. Read-only: sends nothing.",
+      "Returns the messages in one Direct Message conversation by its conversation_id. Requires an authenticated X session behind the API key. Returns each message with sender id, time, and text, plus min_entry_id (the next max_id) and max_entry_id for the page. Read-only. xchat_status: eligible (both accounts have X Chat, so X may have moved the chat, from 1 January 2027 UTC; newer messages then show only in X's own Chat, so no new one here does not prove that none came; xchat_note says so too), not_eligible (one has none, so the chat stays here until that changes) or unknown (a group, or not known now).",
     args: [
       { name: "conversation_id",
         describe:
@@ -1198,7 +1198,7 @@ export const TOOL_OVERRIDES = [
     // The route reads every field, the session and the proxy from the body too.
     write: true, jsonBody: true,
     description:
-      "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed.",
+      "Sends an ordinary, unencrypted Direct Message as the authenticated account to a recipient's numeric user id. Requires an authenticated X session with write capability behind the API key; a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A refused send is not billed: usually 403 with reason not_authorized, else 422. A chat X moved to encrypted X Chat has no error code of its own. When both accounts have X Chat, the refusal can add xchat_status eligible and xchat_note, which says how to go on; the recipient's message settings can be the cause too. Takes no X Chat PIN or private key.",
     args: [
       { name: "recipient_id",
         describe:

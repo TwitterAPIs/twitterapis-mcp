@@ -45,7 +45,7 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
     assert.ok(Math.abs(price(all) / price(one) - 3) < 1e-9, `${all} no longer costs three pages; the guidance says so`);
   }
   assert.ok(INSTRUCTIONS.length <= MAX_INSTRUCTIONS);
-  for (const pair of ["user_followers = user_followers_v2", "user_following = user_following_v2"]) assert.ok(INSTRUCTIONS.includes(pair), pair);
+  assert.ok(INSTRUCTIONS.includes("user_followers and user_following equal their _v2"));
   for (const pair of ["user_tweets", "tweet_replies"]) assert.ok(INSTRUCTIONS.includes(`${pair} is one page, ${pair}_complete`), pair);
   // The short names in the instructions are real tools.
   for (const m of /Pairs: .*/.exec(INSTRUCTIONS)[0].matchAll(/\b(?:user|tweet)_[a-z0-9_]+/g)) assert.ok(TOOLS.some((t) => t.name === `twitter_${m[0]}`), m[0]);
@@ -83,5 +83,40 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   for (const error of ["already_member", "join_request_pending", "already_requested"]) assert.doesNotMatch(hintFor(409, "/twitter/community/join", JSON.stringify({ error }), { write: true }), /twitter_community_request_join/, error);
   assert.ok(readme.includes("`twitter_community_request_join`"));
   ok("asking to join a community is its own tool, says it is not membership, and a refused join points at it");
+}
+{
+  // X moves 1:1 chats to encrypted X Chat from 1 January 2027 UTC; the reads keep answering
+  // 200, so only these fields say that messages can be missing.
+  const list = text("twitter_dm_list"), conv = text("twitter_dm_conversation"), send = text("twitter_dm_send");
+  for (const f of ["account_has_xchat", "xchat_status", "xchat_note"]) assert.ok(list.includes(f), `twitter_dm_list does not describe ${f}`);
+  for (const f of ["xchat_status", "xchat_note"]) assert.ok(conv.includes(f), `twitter_dm_conversation does not describe ${f}`);
+  for (const t of [list, conv]) {
+    for (const v of ["eligible", "not_eligible", "unknown"]) assert.match(t, new RegExp(`(?<![_a-z])${v}\\b`), v);
+    assert.match(t, /may have moved/);
+    assert.match(t, /X's own Chat/);
+  }
+  assert.match(list, /account_has_xchat: true[^.]*false[^.]*null/);
+  assert.match(send, /403[^.]*not_authorized/);
+  assert.match(send, /xchat_note/);
+  assert.match(send, /refused send is not billed/i);
+  assert.match(send, /Takes no X Chat PIN or private key/);
+  assert.match(INSTRUCTIONS, /xchat_status eligible[^.]*tell the user[^.]*\. Never ask for or pass an X Chat PIN or private key/);
+  assert.ok(["account_has_xchat", "xchat_status", "xchat_note"].every((f) => readme.includes(`\`${f}\``)));
+  assert.deepEqual(TOOLS.flatMap((t) => Object.keys(t.shape).filter((a) => /pin|private_?key/i.test(a))), []);
+
+  // A refused send: the note is what says how to go on, so it is never cut off by a long
+  // message echoed before it, and the hint does not blame the plan.
+  const note = "Both accounts have X Chat set up, so X may have moved this chat to encrypted X Chat.";
+  const refuse = async (status, body) => {
+    const srv = createServer({ apiKey: "k", baseUrl: "https://api.test", retryDelaysMs: [], fetchImpl: async () => new Response(JSON.stringify(body), { status }) }).server;
+    return (await srv._registeredTools.twitter_dm_send.handler({ recipient_id: "1", text: "x" }, {})).content[0].text;
+  };
+  const long = await refuse(422, { ok: false, text: "x".repeat(5000), error: "not_applied", reason: "upstream_error", xchat_status: "eligible", xchat_note: note });
+  assert.ok(long.includes(note), "a long message pushes xchat_note out of the error");
+  const no = await refuse(403, { error: "forbidden", message: "X does not let your account message this user.", reason: "not_authorized", xchat_status: "eligible", xchat_note: note });
+  assert.ok(no.includes(note));
+  assert.doesNotMatch(no, /your plan/);
+  assert.match(no, /not billed/);
+  ok("the DM tools say what the X Chat fields mean and what a refused send can mean");
 }
 console.log(`\ntool-facts: ${n} checks passed`);

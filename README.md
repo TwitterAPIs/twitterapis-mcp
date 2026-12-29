@@ -153,7 +153,7 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_bookmark_search` | Full-text search within your bookmarks _(session)_ |
 | `twitter_bookmark_folders` | Your authenticated account's bookmark folders _(session)_ |
 | `twitter_bookmark_folder_timeline` | Tweets inside one of your bookmark folders, by `folder_id` _(session)_ |
-| `twitter_dm_list` | Your DM conversations (inbox), read-only _(session)_ |
+| `twitter_dm_list` | Your DM conversations (inbox), read-only. `xchat_status` marks each chat X may have moved to encrypted X Chat _(session)_ |
 | `twitter_dm_conversation` | Messages in one DM conversation, read-only; pass the previous page's `min_entry_id` as `max_id` to page back _(session)_ |
 | `twitter_spaces_info` | Metadata and participant roster for one X Space, live or ended (by Space `id`) |
 | `twitter_community_search` | Find X Communities by keyword; the discovery step that produces the numeric id the rest of the community family needs |
@@ -187,7 +187,7 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_retweet` / `twitter_unretweet` | Retweet / undo retweet |
 | `twitter_bookmark_tweet` / `twitter_unbookmark_tweet` | Bookmark / remove bookmark |
 | `twitter_follow_user` / `twitter_unfollow_user` | Follow / unfollow a user by `user_id` or `username` (exactly one) |
-| `twitter_dm_send` | Send a Direct Message to a user by their numeric `recipient_id` |
+| `twitter_dm_send` | Send an ordinary (unencrypted) Direct Message to a user by their numeric `recipient_id` |
 | `twitter_list_create` | Create a Twitter/X List owned by your session (`name`, optional `description` / `is_private`) |
 | `twitter_list_add_member` / `twitter_list_remove_member` | Add / remove one account on a List you own; `ok` says whether the write applied; `member_count` is information and can be null on a write that did |
 | `twitter_community_join` / `twitter_community_leave` | Join / leave an X Community by numeric `community_id`. A community that needs moderator approval answers 409 `join_requires_approval` and nothing is submitted: ask with `twitter_community_request_join`. Refusals are not billed |
@@ -196,6 +196,14 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_update_profile` | Change your own name, bio, location or link. A PARTIAL update: omitted fields keep their values, an empty string clears one |
 | `twitter_update_avatar` | Replace your own profile picture. Takes base64 image bytes in `image`, not a URL and not a `media_id`. No undo, and X keeps no history |
 | `twitter_update_banner` | Replace your own header image. Takes base64 image bytes in `banner`, not a URL and not a `media_id`. No undo, and X keeps no history |
+
+**Encrypted X Chat.** From 1 January 2027, 00:00 UTC (31 December, 4 PM Pacific), X moves a one-to-one chat to encrypted X Chat when both accounts have X Chat set up. New messages in a moved chat are not in `twitter_dm_list` or `twitter_dm_conversation`, which still answer normally, so read these fields:
+
+- `xchat_status`: `eligible` means both accounts have X Chat, so the chat may have moved; look in X's own Chat before deciding that nobody wrote. `not_eligible` means one account has none, so the chat stays here until that changes. `unknown` means a group chat, or that it could not be checked right now.
+- `account_has_xchat` (on `twitter_dm_list`): `true`, `false` when X shows no setup, or `null` when it is not known, as with per-call cookies. With `true`, a chat missing from the list may have moved.
+- `xchat_note`: the same warning in words, present when a chat is `eligible`.
+
+With `fields`, name these to keep them; `compact` drops the `xchat_status` of the chats in a list. When X refuses a `twitter_dm_send` and both accounts have X Chat, the error can carry `xchat_status` and an `xchat_note` that says how to go on. A refused send is not billed. No tool takes an X Chat PIN or private key: do not give either to an assistant.
 
 ### Drafts and scheduled posts _(require a linked X session)_
 

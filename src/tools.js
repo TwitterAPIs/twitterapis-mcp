@@ -1605,7 +1605,7 @@ export const TOOLS = [
     path: "/twitter/dm/list",
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
-      "Lists the authenticated account's Direct Message conversations (inbox), each with the participant and its conversation_id. Requires an authenticated X session behind the API key. Read-only: sends nothing. It reads X's standard DM inbox, so conversations X has moved to end-to-end encrypted chat may not appear, and conversations still in the message-requests folder may be missing. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-list",
+      "Lists the authenticated account's Direct Message conversations (inbox) with participants and conversation_id. Requires an authenticated X session behind the API key. Read-only. Message requests may be missing. From 1 January 2027 UTC X moves a 1:1 chat to encrypted X Chat when both accounts have it: the chat may then be missing here, and its new messages show in X's own Chat. xchat_status of each chat: eligible (both have X Chat, so it may have moved), not_eligible (one has none, so it stays here until that changes) or unknown (a group, or not known now). account_has_xchat: true, false (none seen) or null (not known, as with per-call cookies). xchat_note comes with an eligible chat. compact drops xchat_status. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-list",
     shape: {
       auth_token: z.string().optional().describe(
         "Optional. The account's auth_token cookie; with ct0, the call acts as that account. Sent as the x-auth-token header or in the JSON body, not in the URL.",
@@ -1632,7 +1632,7 @@ export const TOOLS = [
     path: "/twitter/dm/conversation",
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
-      "Returns the messages in one Direct Message conversation by its conversation_id. Requires an authenticated X session behind the API key. Returns each message with sender id, time, and text, plus min_entry_id and max_entry_id for the page; max_id set to a page's min_entry_id returns the next older page. Read-only: sends nothing. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-conversation",
+      "Returns the messages in one Direct Message conversation by its conversation_id. Requires an authenticated X session behind the API key. Returns each message with sender id, time, and text, plus min_entry_id (the next max_id) and max_entry_id for the page. Read-only. xchat_status: eligible (both accounts have X Chat, so X may have moved the chat, from 1 January 2027 UTC; newer messages then show only in X's own Chat, so no new one here does not prove that none came; xchat_note says so too), not_eligible (one has none, so the chat stays here until that changes) or unknown (a group, or not known now). Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-conversation",
     shape: {
       conversation_id: z.string().describe(
         "The conversation_id of the DM thread to read, as listed in the DM inbox.",
@@ -1668,7 +1668,7 @@ export const TOOLS = [
     jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
-      "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-send",
+      "Sends an ordinary, unencrypted Direct Message as the authenticated account to a recipient's numeric user id. Requires an authenticated X session with write capability behind the API key; a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A refused send is not billed: usually 403 with reason not_authorized, else 422. A chat X moved to encrypted X Chat has no error code of its own. When both accounts have X Chat, the refusal can add xchat_status eligible and xchat_note, which says how to go on; the recipient's message settings can be the cause too. Takes no X Chat PIN or private key. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-send",
     shape: {
       recipient_id: z.string().describe(
         "Numeric Twitter/X user id of the recipient (e.g. '44196397'), not a @handle. The recipient's settings have to allow DMs from the sending account.",
