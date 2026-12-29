@@ -240,7 +240,7 @@ Watch an X account for new posts and get them pushed to your own HTTPS endpoint,
 
 ### Feedback _(report a bug or a gap to the twitterapis.com team without leaving your session; free)_
 
-Modelled on Claude Code's own feedback tool. When a call fails in a way that is not your key, credits, session or a rate limit, when you ask for something no tool covers, or when a result is plainly wrong, the model can **draft** a report into a local queue (`~/.twitterapis/feedback-queue.json`, at most 10 drafts, override the directory with `TWITTERAPIS_FEEDBACK_DIR`). Nothing is sent until you ask to review the queue and name the drafts to send. Each report carries the last failing call's endpoint, status and request id, your client name and this package's version, so the team can act on it without a follow-up. Use `twitter_feedback_get` with the returned server id to see whether it was triaged, shipped or declined.
+Modelled on Claude Code's own feedback tool. When a call fails in a way that is not your key, credits, session or a rate limit, when you ask for something no tool covers, or when a result is plainly wrong, the model can **draft** a report into a local queue (`~/.twitterapis/feedback-queue.json`, at most 10 drafts, override the directory with `TWITTERAPIS_FEEDBACK_DIR`). Nothing is sent until you ask to review the queue and name the drafts to send. API keys, bearer tokens, `auth_token` and `ct0` values, cookies and proxy logins are taken out of a report before it is stored and again before it is sent, and the answer says when that happened. Each report carries the last failing call's endpoint, status and request id, your client name and this package's version, so the team can act on it without a follow-up. Use `twitter_feedback_get` with the returned server id to see whether it was triaged, shipped or declined.
 
 | Tool | What it does |
 |---|---|
@@ -394,7 +394,7 @@ count: 50
 
 **`This write may have gone through`** A write timed out, lost its connection, or was cut off by the gateway (a 502, a 504, or the 503 of an API restart) before an answer came. Check the account before sending it again.
 
-**`Request failed: timed out after 30000ms`** The default timeout is 30 s. For large paginated fetches set `TWITTERAPIS_TIMEOUT_MS` to a higher value (e.g. `60000`).
+**`Request failed: timed out after 30000ms`** The default timeout is 30 s. If a call that worked is cut off on a slow connection, set `TWITTERAPIS_TIMEOUT_MS` to a higher value (e.g. `60000`). It does not help with `HTTP 429` or `HTTP 503`: wait the seconds those state.
 
 **Tools do not appear in Claude / Cursor** Ensure `npx` is on your PATH and Node.js 18+ is installed (`node --version`). Check MCP client logs for startup errors.
 
