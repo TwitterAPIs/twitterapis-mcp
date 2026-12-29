@@ -360,7 +360,7 @@ Then, while `next_cursor` is non-null: `{ user_id: "44196397", max: 800, cursor:
 
 ### Search pages that are not complete
 
-`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `upstream_soft_limit` or `sample` (some of the matches, and some of their fields can be null). Pass `allow_incomplete: "false"` to never get a page marked incomplete: the call then ends in an unbilled 503 that states how long to wait. An empty page is still returned.
+`twitter_advanced_search` and `twitter_user_mentions` can return a page marked `incomplete: true`, with `incomplete_reason` `page_limit` (`sample` is the older name for it) or `upstream_soft_limit`. Such a page holds part of the matching posts, and fields it does not carry are null. For more, continue with `next_cursor` when there is one, or split the search into shorter time windows; `incomplete_hint`, when the API sends it, says the same. Pass `allow_incomplete: "false"` to never get a page marked incomplete: the call then ends in an unbilled 503 that states how long to wait. An empty page is still returned.
 
 ### Monitor brand mentions
 
@@ -390,7 +390,7 @@ count: 50
 
 **`... does not take "x"` / `... needs a or b` / `... is not a numeric id`** The arguments were checked before anything was sent: an argument name the tool does not have, none of an either-or pair, or a value of the wrong shape. Nothing is charged.
 
-**`Note: this answer is not complete`** The API marked the answer as partial (`incomplete`, `partial`, `complete: false`, `is_complete: false`, `coverage`). The JSON is unchanged; the note is a second text block after it.
+**`Note: this page holds part of ...`** or **`Note: this answer ...`** The API marked the answer as not finished (`incomplete`, `partial`, `complete: false`, `is_complete: false`, `coverage`, `unfinished`). The note says what it holds and how to get the rest. The JSON is unchanged; the note is a second text block after it.
 
 **`This write may have gone through`** A write timed out, lost its connection, or was cut off by the gateway (a 502, a 504, or the 503 of an API restart) before an answer came. Check the account before sending it again.
 

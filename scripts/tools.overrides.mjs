@@ -214,7 +214,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_advanced_search",
     endpoint: "/tweet/advanced_search",
     description:
-      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
+      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true holds part of the matching posts: incomplete_reason is page_limit (older name: sample) or upstream_soft_limit, and incomplete_hint, when sent, says how to get more.",
     args: [
       { name: "query",
         describe:
@@ -429,7 +429,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_mentions",
     endpoint: "/user/mentions",
     description:
-      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
+      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true holds part of the matching posts: incomplete_reason is page_limit (older name: sample) or upstream_soft_limit, and incomplete_hint, when sent, says how to get more.",
     args: [
       { name: "username",
         describe:

@@ -964,7 +964,7 @@ export function createServer({
           // failure; two tools share /monitor/{id} (POST update, DELETE remove).
           if (resolved === lastError.path && method === lastError.method) lastError.tool = tool.name;
         }
-        const note = result?.isError ? null : incompleteNote(result?.content?.[0]?.text, { allowIncomplete: "allow_incomplete" in tool.shape });
+        const note = result?.isError ? null : incompleteNote(result?.content?.[0]?.text, { allowIncomplete: "allow_incomplete" in tool.shape, search: "query" in tool.shape });
         if (note) result.content.push({ type: "text", text: note });
         return result;
       };
