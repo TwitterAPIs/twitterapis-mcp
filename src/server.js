@@ -449,6 +449,24 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
   return "";
 }
 
+// TOOL GROUPS. Every tool costs the model context, so a caller can load a part of the
+// catalog. Each tool is in exactly one group; the feedback tools belong to none and are
+// always there, because a report can be about any of them.
+export const TOOL_GROUPS = ["reads", "writes", "monitoring"];
+const isFeedbackTool = (tool) => tool.path.startsWith("/feedback");
+const groupOf = (tool) => (/\/(monitor|webhook|x_user_stream)(\/|$)/.test(tool.path) ? "monitoring" : tool.write ? "writes" : "reads");
+
+/** The groups a comma-separated setting names. Empty means all; anything unknown throws. */
+export function parseToolGroups(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return TOOL_GROUPS;
+  const asked = raw.toLowerCase().split(",").map((g) => g.trim()).filter(Boolean);
+  if (!asked.length || asked.some((g) => !TOOL_GROUPS.includes(g))) {
+    throw new Error(`[twitterapis-mcp] TWITTERAPIS_TOOLS=${JSON.stringify(raw)} is not a list of tool groups. Use one or more of ${TOOL_GROUPS.join(", ")}, separated by commas, or leave it unset for every tool.`);
+  }
+  return asked;
+}
+
 // Standing instructions the client hands its model alongside the tool list.
 //
 // THIS is where guidance lives, and only here. Tool and parameter descriptions state
@@ -459,23 +477,27 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
 // policy and the confirm-before-publishing rule therefore belong in this string,
 // which the directory permits a server to use for guiding the model.
 export const INSTRUCTIONS = [
-  "twitterapis.com MCP server. Read tools cost credits (see each description); account, monitoring and feedback tools are free.",
+  "twitterapis.com MCP server. Read tools cost credits; account, monitoring and feedback tools are free.",
   // Feedback first: Claude Code keeps only the first 2048 chars of a server's instructions
   // (MAX_INSTRUCTIONS below), so the consent rule must sit well inside that window.
-  "Feedback: if a twitterapis tool call fails with an error other than 401/402/409/422/429 and the user has to work around it, if the user asks for something no twitterapis tool covers, " +
-    "if a documented field comes back empty or wrong, or if the user is frustrated with a result, draft a report with twitter_feedback_send (action \"draft\"). " +
-    "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), optionally after a one-line summary of the goal in your own words, never a quote; identifiers only, never payloads, keys or secrets. " +
+  "Feedback: if a call fails with an error other than 401/402/409/422/429 and the user has to work around it, if no tool covers the ask, " +
+    "a documented field is empty or wrong, or the user is frustrated with a result, draft a report with twitter_feedback_send (action \"draft\"). " +
+    "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), never a quote; identifiers only, never payloads, keys or secrets. " +
     "Never send a draft unless the user names it after reviewing action \"list\"; send only the ids the user named.",
-  "Before drafting a report that a parameter is IGNORED or a field is EMPTY, re-run the call with a distinctive value that could only match if the parameter was honoured, and with the phrase quoted; " +
+  "Before reporting that a parameter is IGNORED or a field EMPTY, re-run the call with a distinctive value that could only match if the parameter was honoured, and with the phrase quoted; " +
     "if either comes back on topic the issue is ranking or matching, so title it that way and say what the control showed.",
   // Acting as the user's X account.
   "Writes act as the X session linked with twitter_customer_session or twitter_user_login; never echo credential values. " +
-    "Confirm with the user before twitter_article_publish: its public announcement tweet survives twitter_article_unpublish, and only twitter_article_delete removes it. " +
-    "twitter_scheduled_create publishes on its own; twitter_draft_create never posts. X keeps no avatar or banner history, so save the current image from twitter_user_info before replacing it.",
+    "Confirm with the user before twitter_article_publish: its public announcement tweet survives twitter_article_unpublish; only twitter_article_delete removes it. " +
+    "twitter_scheduled_create publishes on its own; twitter_draft_create never posts. X keeps no avatar or banner history: save the image from twitter_user_info first.",
   // Routing and chaining; the descriptions state the facts, this only links tools.
-  "Routing: twitter_user_info gives the numeric user_id; twitter_user_status tells a ban from a typo; twitter_dm_list gives conversation_id; twitter_media_upload gives media_id; " +
-    "twitter_tweet_quotes counts are search-backed (true total: quote_count from twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's native feed; " +
+  "Routing: twitter_user_info gives user_id; twitter_user_status tells a ban from a typo; twitter_dm_list gives conversation_id; twitter_media_upload gives media_id; " +
+    "twitter_tweet_quotes is search-backed (true count: quote_count in twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's native feed; " +
     "long Grok: twitter_grok_chat_submit, then twitter_grok_chat_result.",
+  // Look-alikes. The two v2 names are served by the same route as the plain ones; a
+  // _complete call walks the pages itself and is priced as three (test/tool-facts.test.mjs).
+  "Pairs: user_followers = user_followers_v2, user_following = user_following_v2; " +
+    "user_tweets is one page, user_tweets_complete many; tweet_replies is one page, tweet_replies_complete all (price of 3 pages).",
 ].join(" ");
 
 // Claude Code truncates server instructions past this many characters (2.1.287), so
@@ -499,6 +521,7 @@ export const PER_CALL_CREDENTIALS_SENTENCE = " Per-call auth_token and ct0 are a
  *                                         caller its own directory
  * @param {typeof fetch} [opts.fetchImpl]  injectable for tests
  * @param {(ms:number)=>Promise<void>} [opts.sleepImpl] injectable for tests
+ * @param {string} [opts.toolGroups]       which groups to register, "reads,writes,monitoring"; default all
  * @param {() => number} [opts.nowImpl] the clock in ms, injectable for tests
  * @param {number[]} [opts.retryDelaysMs] waits before each retry of a read that
  *        hit a gateway failure (deploy restart); default [3000, 8000]
@@ -525,6 +548,7 @@ export function createServer({
   authHeaders = null,
   sleepImpl = (ms) => new Promise((r) => setTimeout(r, ms)),
   nowImpl = Date.now,
+  toolGroups,
   retryDelaysMs = [3000, 8000],
   inlineCredentials = true,
   maxInFlight = MAX_IN_FLIGHT,
@@ -939,7 +963,9 @@ export function createServer({
     }),
   };
 
-  for (const tool of TOOLS) {
+  const groups = parseToolGroups(toolGroups);
+  const tools = TOOLS.filter((tool) => isFeedbackTool(tool) || groups.includes(groupOf(tool)));
+  for (const tool of tools) {
     const method = tool.method || "GET";
     // A human-readable title plus read/destructive/idempotent/open-world intent,
     // so MCP clients can label a tool and warn before a mutating call. The table
@@ -990,5 +1016,5 @@ export function createServer({
     );
   }
 
-  return { server, callEndpoint, getLastError: () => lastError, baseUrl: BASE_URL, timeoutMs: REQUEST_TIMEOUT_MS };
+  return { server, callEndpoint, getLastError: () => lastError, baseUrl: BASE_URL, timeoutMs: REQUEST_TIMEOUT_MS, toolCount: tools.length };
 }

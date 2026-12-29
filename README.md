@@ -92,12 +92,22 @@ Restart Claude Desktop. The `twitter_*` tools appear in the tool picker.
 | `TWITTERAPIS_KEY` | Yes | (none) | API key from [dashboard](https://www.twitterapis.com/dashboard) |
 | `TWITTERAPIS_BASE_URL` | No | `https://api.twitterapis.com` | Override the API host |
 | `TWITTERAPIS_TIMEOUT_MS` | No | `30000` | Per-request timeout in milliseconds |
+| `TWITTERAPIS_TOOLS` | No | `reads,writes,monitoring` | Which groups of tools to load, separated by commas |
+
+`TWITTERAPIS_TOOLS=reads` loads only the tools that read; `writes` are the ones that change something, including linking an X session; `monitoring` is the monitors, webhooks and stream users. The three feedback tools are always loaded. A name that is not one of the three stops the server with a message. Unset loads every tool.
 
 ## Tools
 
 120 tools: 71 reads and 49 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `cursor` you pass back to get the next page. Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination, error and completeness keys always survive: `next_cursor`, `cursor`, `has_more`, `count`, `error`, `message`, `reason`, `partial`, `incomplete`, `incomplete_reason`, `upstream_limit`, `complete`, `is_complete`, `stop_reason`, `pages_fetched`, `coverage`, `coverage_hint`, `timeline_end`, `paid_promotion_filter`, the quote envelope (`quote_count`, `quote_matched`, `source`, `search_query`, `product_used`, `top_fallback`, `requested_count`, `effective_count`) and the trend story's `story` and `posts_tab`; a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Four of the reads are free account lookups (`twitter_account_me`, `twitter_account_payments`, `twitter_feedback_get`, `twitter_feedback_list`); the 14 monitoring tools and `twitter_feedback_send` are also free (account administration, not metered reads).
 
 Public reads (search, profiles, tweets, followers, likes) work with just your API key. The **account-only** reads (bookmarks, DMs, home timeline, followers-you-know) and **most write actions** act AS an authenticated X account, so they need a session linked to your key first (returns HTTP 409 until then). Link a session either by registering your x.com cookies (`twitter_customer_session`) or by logging in with a username/password (`twitter_user_login`). Alternatively, pass **per-call inline credentials** on any of those tools (`auth_token` + `ct0`, with optional `proxy_url` / `user_agent`) to act AS that account for a single call without pre-registering a session, so one API key can act as many accounts. For write actions, set `proxy_url` to a residential proxy, since X soft-blocks writes that egress from datacenter IPs. Each write tool is annotated `readOnlyHint: false`; reversing actions (delete, unfollow, unlike, unretweet, unbookmark, monitor/webhook delete) are annotated `destructiveHint: true` so MCP clients can prompt before running them. The **monitoring** and **feedback** tools (see below) are the exception: they administer your twitterapis.com account, not an X session, so they need only your API key, no linked session and no inline credentials.
+
+### Which one of two similar tools
+
+- `twitter_user_followers` and `twitter_user_followers_v2`: the same accounts, fields, cursor and price. Use the first.
+- `twitter_user_following` and `twitter_user_following_v2`: the same again. Use the first.
+- `twitter_user_tweets` is one page; `twitter_user_tweets_complete` walks many pages in one call for the price of three and takes the numeric `user_id`. Use the second from the fourth page on.
+- `twitter_tweet_replies` is one page; `twitter_tweet_replies_complete` walks every page in one call for the price of three. Use the second when you need all replies.
 
 ### Reads
 
@@ -122,8 +132,8 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 | `twitter_user_likes` | Tweets a user has liked (public Likes tab) |
 | `twitter_user_followers` | Accounts that follow a user |
 | `twitter_user_following` | Accounts a user follows |
-| `twitter_user_followers_v2` | Followers with the v2 response shape (richer fields, deeper cursoring) |
-| `twitter_user_following_v2` | Following with the v2 response shape (richer fields, deeper cursoring) |
+| `twitter_user_followers_v2` | The same as `twitter_user_followers`, under its v2 path |
+| `twitter_user_following_v2` | The same as `twitter_user_following`, under its v2 path |
 | `twitter_user_verified_followers` | A user's verified followers only |
 | `twitter_followers_you_know` | Followers of a target that your authenticated account also follows |
 | `twitter_tweet_detail` | Single tweet: text, author, metrics, media, quoted/reply context |

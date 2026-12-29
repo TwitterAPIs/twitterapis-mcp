@@ -300,7 +300,7 @@ export const TOOLS = [
     name: "twitter_user_tweets",
     path: "/twitter/user/tweets",
     description:
-      "Returns a user's recent posting timeline, cursor-paginated further back. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-tweets",
+      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-tweets",
     shape: {
       username: z.string().optional().describe(
         "Twitter/X handle without the leading @ (e.g. \"elonmusk\", \"openai\"). Exactly one of username or user_id is required.",
@@ -520,7 +520,7 @@ export const TOOLS = [
     name: "twitter_user_followers_v2",
     path: "/twitter/user/followers_v2",
     description:
-      "Lists a user's followers in the v2 response shape: richer profile fields and more reliable cursoring for deep follower lists. Takes a username or user_id. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/follower-graph/user-followers-v2",
+      "Lists the accounts that follow a user. Same accounts, fields, cursor and price as the followers endpoint without v2; kept for code written against this path. Takes a username or user_id. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/follower-graph/user-followers-v2",
     shape: {
       username: z.string().optional().describe(
         "Twitter/X handle without the leading @ (e.g. \"elonmusk\", \"openai\"). Exactly one of username or user_id is required.",
@@ -546,7 +546,7 @@ export const TOOLS = [
     name: "twitter_user_following_v2",
     path: "/twitter/user/following_v2",
     description:
-      "Lists the accounts a user follows in the v2 response shape: richer profile fields and more reliable cursoring for deep following lists. Takes a username or user_id. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/follower-graph/user-following-v2",
+      "Lists the accounts a user follows. Same accounts, fields, cursor and price as the following endpoint without v2; kept for code written against this path. Takes a username or user_id. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/follower-graph/user-following-v2",
     shape: {
       username: z.string().optional().describe(
         "Twitter/X handle without the leading @ (e.g. \"elonmusk\", \"openai\"). Exactly one of username or user_id is required.",
@@ -654,7 +654,7 @@ export const TOOLS = [
     name: "twitter_tweet_replies",
     path: "/twitter/tweet/replies",
     description:
-      "Returns replies to a specific tweet, each with author, text and metrics, cursor-paginated. Covers the conversation under a tweet, its sentiment, and notable responses. A first page short of the post's reply_count with nothing left to follow, empty while X still holds a cursor, or empty with no post and no reason carries complete false and stop_reason: upstream_stopped (X sent no more), upstream_error or budget_exhausted. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-replies",
+      "Returns replies to a specific tweet, each with author, text and metrics, cursor-paginated. One call returns one page. Covers the conversation under a tweet, its sentiment, and notable responses. A first page short of the post's reply_count with nothing left to follow, empty while X still holds a cursor, or empty with no post and no reason carries complete false and stop_reason: upstream_stopped (X sent no more), upstream_error or budget_exhausted. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/tweet-details/tweet-replies",
     shape: {
       id: z.string().optional().describe(
         "Tweet/post numeric id (e.g. \"1789012345678901234\"). Exactly one of id or url is required.",
