@@ -162,6 +162,10 @@ const JSON_BODY_WRITES = [
   // (Array.isArray(body.messages)), so the query string drops it silently.
   "twitter_grok_chat",
   "twitter_grok_chat_submit",
+  // Their routes read the query or the body. The body is used because the text is
+  // private or not yet public, and a URL ends up in access logs (body-text.test.mjs).
+  "twitter_dm_send", "twitter_create_tweet", "twitter_draft_create", "twitter_draft_edit",
+  "twitter_scheduled_create",
 ];
 check("json-body writes present: POST + write + jsonBody", JSON_BODY_WRITES.every((n) => {
   const t = TOOLS.find((x) => x.name === n);

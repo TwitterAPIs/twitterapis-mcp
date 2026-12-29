@@ -1,0 +1,65 @@
+// body-text.test.mjs: the text a customer sends or saves, and the session it acts as,
+// travel in the request body. A URL ends up in access logs along the way.
+import assert from "node:assert/strict";
+import { createServer } from "../src/server.js";
+import { TOOLS } from "../src/tools.js";
+
+let n = 0;
+const ok = (m) => { n++; console.log(`  ok  ${m}`); };
+const API = "https://api.test";
+
+async function sent(name, args, opts = {}) {
+  let got;
+  const s = createServer({ apiKey: "test-key", baseUrl: API, fetchImpl: async (url, init) => { got = { url: String(url), init }; return new Response('{"ok":true}'); }, ...opts });
+  const r = await s.server._registeredTools[name].handler(args, {});
+  assert.ok(got, `${name} sent nothing: ${r.content[0].text}`);
+  return got;
+}
+
+const TEXT = "private words & plans?";
+const SESSION = { auth_token: "fake-session-value", ct0: "fake-ct0-value", user_agent: "Fake/1.0", proxy_url: "http://someone:fakepass@proxy.example:8080" };
+const CASES = {
+  twitter_dm_send: ["/twitter/dm/send", { recipient_id: "1899999999999999999", text: TEXT }],
+  twitter_create_tweet: ["/twitter/tweet/create", { text: TEXT, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
+  twitter_draft_create: ["/twitter/draft/create", { text: TEXT, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
+  twitter_draft_edit: ["/twitter/draft/edit", { id: "1899999999999999996", text: TEXT, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
+  twitter_scheduled_create: ["/twitter/scheduled/create", { text: TEXT, execute_at: 1829752200, reply_to: "1899999999999999998", quote: "1899999999999999997", media_ids: "1,2" }],
+};
+
+for (const [name, [path, args]] of Object.entries(CASES)) {
+  const { url, init } = await sent(name, { ...args, ...SESSION });
+  assert.equal(url, `${API}${path}`, `${name}: something is in the URL`);
+  assert.equal(init.method, "POST");
+  assert.equal(init.headers["content-type"], "application/json");
+  assert.deepEqual(JSON.parse(init.body), { ...args, ...SESSION }, name);
+  // Every argument the tool takes is covered here, so a new one cannot slip into a URL.
+  assert.deepEqual(Object.keys(TOOLS.find((t) => t.name === name).shape).sort(), Object.keys({ ...args, ...SESSION }).sort(), name);
+}
+ok("a DM, a post, a draft and a scheduled post carry every field in the body and nothing in the URL");
+
+for (const [name, [, args]] of Object.entries(CASES)) {
+  const { init } = await sent(name, { ...args, proxy_url: SESSION.proxy_url });
+  assert.equal(JSON.parse(init.body).proxy_url, SESSION.proxy_url, `${name} dropped a proxy sent without a session`);
+}
+ok("a proxy given without a session still reaches the API");
+
+for (const [name, [, args]] of Object.entries(CASES)) {
+  const { url, init } = await sent(name, { ...args, ...SESSION }, { inlineCredentials: false });
+  for (const v of Object.values(SESSION)) assert.ok(!`${url}${init.body}${JSON.stringify(init.headers)}`.includes(v), `${name} sent a session value`);
+  assert.deepEqual(JSON.parse(init.body), args);
+}
+ok("a server that takes no per-call session sends none");
+
+// Whatever a tool does with the rest of its arguments, a session value is never in a URL.
+let checked = 0;
+for (const t of TOOLS.filter((x) => "auth_token" in x.shape || "proxy_url" in x.shape)) {
+  let url;
+  const probe = createServer({ apiKey: "k", baseUrl: API, fetchImpl: async (u) => { url = String(u); return new Response("{}"); } });
+  await probe.callEndpoint(t.path, { ...SESSION }, t.method ?? "GET", Boolean(t.jsonBody), []);
+  assert.ok(url, t.name);
+  for (const v of ["fake-session-value", "fake-ct0-value", "fakepass", "Fake/1.0", "auth_token", "ct0", "proxy_url"]) assert.ok(!decodeURIComponent(url).includes(v), `${t.name}: ${v} is in the URL`);
+  checked++;
+}
+assert.ok(checked > 40);
+ok(`no tool puts a session value in a URL (${checked} tools)`);
+console.log(`\nbody-text: ${n} checks passed`);

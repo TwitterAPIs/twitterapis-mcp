@@ -130,7 +130,7 @@
       "write": false,
       "destructive": false,
       "jsonBody": false,
-      "description": "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/search/tweet-advanced-search",
+      "description": "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true holds part of the matching posts: incomplete_reason is page_limit (older name: sample) or upstream_soft_limit, and incomplete_hint, when sent, says how to get more. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/search/tweet-advanced-search",
       "args": [
         "query",
         "product",
@@ -943,7 +943,7 @@
       "write": false,
       "destructive": false,
       "jsonBody": false,
-      "description": "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null). Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-mentions",
+      "description": "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true holds part of the matching posts: incomplete_reason is page_limit (older name: sample) or upstream_soft_limit, and incomplete_hint, when sent, says how to get more. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-mentions",
       "args": [
         "username",
         "count",
@@ -3610,7 +3610,7 @@
       "method": "POST",
       "write": true,
       "destructive": false,
-      "jsonBody": false,
+      "jsonBody": true,
       "description": "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-send",
       "args": [
         "recipient_id",
@@ -3665,7 +3665,7 @@
       "method": "POST",
       "write": true,
       "destructive": false,
-      "jsonBody": false,
+      "jsonBody": true,
       "description": "Posts a new tweet as the authenticated account. reply_to posts it as a reply, quote as a quote-tweet. It publishes publicly and is not silently reversible; removal is a separate delete. Requires an authenticated X session with write capability behind the API key. Returns the new tweet_id and url. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/tweet-create",
       "args": [
         "text",
@@ -3926,7 +3926,7 @@
       "method": "POST",
       "write": true,
       "destructive": false,
-      "jsonBody": false,
+      "jsonBody": true,
       "description": "Saves a PRIVATE draft tweet on the authenticated account. Nothing is posted and nobody can see it: the draft lands in X's own composer under Drafts until a person publishes or deletes it. Requires an authenticated X session behind the API key. Returns ok and draft_tweet_id. A null draft_tweet_id means X refused the create; that answers 422 and is not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/draft-create",
       "args": [
         "text",
@@ -3989,7 +3989,7 @@
       "method": "POST",
       "write": true,
       "destructive": false,
-      "jsonBody": false,
+      "jsonBody": true,
       "description": "Replaces the contents of one existing PRIVATE draft on the authenticated account. The fields sent BECOME the draft rather than merging into it, so any field left out is dropped, including media. Posts nothing. Requires an authenticated X session behind the API key. Returns ok and the draft_tweet_id edited. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/draft-edit",
       "args": [
         "id",
@@ -4162,7 +4162,7 @@
       "method": "POST",
       "write": true,
       "destructive": false,
-      "jsonBody": false,
+      "jsonBody": true,
       "description": "Schedules a tweet to POST PUBLICLY at a future instant from the authenticated account. This is NOT a draft: it goes out on its own at execute_at unless it is cancelled first. execute_at is epoch SECONDS, not milliseconds (a Date.now() millisecond value is 1000x too large), and a millisecond value is refused with a message naming the unit rather than scheduling the post tens of thousands of years out. It has to be strictly in the future. Requires an authenticated X session behind the API key. Returns ok, scheduled_tweet_id, and the execute_at sent. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/scheduled-create",
       "args": [
         "text",

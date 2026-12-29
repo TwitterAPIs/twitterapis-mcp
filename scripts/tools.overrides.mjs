@@ -36,7 +36,8 @@
 //     open the corresponding route handler in products/twitterapis-backend and
 //     check whether it reads `c.req.json()` directly (needs jsonBody:true here)
 //     or goes through resolveBodyParam/similar dual-mode query-or-body helper
-//     (jsonBody can stay unset). Getting this wrong is NOT caught by any test
+//     (jsonBody can stay unset, unless an arg is text a customer wrote: that
+//     belongs in the body, never in a URL). Getting this wrong is NOT caught by any test
 //     in THIS repo -- gen-tools.mjs and catalog-identity.mjs only check internal
 //     consistency, never whether jsonBody actually matches what the backend
 //     reads. Incident 2026-08-16: 5 tools (twitter_monitor_create/update,
@@ -1184,7 +1185,9 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_dm_send",
     endpoint: "/dm/send",
-    write: true,
+    // jsonBody: the text is private or not yet public, and a URL ends up in access logs.
+    // The route reads every field, the session and the proxy from the body too.
+    write: true, jsonBody: true,
     description:
       "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed.",
     args: [
@@ -1201,7 +1204,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_create_tweet",
     endpoint: "/tweet/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Posts a new tweet as the authenticated account. reply_to posts it as a reply, quote as a quote-tweet. It publishes publicly and is not silently reversible; removal is a separate delete. Requires an authenticated X session with write capability behind the API key. Returns the new tweet_id and url. A write X refuses for good is a 422, not billed.",
     args: [
@@ -1303,7 +1306,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_draft_create",
     endpoint: "/draft/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Saves a PRIVATE draft tweet on the authenticated account. Nothing is posted and nobody can see it: the draft lands in X's own composer under Drafts until a person publishes or deletes it. Requires an authenticated X session behind the API key. Returns ok and draft_tweet_id. A null draft_tweet_id means X refused the create; that answers 422 and is not billed.",
     args: [
@@ -1325,7 +1328,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_draft_edit",
     endpoint: "/draft/edit",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Replaces the contents of one existing PRIVATE draft on the authenticated account. The fields sent BECOME the draft rather than merging into it, so any field left out is dropped, including media. Posts nothing. Requires an authenticated X session behind the API key. Returns ok and the draft_tweet_id edited. A write X refuses for good is a 422, not billed.",
     args: [
@@ -1376,7 +1379,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_scheduled_create",
     endpoint: "/scheduled/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Schedules a tweet to POST PUBLICLY at a future instant from the authenticated account. This is NOT a draft: it goes out on its own at execute_at unless it is cancelled first. execute_at is epoch SECONDS, not milliseconds (a Date.now() millisecond value is 1000x too large), and a millisecond value is refused with a message naming the unit rather than scheduling the post tens of thousands of years out. It has to be strictly in the future. Requires an authenticated X session behind the API key. Returns ok, scheduled_tweet_id, and the execute_at sent. A write X refuses for good is a 422, not billed.",
     args: [

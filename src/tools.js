@@ -13,7 +13,7 @@
 // Each tool maps 1:1 to a REST endpoint at https://api.twitterapis.com. Tool arg
 // names map 1:1 to endpoint query params (every endpoint, including the POST
 // write actions, reads its params from the query string), except the per-call
-// inline credentials, which travel as x-* request headers, the 16
+// inline credentials, which travel as x-* request headers, the 21
 // jsonBody tools, whose fields travel in a JSON request body, and any arg listed
 // in pathParams, which is substituted into the URL path (e.g. {id}) instead. A
 // tool with `method: "POST"` or `method: "DELETE"` is a write that acts on
@@ -1659,6 +1659,7 @@ export const TOOLS = [
     path: "/twitter/dm/send",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/direct-messages/dm-send",
@@ -1688,6 +1689,7 @@ export const TOOLS = [
     path: "/twitter/tweet/create",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Posts a new tweet as the authenticated account. reply_to posts it as a reply, quote as a quote-tweet. It publishes publicly and is not silently reversible; removal is a separate delete. Requires an authenticated X session with write capability behind the API key. Returns the new tweet_id and url. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/tweet-create",
@@ -1843,6 +1845,7 @@ export const TOOLS = [
     path: "/twitter/draft/create",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Saves a PRIVATE draft tweet on the authenticated account. Nothing is posted and nobody can see it: the draft lands in X's own composer under Drafts until a person publishes or deletes it. Requires an authenticated X session behind the API key. Returns ok and draft_tweet_id. A null draft_tweet_id means X refused the create; that answers 422 and is not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/draft-create",
@@ -1878,6 +1881,7 @@ export const TOOLS = [
     path: "/twitter/draft/edit",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Replaces the contents of one existing PRIVATE draft on the authenticated account. The fields sent BECOME the draft rather than merging into it, so any field left out is dropped, including media. Posts nothing. Requires an authenticated X session behind the API key. Returns ok and the draft_tweet_id edited. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/draft-edit",
@@ -1973,6 +1977,7 @@ export const TOOLS = [
     path: "/twitter/scheduled/create",
     method: "POST",
     write: true,
+    jsonBody: true,
     headerArgs: ["auth_token","ct0","proxy_url","user_agent"],
     description:
       "Schedules a tweet to POST PUBLICLY at a future instant from the authenticated account. This is NOT a draft: it goes out on its own at execute_at unless it is cancelled first. execute_at is epoch SECONDS, not milliseconds (a Date.now() millisecond value is 1000x too large), and a millisecond value is refused with a message naming the unit rather than scheduling the post tens of thousands of years out. It has to be strictly in the future. Requires an authenticated X session behind the API key. Returns ok, scheduled_tweet_id, and the execute_at sent. A write X refuses for good is a 422, not billed. Cost: $0.0016 per call. Docs: https://docs.twitterapis.com/docs/reference/write-actions/scheduled-create",
