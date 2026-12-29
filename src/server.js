@@ -47,6 +47,16 @@ export const DEFAULT_TIMEOUT_MS = 30000;
 // batch in parallel got most of it back as refusals. Later calls wait here for a place.
 export const MAX_IN_FLIGHT = 10;
 
+// WAITS THE API ASKS FOR, READS ONLY. A 503 no_capacity or a 429 names the seconds after
+// which the same call can work. Handed straight on, an agent sends it again at once and is
+// refused again. So a read waits here, when the wait leaves time for a real answer.
+// One deadline covers the queue, every wait and every request of the call: below the call's
+// own timeout, and capped, because a client stops waiting for a tool on its own (60 seconds
+// is a common limit). RETRY_ROOM_MS is what a request sent after a wait must still have.
+export const RETRY_TOTAL_MS = 45_000;
+export const RETRY_ROOM_MS = 15_000;
+export const MAX_WAIT_RETRIES = 2;
+
 // PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
 //
 // The password login drives a real browser session and runs up to 120s on the
@@ -342,6 +352,22 @@ export function waitSeconds(body, retryAfterHeader) {
   return usable(jsonObject(body)?.retry_after_seconds) ?? usable(/^\d+$/.test(h) ? Number(h) : (at - Date.now()) / 1000);
 }
 
+// The seconds a read waits before the same call can work, or null when waiting does not help:
+// no credit or a used-up plan stays refused, and any other failure is not about time.
+function retryWait(status, body, retryAfter) {
+  const b = jsonObject(body);
+  if (status === 503 ? b?.error !== "no_capacity" : status !== 429) return null;
+  if (classifyPaywall(status, body) || (b && "top_up_url" in b) || /credit|quota|plan|payment/i.test(`${b?.error} ${b?.reason}`)) return null;
+  return waitSeconds(body, retryAfter);
+}
+
+// Said only where the API's answer shows it: it had no room for the read, it refused the call
+// at the key's own limits before running it, or it says so itself.
+const notCharged = (status, b, write) =>
+  !write && ((status === 503 && b?.error === "no_capacity") ||
+    (status === 429 && !("top_up_url" in (b ?? {})) && (Number.isFinite(b?.limit_per_minute) || Number.isFinite(b?.limit_concurrent) || /not billed/i.test(b?.message))))
+    ? ". This call was not charged" : "";
+
 // A write that stopped without an answer may have been applied, and sending it again can post
 // or message twice. Said on a timeout, a dropped connection, a cancel and a gateway failure.
 export const WRITE_UNKNOWN_HINT =
@@ -400,7 +426,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
   const waitText = wait ? `Wait ${wait} second${wait === 1 ? "" : "s"} before retrying` : "";
   if (status === 429) {
     return wait
-      ? ` (rate limited. ${waitText}; an earlier retry is likely to be refused too)`
+      ? ` (rate limited. ${waitText}; an earlier retry is likely to be refused too${notCharged(status, jsonObject(body), write)})`
       : " (rate limited. The API did not say how long to wait; pause before retrying and send fewer calls at once)";
   }
   if (status === 503) {
@@ -411,7 +437,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
       return ` (temporarily unavailable. ${wait ? `Wait ${wait} second${wait === 1 ? "" : "s"}.` : "The API did not say how long to wait."}${WRITE_UNKNOWN_HINT})`;
     }
     return wait
-      ? ` (temporarily unavailable. ${waitText}; an earlier retry is likely to be refused too)`
+      ? ` (temporarily unavailable. ${waitText}; an earlier retry is likely to be refused too${notCharged(status, b, write)})`
       : " (temporarily unavailable. The API did not say how long to wait; pause before retrying, and if it persists check https://www.twitterapis.com/status)";
   }
   if (status >= 500 && write) {
@@ -473,6 +499,7 @@ export const PER_CALL_CREDENTIALS_SENTENCE = " Per-call auth_token and ct0 are a
  *                                         caller its own directory
  * @param {typeof fetch} [opts.fetchImpl]  injectable for tests
  * @param {(ms:number)=>Promise<void>} [opts.sleepImpl] injectable for tests
+ * @param {() => number} [opts.nowImpl] the clock in ms, injectable for tests
  * @param {number[]} [opts.retryDelaysMs] waits before each retry of a read that
  *        hit a gateway failure (deploy restart); default [3000, 8000]
  * @param {Record<string,string>} [opts.authHeaders]
@@ -497,6 +524,7 @@ export function createServer({
   fetchImpl = fetch,
   authHeaders = null,
   sleepImpl = (ms) => new Promise((r) => setTimeout(r, ms)),
+  nowImpl = Date.now,
   retryDelaysMs = [3000, 8000],
   inlineCredentials = true,
   maxInFlight = MAX_IN_FLIGHT,
@@ -535,9 +563,10 @@ export function createServer({
     else inFlight--;
   };
   async function callEndpoint(...call) {
+    const startedAt = nowImpl();
     if (!(await takePlace(call[5]?.signal))) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
     try {
-      return await sendCall(...call);
+      return await sendCall(startedAt, ...call);
     } finally {
       freePlace();
     }
@@ -554,7 +583,7 @@ export function createServer({
   // substitute into the URL template) and callEndpoint splices them into path
   // before building the query string or body, so a pathParams arg never leaks
   // into either.
-  async function sendCall(path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
+  async function sendCall(startedAt, path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
     if (!apiKey && !authHeaders) return paywallResult("no_key");
     // A per-tool budget (callTimeoutFor) can only RAISE the configured
     // timeout; an invalid one is ignored rather than aborting every call at once.
@@ -663,7 +692,8 @@ export function createServer({
     // an HTML 502/503 or refuses the connection. A READ is retried through
     // that window; the API's own JSON errors, timeouts and writes never are, so
     // a request the API may already have handled is never sent twice (a gateway
-    // 504 is not retried for that reason).
+    // 504 is not retried for that reason). The exception is a refusal that names its
+    // wait (retryWait above): the API did no work for it, so a read waits and asks again.
     const canRetry = method === "GET";
     const write = !canRetry && !CHANGES_NOTHING.test(resolvedPath);
     // Only a REFUSED connection is retried: the request never reached the API,
@@ -692,13 +722,20 @@ export function createServer({
     });
     const transientNetwork = (err) =>
       !gotResponse && err?.name !== "AbortError" && RETRYABLE_NET.has(err?.cause?.code ?? err?.code);
+    // Once a call has waited for the API, everything after it fits the one deadline.
+    const deadline = startedAt + Math.min(RETRY_TOTAL_MS, CALL_TIMEOUT_MS * 0.9);
+    const room = Math.min(RETRY_ROOM_MS, CALL_TIMEOUT_MS / 2);
+    const fits = (ms) => nowImpl() + ms + room <= deadline;
+    let waited = false;
+    let limitMs = CALL_TIMEOUT_MS;
     let attempt = 0;
     let gotResponse = false;
     for (;;) {
     gotResponse = false;
     if (cancelled()) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
+    if (waited) limitMs = Math.max(1, Math.round(deadline - nowImpl()));
+    const timer = setTimeout(() => ctrl.abort(), limitMs);
     const onCancel = () => ctrl.abort();
     callerSignal?.addEventListener?.("abort", onCancel, { once: true });
     try {
@@ -710,10 +747,21 @@ export function createServer({
       });
       gotResponse = true;
       const body = await res.text();
-      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && gatewayFailure(res.status, body)) {
+      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && gatewayFailure(res.status, body) && (!waited || fits(retryDelaysMs[attempt]))) {
         clearTimeout(timer);
         callerSignal?.removeEventListener?.("abort", onCancel);
         await pause(retryDelaysMs[attempt++]);
+        continue;
+      }
+      const wait = canRetry && !cancelled() && attempt < MAX_WAIT_RETRIES ? retryWait(res.status, body, res.headers.get("retry-after")) : null;
+      // Calls refused together would otherwise all come back in the same instant.
+      const spread = wait ? Math.max(1000, wait * 100) : 0;
+      if (wait && fits(wait * 1000 + spread)) {
+        clearTimeout(timer);
+        callerSignal?.removeEventListener?.("abort", onCancel);
+        attempt++;
+        waited = true;
+        await pause(wait * 1000 + Math.floor(Math.random() * spread));
         continue;
       }
       if (!res.ok) {
@@ -748,7 +796,7 @@ export function createServer({
       lastError = null;
       return { content: [{ type: "text", text: body }] };
     } catch (err) {
-      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && transientNetwork(err)) {
+      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && transientNetwork(err) && (!waited || fits(retryDelaysMs[attempt]))) {
         clearTimeout(timer);
         callerSignal?.removeEventListener?.("abort", onCancel);
         await pause(retryDelaysMs[attempt++]);
@@ -759,7 +807,7 @@ export function createServer({
       if (cancelled()) return { isError: true, content: [{ type: "text", text: `Request cancelled by the caller.${unknown}` }] };
       const timedOut = err?.name === "AbortError";
       const msg = timedOut
-        ? `timed out after ${CALL_TIMEOUT_MS}ms`
+        ? `timed out after ${limitMs}ms`
         : `${err?.message || String(err)}${code ? ` (${code})` : ""}`;
       lastError = { path: resolvedPath, method, status: null, error: msg.slice(0, 200), ts: Date.now() };
       return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${(timedOut && timeoutHint) || (unknown && `.${unknown}`)}` }] };

@@ -382,7 +382,7 @@ count: 50
 
 **`HTTP 404 (not found)`** The user, tweet, or list may have been deleted, suspended, or the id/handle is wrong.
 
-**`HTTP 429 (rate limited)`** The error states the wait the API asked for; retry after it. When the API gives none, the error says so. The server you run locally (`npx`) sends at most 10 calls at once and queues the rest; the hosted server does not queue.
+**`HTTP 429 (rate limited)`** or **`HTTP 503`** with `no_capacity`. A read waits the seconds the API asks for and tries again by itself, at most twice and inside the call's own timeout. When the wait is longer than that, the error states it at once: retry after it. When the API gives none, the error says so. A longer `TWITTERAPIS_TIMEOUT_MS` does not raise a rate limit. A write is never sent again for you. The server you run locally (`npx`) sends at most 10 calls at once and queues the rest; the hosted server does not queue.
 
 **`HTTP 503 (temporarily unavailable)`** The error states the wait the same way. With `allow_incomplete: "false"` on a search it can also mean that only a page marked incomplete was available; that call is not billed.
 
