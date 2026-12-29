@@ -302,6 +302,7 @@ const MAY = /may have gone through/;
     ["twitter_create_tweet", { text: "hi", auth_token: `${MARK}\nx`, ct0: "c" }],
     ["twitter_create_tweet", { text: "hi", auth_token: "a", ct0: `${MARK}\u2026` }],
     ["twitter_create_tweet", { text: "hi", proxy_url: `http://u:${MARK}\n@h:1` }],
+    ["twitter_favorite_tweet", { id: "20", auth_token: `${MARK}\nx`, ct0: "c" }],
     [SEARCH, { query: "a" }, { apiKey: `${MARK}\nx` }],
   ]) {
     // The real fetch too: it is the one that repeats the value. Nothing listens there.

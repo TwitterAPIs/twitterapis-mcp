@@ -703,9 +703,12 @@ export function createServer({
     }
 
     // fetch names the value it cannot send, and these values are credentials, so they are
-    // checked here and the value is never repeated.
+    // checked here and the value is never repeated. A session sent in the body is checked the
+    // same way: the API acts with it as headers, so a broken value is stopped before a write.
+    const session = jsonBody ? ["auth_token", "ct0", "user_agent", "proxy_url"].filter((k) => typeof all[k] === "string").map((k) => [k, all[k]]) : [];
     try {
       new Headers(headers);
+      new Headers(session);
     } catch {
       lastError = { path: resolvedPath, method, status: null, error: HEADER_ERROR, ts: Date.now() };
       return { isError: true, content: [{ type: "text", text: `Request failed: ${HEADER_ERROR}` }] };
