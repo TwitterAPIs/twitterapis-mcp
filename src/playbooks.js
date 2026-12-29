@@ -158,7 +158,7 @@ who is actually listening.
 ## Reach
 
 7. \`twitter_audience_summary\` for the aggregate read of the follower base.
-8. \`twitter_user_verified_followers\` and \`twitter_user_followers_v2\` for who
+8. \`twitter_user_verified_followers\` and \`twitter_user_followers\` for who
    those followers are. Page to a null cursor before quoting any share, because a
    share computed on one page is a share of that page.
 9. \`twitter_followers_you_know\` for overlap with your own graph. This one acts

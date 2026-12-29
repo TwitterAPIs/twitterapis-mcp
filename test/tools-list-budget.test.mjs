@@ -49,6 +49,9 @@ import { TOOLS } from "../src/tools.js";
 // means on both, the free final 422 on 26 write tools, and the List feed, replies, trends
 // and article wording, less one retired tool: 265,342 stdio and 227,081 hosted, inside the
 // same budgets.
+// 0.34.0 (2026-12-29): page_limit and incomplete_hint on two search tools, ok and
+// member_count on the List writes, the paused webhook status, and one page or many on the
+// look-alike pairs: 265,951 stdio and 227,690 hosted, inside the same budgets.
 export const BUDGET_BYTES = 267_000;
 export const HOSTED_BUDGET_BYTES = 228_000;
 

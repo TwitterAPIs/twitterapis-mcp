@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.34.0 (2026-12-29)
+
+120 tools: 71 reads and 49 writes, unchanged. A read now waits when the API asks for it, an unfinished answer says how to go on, and the text you send never travels in a URL.
+
+### Added
+
+- **A read waits for the time the API asks for.** On a 503 `no_capacity`, or a 429 that names its wait, a read waits (with a small random spread) and tries again, at most twice and inside the call's own timeout. A longer wait is not waited for: the error states the seconds at once and, where the API's answer shows it, that the call was not charged. A write, an empty balance and a used-up plan are never retried, and a cancel ends a wait at once.
+- **`TWITTERAPIS_TOOLS`** loads only the groups you name: `reads`, `writes`, `monitoring`. Unset loads every tool, as before. A name that is not a group stops the server with a message.
+- **Which of two similar tools to use** is stated for followers, following, user tweets and tweet replies, in the server instructions and the README.
+
+### Changed
+
+- **`twitter_dm_send`, `twitter_create_tweet`, `twitter_draft_create`, `twitter_draft_edit` and `twitter_scheduled_create` send their fields in a JSON body.** The text used to be part of the URL, and a URL ends up in access logs. The arguments are the same.
+- **The note beside an unfinished answer** says what the page holds and what to do next: continue with `next_cursor`, or split the search into shorter time windows. It reads `page_limit`, the new name for the reason `sample`, and shows the API's `incomplete_hint`. An empty list marked unfinished no longer reads as "there are none".
+- **`twitter_user_followers_v2` and `twitter_user_following_v2`** are described as what they are: the same accounts, fields, cursor and price as the plain names.
+
+### Fixed
+
+- **A feedback report never keeps or sends a credential.** API keys, bearer tokens, `auth_token` and `ct0` values, cookies, passwords and proxy logins are taken out before a draft is stored and again before it is sent, and the result says so.
+- **`twitter_list_add_member` and `twitter_list_remove_member`** no longer call a null `member_count` a failed write. `ok` says whether the write applied.
+- **`twitter_monitor_webhook_list`** names the `paused` status and its reasons, and says that a redrive resumes the webhook.
+- **The README** no longer points a caller with a 429 at a longer timeout.
+
 ## 0.33.0 (2026-12-26)
 
 120 tools: 71 reads and 49 writes. One tool removed, one new parameter on two tools, and calls that used to be sent with a mistake in them are now refused before they are sent.
