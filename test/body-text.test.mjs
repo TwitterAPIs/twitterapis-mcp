@@ -57,6 +57,21 @@ for (const [name, [, args]] of Object.entries(CASES)) {
 }
 ok("a proxy given without a session still reaches the API");
 
+{
+  // A client that fills every optional field sends "" for the ones it has nothing for. In a
+  // query string those were left out, so they are left out of the body too.
+  const id = "QXJ0aWNsZToxMjM=";
+  assert.deepEqual(JSON.parse((await sent("twitter_article_publish", { id, audience: "", reply_control: "", caption: "hi" })).init.body), { id, caption: "hi" });
+  assert.deepEqual(JSON.parse((await sent("twitter_dm_send", { recipient_id: "1", text: TEXT, ...SESSION, user_agent: "" })).init.body), { recipient_id: "1", text: TEXT, auth_token: SESSION.auth_token, ct0: SESSION.ct0, proxy_url: SESSION.proxy_url });
+  for (const [name, [, args]] of Object.entries(CASES)) {
+    const blank = Object.fromEntries(Object.keys({ ...args, ...SESSION }).map((k) => [k, ""]));
+    assert.deepEqual(JSON.parse((await sent(name, blank)).init.body), {}, name);
+  }
+  // Not on a tool that always sent a body: there "" can mean "empty this field".
+  assert.deepEqual(JSON.parse((await sent("twitter_update_profile", { description: "" })).init.body), { description: "" });
+  ok("blank values are left out of the body of the tools that used to send a query string, and only there");
+}
+
 for (const [name, [, args]] of Object.entries(CASES)) {
   const { url, init } = await sent(name, { ...args, ...SESSION }, { inlineCredentials: false });
   for (const v of Object.values(SESSION)) assert.ok(!`${url}${init.body}${JSON.stringify(init.headers)}`.includes(v), `${name} sent a session value`);

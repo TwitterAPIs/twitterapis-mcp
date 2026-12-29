@@ -32,7 +32,11 @@
 // for a URI the caller asked for by name, so it names tools freely, the way the
 // server instructions do.
 
+import { TOOLS } from "./tools.js";
+
 export const PLAYBOOK_MIME = "text/markdown";
+// Counted, so the text cannot drift from the catalog.
+const SESSION_TOOLS = TOOLS.filter((t) => (t.headerArgs || []).includes("auth_token")).length;
 
 // ── Playbooks ────────────────────────────────────────────────────────────────
 
@@ -181,7 +185,7 @@ are two observation windows and do not divide into each other.
 const LINK_X_ACCOUNT = `# Link an X account
 
 Writes and account-only reads (likes, bookmarks, DMs, home timeline, follow, post)
-act as a real X account. Of the catalog's tools, 53 run as the caller's linked
+act as a real X account. Of the catalog's tools, ${SESSION_TOOLS} run as the caller's linked
 account and the rest are public reads that need only the API key. This is the
 sequence that gets one linked, and the states it can end in.
 
@@ -258,9 +262,9 @@ without an error is weaker evidence than the stored state.
 
 ## What a linked session unlocks
 
-The 48 tools that act as the account: posting and deleting, liking, reposting,
-bookmarking and following with their inverses, DMs, drafts, scheduled posts,
-articles, list creation and membership, profile, avatar and banner updates,
+The ${SESSION_TOOLS} tools that act as the account: posting and deleting, liking, reposting,
+bookmarking and following with their inverses, pinning, DMs, drafts, scheduled
+posts, articles, communities, list creation and membership, profile, avatar and banner updates,
 media upload, the home timeline, the bookmark list, folders and bookmark search,
 the block and mute lists, Grok chat and config, and followers-you-know.
 

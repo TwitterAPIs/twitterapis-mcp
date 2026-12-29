@@ -40,6 +40,19 @@ for (const v of ["read", "reads,write", "all", ",", "none"]) {
 }
 ok("a value that names no group is refused, with the three that exist");
 
+{
+  // The tools that link an X account are writes, so a server with only the reads names two
+  // tools the caller cannot find.
+  const refused = async (toolGroups) => (await createServer({ apiKey: "k", toolGroups, retryDelaysMs: [], fetchImpl: async () => new Response('{"error":"session_required"}', { status: 409 }) }).server._registeredTools.twitter_bookmarks.handler({}, {}));
+  for (const v of ["reads", "reads,monitoring"]) {
+    const r = await refused(v);
+    assert.match(r.content[0].text, /not loaded here[^.]*`writes` group[^.]*TWITTERAPIS_TOOLS/, v);
+    assert.match(r.structuredContent.message, /`writes` group/);
+  }
+  for (const v of [undefined, "reads,writes"]) assert.doesNotMatch((await refused(v)).content[0].text, /not loaded here/);
+  ok("with only the reads loaded, the missing-session error says which group holds the linking tools");
+}
+
 const INDEX = fileURLToPath(new URL("../src/index.js", import.meta.url));
 const start = (value) => spawnSync(process.execPath, [INDEX], { input: "", encoding: "utf8", timeout: 30_000, env: { PATH: process.env.PATH, TWITTERAPIS_KEY: "k", ...(value === undefined ? {} : { TWITTERAPIS_TOOLS: value }) } });
 {

@@ -15,6 +15,7 @@ import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mc
 import { CallToolRequestSchema, GetPromptRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { TOOLS, buildQuery, resolvePathParams, MissingPathParamError } from "./tools.js";
+import { dropBlank } from "./query.js";
 
 // COUNTS ARE DERIVED FROM THE CATALOG, NEVER TYPED. A review found the paywall
 // payload calling the key-only TOOL count a count of public READS: 65 key-only tools
@@ -50,12 +51,20 @@ export const MAX_IN_FLIGHT = 10;
 // WAITS THE API ASKS FOR, READS ONLY. A 503 no_capacity or a 429 names the seconds after
 // which the same call can work. Handed straight on, an agent sends it again at once and is
 // refused again. So a read waits here, when the wait leaves time for a real answer.
-// One deadline covers the queue, every wait and every request of the call: below the call's
-// own timeout, and capped, because a client stops waiting for a tool on its own (60 seconds
-// is a common limit). RETRY_ROOM_MS is what a request sent after a wait must still have.
-export const RETRY_TOTAL_MS = 45_000;
-export const RETRY_ROOM_MS = 15_000;
+// One deadline covers the queue, every wait and every request of the call: the call's own
+// timeout. No wait ends later than WAIT_END_MS, because a client stops waiting for a tool on
+// its own (60 seconds is a common limit). When less than the read can need would be left,
+// the refusal and its wait are handed over instead: an answer cut off is worse than either.
+export const WAIT_END_MS = 45_000;
 export const MAX_WAIT_RETRIES = 2;
+
+// What a read can need for its answer. The API gives a search 27 seconds, a read as the
+// account can take about as long, and a many-page read ends its walk after 20 to 26 seconds
+// and then finishes the page it is on. Other reads end within 15 to 20.
+const MANY_PAGES = /(complete|\/batch|audience_summary)$/;
+const SEARCHES = /(search|\/quotes|\/mentions|list\/tweets|commentary_video)$/;
+export const readNeedMs = (path, actsAsAccount) =>
+  MANY_PAGES.test(path) ? 40_000 : SEARCHES.test(path) || actsAsAccount ? 28_000 : 20_000;
 
 // PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
 //
@@ -251,7 +260,7 @@ export function paywallFor(kind) {
       cannot_retry:
         "A locked, suspended or confirmation-pending account, or an emailed one-time code, has to be cleared on X itself; retrying here does not change those outcomes.",
       unlocks:
-        "the 48 tools that act as the account: posting and deleting, liking, reposting, bookmarking and following with their inverses, DMs, drafts, scheduled posts, articles, list creation and membership, profile, avatar and banner updates, media upload, the home timeline, the bookmark list, folders and bookmark search, the block and mute lists, Grok chat and config, and followers-you-know",
+        `the ${SESSION_TOOLS} tools that act as the account: posting and deleting, liking, reposting, bookmarking and following with their inverses, pinning, DMs, drafts, scheduled posts, articles, communities, list creation and membership, profile, avatar and banner updates, media upload, the home timeline, the bookmark list, folders and bookmark search, the block and mute lists, Grok chat and config, and followers-you-know`,
       playbook: "playbook://link-x-account",
       retry: "same call, after an X session is linked",
     };
@@ -326,8 +335,14 @@ function errorBody(bodyText) {
   return (typeof b?.text === "string" ? JSON.stringify({ ...b, text: `${b.text.slice(0, 100)}...` }) : bodyText).slice(0, 1200);
 }
 
-function paywallResult(kind, detail = "", topUpUrl) {
+// The linking tools are writes. A server that loaded no writes names tools its caller does
+// not have, so it says where they are.
+const LINKING_NOT_LOADED =
+  " The linking tools are not loaded here: they are in the `writes` group, so add it to TWITTERAPIS_TOOLS and restart the client.";
+
+function paywallResult(kind, detail = "", topUpUrl, writesLoaded = true) {
   const p = paywallFor(kind);
+  if (kind === "x_session" && !writesLoaded) p.message += LINKING_NOT_LOADED;
   if (kind === "credits" && topUpUrl && topUpUrl !== TOP_UP_URL) {
     p.action_url = topUpUrl;
     p.steps = p.steps.map((st) => (st.where === TOP_UP_URL ? { ...st, where: topUpUrl } : st));
@@ -459,6 +474,11 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
   return "";
 }
 
+// These sent their arguments as a query string before, which leaves blank ones out. A client
+// that fills every optional field sends "" for the ones it has nothing for, so blanks are
+// left out of their body too. The other body tools always sent them, and some mean them.
+const WAS_QUERY = /^\/twitter\/(dm\/send|tweet\/create|draft\/(create|edit)|scheduled\/create|list\/create|article\/(update_title|publish)|community\/request_join)$/;
+
 // TOOL GROUPS. Every tool costs the model context, so a caller can load a part of the
 // catalog. Each tool is in exactly one group; the feedback tools belong to none and are
 // always there, because a report can be about any of them.
@@ -535,7 +555,8 @@ export const PER_CALL_CREDENTIALS_SENTENCE = " Per-call auth_token and ct0 are a
  * @param {string} [opts.toolGroups]       which groups to register, "reads,writes,monitoring"; default all
  * @param {() => number} [opts.nowImpl] the clock in ms, injectable for tests
  * @param {number[]} [opts.retryDelaysMs] waits before each retry of a read that
- *        hit a gateway failure (deploy restart); default [3000, 8000]
+ *        hit a gateway failure (deploy restart); default [3000, 8000]. An empty list also
+ *        switches off the waits the API asks for, so every answer is handed over at once
  * @param {Record<string,string>} [opts.authHeaders]
  *        headers that authenticate each call INSTEAD of the API key. For a host
  *        that has already authenticated the caller some other way (an OAuth
@@ -567,6 +588,8 @@ export function createServer({
   const BASE_URL = String(baseUrl).replace(/\/+$/, "");
   const REQUEST_TIMEOUT_MS = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
 
+  const groups = parseToolGroups(toolGroups);
+
   // The last tool call that failed, so a feedback draft can carry the endpoint,
   // status and request id without the model retyping them. Set in callEndpoint's
   // error branch; the tool name is added by the registration wrapper below.
@@ -579,7 +602,8 @@ export function createServer({
   const places = maxInFlight >= 1 ? maxInFlight : MAX_IN_FLIGHT;
   let inFlight = 0;
   const queue = [];
-  const takePlace = (signal) => {
+  // `back`: a call that had a place, gave it up to wait, and lines up again before the others.
+  const takePlace = (signal, back = false) => {
     if (signal?.aborted) return Promise.resolve(false);
     if (inFlight < places) {
       inFlight++;
@@ -588,7 +612,7 @@ export function createServer({
     return new Promise((resolve) => {
       const start = () => { signal?.removeEventListener?.("abort", drop); resolve(true); };
       const drop = () => { queue.splice(queue.indexOf(start), 1); resolve(false); };
-      queue.push(start);
+      if (back) queue.unshift(start); else queue.push(start);
       signal?.addEventListener?.("abort", drop, { once: true });
     });
   };
@@ -599,11 +623,20 @@ export function createServer({
   };
   async function callEndpoint(...call) {
     const startedAt = nowImpl();
-    if (!(await takePlace(call[5]?.signal))) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
-    try {
-      return await sendCall(startedAt, ...call);
-    } finally {
+    const signal = call[5]?.signal;
+    let held = await takePlace(signal);
+    if (!held) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
+    // A call that waits for the API sends nothing meanwhile, so another one takes its place.
+    const withoutPlace = async (waiting) => {
+      held = false;
       freePlace();
+      await waiting();
+      held = await takePlace(signal, true);
+    };
+    try {
+      return await sendCall(startedAt, withoutPlace, ...call);
+    } finally {
+      if (held) freePlace();
     }
   }
 
@@ -618,7 +651,7 @@ export function createServer({
   // substitute into the URL template) and callEndpoint splices them into path
   // before building the query string or body, so a pathParams arg never leaks
   // into either.
-  async function sendCall(startedAt, path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
+  async function sendCall(startedAt, withoutPlace, path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "", actsAsAccount = false } = {}) {
     if (!apiKey && !authHeaders) return paywallResult("no_key");
     // A per-tool budget (callTimeoutFor) can only RAISE the configured
     // timeout; an invalid one is ignored rather than aborting every call at once.
@@ -661,7 +694,7 @@ export function createServer({
       // creds are on the query-string tools.
       url = `${BASE_URL}${resolvedPath}`;
       headers["content-type"] = "application/json";
-      reqBody = JSON.stringify(all);
+      reqBody = JSON.stringify(WAS_QUERY.test(resolvedPath) ? dropBlank(all) : all);
     } else {
       // Pull per-call inline credentials out of args so they travel as request
       // headers, never the query string (the API reads x-auth-token / x-ct0; passing
@@ -761,10 +794,12 @@ export function createServer({
     const transientNetwork = (err) =>
       !gotResponse && err?.name !== "AbortError" && RETRYABLE_NET.has(err?.cause?.code ?? err?.code);
     // Once a call has waited for the API, everything after it fits the one deadline.
-    const deadline = startedAt + Math.min(RETRY_TOTAL_MS, CALL_TIMEOUT_MS * 0.9);
-    const room = Math.min(RETRY_ROOM_MS, CALL_TIMEOUT_MS / 2);
-    const fits = (ms) => nowImpl() + ms + room <= deadline;
-    let waited = false;
+    const deadline = startedAt + CALL_TIMEOUT_MS;
+    const need = readNeedMs(resolvedPath, actsAsAccount);
+    const fits = (ms) => nowImpl() + ms + need <= deadline;
+    const waits = canRetry && retryDelaysMs.length > 0;
+    let waited = ""; // what the API refused with, and how long this call has waited for it
+    let waitedMs = 0;
     let limitMs = CALL_TIMEOUT_MS;
     let attempt = 0;
     let gotResponse = false;
@@ -791,16 +826,19 @@ export function createServer({
         await pause(retryDelaysMs[attempt++]);
         continue;
       }
-      const wait = canRetry && !cancelled() && attempt < MAX_WAIT_RETRIES ? retryWait(res.status, body, res.headers.get("retry-after")) : null;
+      const wait = waits && !cancelled() && attempt < MAX_WAIT_RETRIES ? retryWait(res.status, body, res.headers.get("retry-after")) : null;
       // Calls refused together would otherwise all come back in the same instant.
       const spread = wait ? Math.max(1000, wait * 100) : 0;
-      if (wait && fits(wait * 1000 + spread)) {
+      if (wait && fits(wait * 1000 + spread) && nowImpl() + wait * 1000 <= startedAt + WAIT_END_MS) {
         clearTimeout(timer);
         callerSignal?.removeEventListener?.("abort", onCancel);
         attempt++;
-        waited = true;
-        await pause(wait * 1000 + Math.floor(Math.random() * spread));
-        continue;
+        const ms = wait * 1000 + Math.floor(Math.random() * spread);
+        waitedMs += ms;
+        waited = `The API first refused it with HTTP ${res.status} ${jsonObject(body)?.error ?? ""}`.trimEnd() + `, and this call waited ${Math.round(waitedMs / 1000)} seconds before it asked again`;
+        await withoutPlace(() => pause(ms));
+        // The line for a place can use up the time that was left: then the refusal stands.
+        if (cancelled() || fits(0)) continue;
       }
       if (!res.ok) {
         const hint = hintFor(res.status, resolvedPath, body, { retryAfter: res.headers.get("retry-after"), write });
@@ -825,7 +863,7 @@ export function createServer({
             ? ""
             : " If this blocked the user's task and looks like a defect or a missing capability, draft a report with twitter_feedback_send (queued locally until the user reviews it).";
         const pw = classifyPaywall(res.status, body);
-        if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined);
+        if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined, groups.includes("writes"));
         return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${errorBody(body)}${feedbackHint}` }] };
       }
       // A success clears the record so a later draft never inherits an old
@@ -847,8 +885,9 @@ export function createServer({
       const msg = timedOut
         ? `timed out after ${limitMs}ms`
         : `${err?.message || String(err)}${code ? ` (${code})` : ""}`;
+      const earlier = waited ? `. ${waited}.` : "";
       lastError = { path: resolvedPath, method, status: null, error: msg.slice(0, 200), ts: Date.now() };
-      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${(timedOut && timeoutHint) || (unknown && `.${unknown}`)}` }] };
+      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${earlier}${(timedOut && timeoutHint) || (unknown && `.${unknown}`)}` }] };
     } finally {
       clearTimeout(timer);
       callerSignal?.removeEventListener?.("abort", onCancel);
@@ -977,7 +1016,6 @@ export function createServer({
     }),
   };
 
-  const groups = parseToolGroups(toolGroups);
   const tools = TOOLS.filter((tool) => isFeedbackTool(tool) || groups.includes(groupOf(tool)));
   for (const tool of tools) {
     const method = tool.method || "GET";
@@ -995,6 +1033,7 @@ export function createServer({
         const result = await callEndpoint(tool.path, args, method, Boolean(tool.jsonBody), tool.pathParams || [], {
           signal: extra?.signal,
           timeoutMs: callTimeoutFor(tool),
+          actsAsAccount: (tool.headerArgs || []).includes("auth_token"),
           timeoutHint: isLoginTool(tool) ? LOGIN_TIMEOUT_HINT : isGrokChatTool(tool) ? GROK_CHAT_TIMEOUT_HINT : "",
         });
         if (result?.isError && lastError) {

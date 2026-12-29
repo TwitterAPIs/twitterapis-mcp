@@ -1,59 +1,208 @@
-// Takes keys, tokens, cookies and proxy logins out of a feedback report.
+// Takes values that look like keys, tokens, cookies, passwords and proxy logins out of a
+// feedback report.
 //
 // The tool text asks for identifiers only, but a report is written from a failing call, and
 // a pasted command line brings its key, cookie or proxy login along. The value goes, the
-// words around it stay. Every repetition is bounded, so a long text cannot make this slow.
+// words around it stay. This is a check for known shapes, not a proof: the results say what
+// went and ask for a look at the draft. Where a value could be either, it goes.
+//
+// Every search is bounded or moves forward only, so a long text cannot make this slow.
 
 const GONE = "[removed]";
-const Q = String.raw`[\\"'\x60]{0,4}`; // a quote, escaped or not
-// A value that looks made by a machine: long, or shorter with a digit in it. Plain words
-// after a name ("ct0: missing") are what a report is about, so they stay.
-const TOKEN = String.raw`(?:(?=[\w%.~+/|-]{0,300}\d)[\w%.~+/|-]{8,300}|[\w%.~+/|-]{20,300})[\w%.~+/=|-]{0,4000}`;
-const NAMES = String.raw`(?:[\w-]{0,40}(?:api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|secret|twitterapis_key)|(?:x-)?ct0|kdt|twid|_twitter_sess)`;
 
-const PATTERNS = [
-  // scheme://user:pass@host, user:pass@host:port, host:port:user:pass
-  [/\b([a-z][a-z0-9+.-]{1,20}:\/\/)(?!\[removed\])(?:[^\s\/:@"'`]{1,200}:[^\s"'`]{1,300}|[^\s\/@"'`]{1,300})@/gi, `$1${GONE}@`],
-  [/(?<![\w.%+-])[\w.%+-]{1,200}:[^\s\/@"'`\[]{1,200}@(?=[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}:\d{2,5}\b)/g, `${GONE}@`],
-  [/(?<![\w.-])([\w-]{1,63}(?:\.[\w-]{1,63}){1,8}:\d{2,5}:)(?=[^\s:]{0,200}[a-z])[^\s:@"'`\[]{1,200}:[^\s"'`]{1,300}/gi, `$1${GONE}`],
+// ── Names ────────────────────────────────────────────────────────────────────
+const TOKEN_NAME = String.raw`(?:(?:api|app|consumer|access|auth|authentication|refresh|session|bearer|oauth|csrf|xsrf|bot|login|private|secret|signing|webhook|encryption)[ _-]?(?:key|token|secret|cookie)s?|twitterapis_key|_twitter_sess|(?:totp|2fa|mfa|otp)(?:[ _-]?(?:secret|seed|key|code))?|secrets?|(?<![a-z0-9])(?:ct0|kdt|twid|jwt)|(?<![a-z0-9])(?<!(?:next|prev|previous|page|pagination|continuation|sync)[ _-]?)token)`;
+const PASSWORD_NAME = String.raw`(?:pass(?:word|wd|phrase|code)s?|(?<![a-z0-9])(?:pwd|pass))`;
+const NAMED = new RegExp(String.raw`(?:(${TOKEN_NAME})|${PASSWORD_NAME})(?:[_-]?(?:value|header|hex|raw|old|new|\d))?(?![a-z0-9])`, "gi");
+const SECRET_KEY = new RegExp(String.raw`^(?:[\w-]{0,40}(?:${TOKEN_NAME}|${PASSWORD_NAME})|(?:set-)?cookies?|(?:proxy-)?authorization)$`, "i");
+
+// Between a name and its value: "=", ":", "=>", {"name": n, "value": v}, a tuple, a line
+// break, or a few plain words.
+const ASSIGN = /(?:\\*["'`])?\]?(?:[\s,]{1,20}(?:\\*["'`])?(?:cookie|value|header|is|was)(?:\\*["'`])?){0,3}\s{0,20}(?:=>|->|:=|={1,3}|:)\s{0,40}/iy;
+const TUPLE = /\\*["'`]\s{0,20},\s{0,20}(?=\\*["'`])/y;
+const LOOSE = /(?:\\*["'`])?(?:\s{1,3}(?:cookie|value|header|is|was|of|as)){0,4}\s{1,40}/iy;
+const OPEN = /[<({[]{0,3}\s{0,3}(?:(?:\\*["'`])?(?:value|raw)(?:\\*["'`])?\s{0,3}[:=]\s{0,3})?/iy;
+
+// Words that say something about a credential and are not one.
+const STATE = /^(?:missing|required|null|none|nil|undefined|empty|invalid|incorrect|wrong|expired|rejected|refused|ignored|dropped|failed|not|no|is|was|are|be|it|unset|set|true|false|yes|hidden|blank|optional|unknown|unchanged|changed|reset|sent|ok|valid|accepted|redacted|removed|omitted|absent|present|given|provided|supplied|and|or|but|the|a|an|by|in|on|to|if|when|then|for|with|without|from|see|string|text|value|field|param|parameter|argument|n\/a|x+|\*+|\.+|-+|user(?:name)?|login|email|name|id|proxy_url|user_agent)$/i;
+const stateOnly = (v) => v.split(/\s+/).every((w) => !w || STATE.test(w.replace(/[.,;:!?)\]}>]+$/, "")) || new RegExp(`^${NAMED.source}$`, "i").test(w));
+const placeholder = (v) => /^(?:\$\{?\w|%[sd]|\{\{|<[a-z _-]*>?$)/i.test(v);
+// Made by a machine: long, or shorter with a digit in it, or a base32 seed.
+const machine = (v) => v.length >= 20 || (v.length >= 8 && /\d/.test(v)) || /^[A-Z2-7]{16,}$/.test(v);
+
+function at(re, text, i) {
+  re.lastIndex = i;
+  return re.exec(text)?.[0].length ?? -1;
+}
+
+/** Where the value that starts at `i` begins and ends, quotes left out. A quote inside a
+ *  quoted value carries more backslashes than the quote that opened it. */
+function valueAt(text, i) {
+  const open = /(\\*)(["'`])/y;
+  open.lastIndex = i;
+  const q = open.exec(text);
+  const from = q ? open.lastIndex : i;
+  if (q) {
+    const depth = q[1].length;
+    const next = new RegExp(String.raw`(\\*)${q[2]}|\n`, "g");
+    next.lastIndex = from;
+    for (let m; (m = next.exec(text)); ) {
+      if (m[0] === "\n") break;
+      if (m[1].length % (2 * depth + 2) !== 2 * depth + 1) return { from, to: Math.max(from, next.lastIndex - 1 - Math.min(depth, m[1].length)), quoted: true };
+    }
+  }
+  const run = /\S*/y;
+  run.lastIndex = from;
+  let v = run.exec(text)[0];
+  // The next field, or the end of what the value sits in, is not part of it.
+  const end = v.search(/[&,;](?:\\*["'`])?[\w.-]{1,40}(?:\\*["'`])?(?:=|:)|\\*["'`](?=[\])},;:\s]|$)|\\+[nrt]/);
+  if (end >= 0) v = v.slice(0, end);
+  return { from, to: from + v.replace(/[,;.)\]}>"'`\\]+$/, "").length, quoted: false };
+}
+
+/** Values that follow a credential's name. */
+function stripNamed(text, count) {
+  let out = "", done = 0;
+  NAMED.lastIndex = 0;
+  for (let m; (m = NAMED.exec(text)); ) {
+    const password = !m[1];
+    const after = NAMED.lastIndex;
+    let kind = "assign";
+    let len = at(ASSIGN, text, after);
+    if (len < 0) { kind = "tuple"; len = at(TUPLE, text, after); }
+    if (len < 0) { kind = /(?:^|\s)--?[\w-]{0,40}$/.test(text.slice(Math.max(0, m.index - 42), m.index)) ? "flag" : "loose"; len = at(LOOSE, text, after); }
+    if (len < 0) continue;
+    // "pass: 12, fail: 0" is a test result.
+    if (/^pass$/i.test(m[0]) && /^\W*\d{0,5}\b/.test(text.slice(after + len, after + len + 8)) && !/^\W*\d*[a-z]/i.test(text.slice(after + len, after + len + 8))) continue;
+    let i = after + len;
+    // A seed is often shown in groups of four.
+    const seed = /^(?:totp|2fa|mfa|otp|secret)/i.test(m[0]) ? /^[\\"'`]{0,4}(?:(?:[a-z2-7]{4}[ -]){7}|(?:[a-z2-7]{4}[ -]){3})[a-z2-7]{4}\b/i.exec(text.slice(i, i + 90)) : null;
+    if (seed && /\d/.test(seed[0])) {
+      out += text.slice(done, i) + GONE; done = NAMED.lastIndex = i + seed[0].length; count(1);
+      continue;
+    }
+    if (text.startsWith(GONE, i)) continue;
+    if (kind !== "loose" && text[i] !== "<") i += Math.max(0, at(OPEN, text, i));
+    else if (kind !== "loose" && !placeholder(text.slice(i, i + 60).split(/[\s,;"']/)[0])) i += 1;
+    const { from, to, quoted } = valueAt(text, i);
+    const v = text.slice(from, to);
+    if (!v || v.includes(GONE) || placeholder(v) || stateOnly(v)) continue;
+    const newline = !quoted && /\n\s*$/.test(text.slice(after, from));
+    let hit;
+    if (kind === "loose") hit = /^[0-9a-f]{16,}$/i.test(v) || (/^[\w~+=-]{16,}$/.test(v) && /\d/.test(v) && /[a-z]/i.test(v)) || (password && /^(?=\S*\d)(?=\S*[a-z])\S{6,}$/i.test(v));
+    else if (!password) hit = machine(v);
+    else hit = (quoted || v.length >= 3) && !(newline && (/^\W+$/.test(v) || text[to] === ":"));
+    if (!hit) continue;
+    out += text.slice(done, from) + GONE;
+    done = NAMED.lastIndex = to;
+    count(1);
+  }
+  return out + text.slice(done);
+}
+
+// ── Shapes ───────────────────────────────────────────────────────────────────
+const METHOD = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/i;
+// "email:me@x.example" is an address with a label in front of it.
+const LABEL = /^(?:.*[^a-z])?(?:mailto|e?-?mail|to|from|cc|bcc|contact|account|by|author|support|reply|sip|npm|git|ssh|https?)$/i;
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|json|py|go|rb|rs|java|php|sh|md|html?|css|ya?ml|log|txt)$/i;
+const DOTTED = String.raw`(?:(?:[\w-]{1,63}\.){1,8}[\w-]{1,63}|localhost)`;
+const HOST = String.raw`(?:[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}:\d{2,5}(?!\d)|(?:[\w-]{1,63}\.){1,8}[a-z]{2,24}(?![\w-])|\d{1,3}(?:\.\d{1,3}){3}(?!\d)|localhost\b)`;
+const isPort = (s) => /^\d{1,5}(?:[/?#]|$)/.test(s);
+// A 40-hex value that says it is a hash or an id. Without a word in front, a commit and an X
+// auth_token look the same, so an unnamed one goes.
+const HASH_LABEL = /(?:(?<![a-z])(?:commit|show|checkout|sha-?\d{0,3}|hash|digest|checksum|rev(?:ision)?|ref|head|tree|parent|blob|object|merged?|etag|at|(?:[a-z]{1,30}[_-])?ids?)s?\\*["'`]?\s{0,3}[:=@#(/]{0,2}\s{0,3}\[?\\*["'`]?|@)$/i;
+
+const SHAPES = [
   // Cookie: a=b; c=d
-  [new RegExp(String.raw`\b((?:set-)?cookies?${Q}\s{0,3}[:=]\s{0,3}${Q})[\w.-]{1,100}=[^\s;"'\x60\\]{1,4000}(?:;\s{0,3}[\w.-]{1,100}(?:=[^\s;"'\x60\\]{0,4000})?){0,60}`, "gi"), `$1${GONE}`],
-  // Authorization: x, Bearer x, Basic x
-  [new RegExp(String.raw`\b(authorization${Q}\s{0,3}[:=]\s{0,3}${Q}(?:(?:bearer|basic)\s{1,3})?)[\w%.~+/|-]{8,300}[\w%.~+/=|-]{0,4000}`, "gi"), `$1${GONE}`],
-  [new RegExp(String.raw`\b((?:bearer|basic)\s{1,3}${Q})${TOKEN}`, "gi"), `$1${GONE}`],
-  // name=value, "name": "value", {"name":"auth_token","value":"..."}, and "auth_token is <hex>"
-  [new RegExp(String.raw`(?<![\w-])(${NAMES}${Q}(?:,\s{0,3}${Q}value${Q})?\s{0,3}(?:=>|[:=]|%3D)\s{0,3}${Q})${TOKEN}`, "gi"), `$1${GONE}`],
-  [new RegExp(String.raw`(?<![\w-])(${NAMES}${Q}(?:\s{1,3}(?:cookie|value|is|was|of)){0,3}\s{1,3}${Q})[0-9a-f]{16,4000}\b`, "gi"), `$1${GONE}`],
-  [/\b((?:password|passwd|pwd)[\\"'`]{0,4}\s{0,3}[:=]\s{0,3})(?!\\?["'`]?\[removed\])(?:\\?"[^"\n]{1,300}"|\\?'[^'\n]{1,300}'|[^\s"'`,;&\\]{3,300})/gi, `$1${GONE}`],
-  // This API's own keys, webhook signing secrets, and a session cookie value on its own
-  [/\b(?:twitterapis-[a-z0-9]{16,200}|whsec_[\w-]{8,200}|[0-9a-f]{40,4000})\b/gi, GONE],
+  [/\b((?:set-)?cookies?(?:\\*["'`])?\s{0,3}[:=\s]\s{0,3}(?:\\*["'`])?)((?:[\w.$!-]{1,100}=(?:"[^"\n]*"|[^\s;"'`\\]*)(?:;\s{0,3})?)(?:[\w.$!-]{1,100}(?:=(?:"[^"\n]*"|[^\s;"'`\\]*))?(?:;\s{0,3}|(?=[\s"'`\\]|$)))*)/gi,
+    (_m, before) => before + GONE],
+  // Authorization: x, then Bearer x and Basic x anywhere
+  [/\b(authorization(?:\\*["'`])?\s{0,3}[:=]\s{0,3}(?:\\*["'`])?(?:(?:bearer|basic|token|apikey)\s{1,3})?)([\w%.~+/=|-]{8,})/gi,
+    (m, before, v) => (STATE.test(v) || /^(?:bearer|basic)$/i.test(v) ? m : before + GONE)],
+  [/\b((?:bearer|basic)\s{1,3}(?:\\*["'`])?)([\w%.~+/=|-]{8,})/gi, (m, before, v) => (machine(v) ? before + GONE : m)],
+  // curl -u user:pass
+  [/((?:^|\s)(?:-u|-U|--user|--proxy-user)(?:[\s=]{1,3}(?:\\*["'`])?|\\*["'`]))((?<=["'`])[^"'`\n]{1,1000}|[^\s"'`]{1,1000})/g,
+    (m, before, v) => (/^[^:]+:[^$]/.test(v) && !/^\d+:\d+$/.test(v) ? before + GONE : m)],
+  // scheme://user:pass@host, where the password may hold a "/" or a "?"
+  [/((?<![a-z0-9+.-])[a-z][a-z0-9+.-]{1,20}:\/\/)((?:(?![a-z][a-z0-9+.-]{1,20}:\/\/)[^\s"'`])+)/gi, (m, scheme, rest) => {
+    const authority = rest.split(/[/?#\\]/, 1)[0];
+    let end = authority.lastIndexOf("@");
+    const user = /^([^\s/:@?#]{1,200}):(.*)$/.exec(rest);
+    if (user && !(isPort(user[2]) && /\.|^localhost$/.test(user[1]))) {
+      const later = [...rest.slice(0, 2000).matchAll(/@(?=[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}(:\d{2,5})?(?:[/?#),.;\]]|$))/g)].filter((x) => end < 0 || x[1]);
+      if (later.length) end = Math.max(end, later.at(-1).index);
+    }
+    const login = rest.slice(0, Math.max(0, end));
+    return !login || login === "git" || login === GONE ? m : `${scheme}${GONE}${rest.slice(end)}`;
+  }],
+  // user:pass@host, with or without a port
+  [new RegExp(String.raw`(?<![\w.%+-])([\w.%+-]{1,200}):([^\s"'\x60]{1,1000})@(?=${HOST})`, "gi"), (m, user, pass, i, all) => {
+    const inUrl = /[a-z][a-z0-9+.-]{1,20}:\/\/[^\s"'`]{0,400}$/i.test(all.slice(Math.max(0, i - 420), i));
+    const port = /^[\w.-]{1,300}:\d/.test(all.slice(i + m.length, i + m.length + 310));
+    return LABEL.test(user) || pass.includes(GONE) || pass[0] === "/" || isPort(pass) || (inUrl && !port) ? m : `${GONE}@`;
+  }],
+  // host:port:user:pass. "john.doe:12345:host:port" fits it too, so there both go.
+  [new RegExp(String.raw`(?<![\w.-])(${DOTTED}):(\d{2,5}):([^\s:@"'\x60\[]{1,200}):([^\s"'\x60]{1,1000})`, "gi"), (m, host, port, user, pass) => {
+    if (SOURCE_FILE.test(host) || (METHOD.test(user) && pass[0] === "/") || !(/[a-z]/i.test(user) || /^(?=.*[a-z]).{6,}/i.test(pass))) return m;
+    return new RegExp(`^${DOTTED}$`, "i").test(user) && isPort(pass) ? GONE : `${host}:${port}:${GONE}`;
+  }],
+  // user:pass:host:port
+  [new RegExp(String.raw`(?<![\w.%+-])([\w.%+-]{1,200}):([^\s:@"'\x60/\[]{1,300}):(?=${DOTTED}:\d{2,5}(?!\d))`, "gi"),
+    (m, user, pass) => (METHOD.test(user) || SOURCE_FILE.test(user) || /^\d+:\d+$/.test(`${user}:${pass}`) || /^E[A-Z]{4,}$/.test(pass) ? m : `${GONE}:`)],
+  // A JWT, this API's own keys and signing secrets, a TOTP seed, an X session value
+  [/(?<![\w-])eyJ[\w-]{5,}(?:\.[\w-]*){1,4}/g, () => GONE],
+  [/\b(?:twitterapis-[a-z0-9]{16,}|whsec_[\w-]{8,})/gi, () => GONE],
+  [/(?<![\w-])(?=[A-Z2-7]*[2-7])(?=[A-Z2-7]*[A-Z])[A-Z2-7]{16,}(?![\w-])/g, () => GONE],
+  [/(?<![0-9a-z])[0-9a-f]{40,}(?![0-9a-z])/gi, (m, i, all) => (m.length === 64 || HASH_LABEL.test(all.slice(Math.max(0, i - 60), i)) ? m : GONE)],
 ];
-const SECRET_KEY = new RegExp(`^(?:${NAMES}|(?:set-)?cookies?|authorization|password|passwd|pwd)$`, "i");
 
-/** The text without credential values, and how many were taken out. */
-export function stripSecrets(value) {
+function strip(value) {
   let removed = 0;
-  let text = String(value);
-  for (const [re, to] of PATTERNS) {
-    text = text.replace(re, (_all, before) => { removed++; return to.replace("$1", () => before); });
+  let text = stripNamed(value, (n) => { removed += n; });
+  for (const [re, to] of SHAPES) {
+    text = text.replace(re, (...a) => { const r = to(...a); if (r !== a[0]) removed++; return r; });
   }
   return { text, removed };
 }
 
-/** Every string in a value, and any value held under a credential's name. */
-function stripDeep(value, count, key = "") {
-  if (typeof value === "string") {
-    if (value && value !== GONE && SECRET_KEY.test(key)) { count(1); return GONE; }
-    const r = stripSecrets(value);
-    count(r.removed);
-    return r.text;
+// %3A and \u003a hide a separator. Each pass undoes one layer.
+function decode(text) {
+  for (let i = 0; i < 5; i++) {
+    const next = text.replace(/(?:%|\\u00)(0[9ad]|[2-7][0-9a-f])/gi, (_m, h) => String.fromCharCode(parseInt(h, 16)));
+    if (next === text) break;
+    text = next;
   }
-  if (Array.isArray(value)) return value.map((v) => stripDeep(v, count, key));
-  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, stripDeep(v, count, k)]));
+  return text;
+}
+
+/** The text without the values that look like credentials, and how many were taken out. */
+export function stripSecrets(value) {
+  const plain = strip(String(value));
+  const open = decode(plain.text);
+  if (open === plain.text) return plain;
+  // The encoded text is kept as it was when decoding it shows nothing.
+  const hidden = strip(open);
+  return hidden.removed ? { text: hidden.text, removed: plain.removed + hidden.removed } : plain;
+}
+
+/** Strings and keys anywhere in a value, and whatever is held under a credential's name. */
+function stripDeep(value, count, key = "") {
+  if (SECRET_KEY.test(key) && value !== null && value !== undefined && typeof value !== "boolean" && value !== "" && value !== GONE) {
+    if (typeof value === "string" && stateOnly(value)) return value;
+    count(1);
+    return GONE;
+  }
+  const clean = (text) => { const r = stripSecrets(text); count(r.removed); return r.text; };
+  if (typeof value === "string") return clean(value);
+  if (Array.isArray(value)) return value.map((v, i) => stripDeep(v, count, value.length === 2 && i === 1 && typeof value[0] === "string" ? value[0] : ""));
+  if (value && typeof value === "object") {
+    const named = typeof value.name === "string" ? value.name : "";
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [clean(k), stripDeep(v, count, k === "value" && SECRET_KEY.test(named) ? named : k)]));
+  }
   return value;
 }
 
-/** A draft with no credential in it. `removed` stays on the draft, so its send can say so. */
+/** A draft with those values taken out. `removed` stays on the draft, so its send can say so. */
 export function cleanDraft(draft) {
   let removed = Number(draft.removed) || 0;
   const out = { ...draft };

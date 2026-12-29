@@ -48,12 +48,26 @@ function isDraft(d) {
 }
 
 export function readQueue(path) {
+  return loadQueue(path).drafts;
+}
+
+function loadQueue(path) {
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8"));
-    return Array.isArray(parsed?.drafts) ? parsed.drafts.filter(isDraft).map(cleanDraft) : [];
+    const stored = Array.isArray(parsed?.drafts) ? parsed.drafts.filter(isDraft) : [];
+    const drafts = stored.map(cleanDraft);
+    return { drafts, cleaned: drafts.some((d, i) => d.removed !== stored[i].removed) };
   } catch {
-    return [];
+    return { drafts: [], cleaned: false };
   }
+}
+
+// A draft an older version stored can still hold a credential on disk, so a read that took
+// one out saves the result. Only under the lock.
+function readAndSave(path) {
+  const { drafts, cleaned } = loadQueue(path);
+  if (cleaned) try { writeQueue(path, drafts); } catch { /* a file that cannot be written is still listed */ }
+  return drafts;
 }
 
 function writeQueue(path, drafts) {
@@ -126,11 +140,11 @@ function usableLastError(last) {
 
 const text = (t, isError = false) => ({ isError, content: [{ type: "text", text: t }] });
 
-const removedNote = (n) => `${n} credential value(s) were removed from it (API keys, tokens, cookies and proxy logins are never kept or sent).`;
+const removedNote = (n) => `${n} value(s) that look like credentials were removed from it. Check the draft before sending: this knows the common shapes of keys, tokens, cookies, passwords and proxy logins, not every one.`;
 
 function summarize(d) {
   const first = d.details.split("\n")[0].slice(0, 140);
-  return `${d.id}  [${d.type}] ${d.title}${d.area ? ` (${d.area})` : ""}  drafted ${d.ts}${d.removed ? `, ${d.removed} credential value(s) removed` : ""}\n    ${first}`;
+  return `${d.id}  [${d.type}] ${d.title}${d.area ? ` (${d.area})` : ""}  drafted ${d.ts}${d.removed ? `, ${d.removed} value(s) that look like credentials removed` : ""}\n    ${first}`;
 }
 
 /**
@@ -166,7 +180,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
     const ids = [...new Set((Array.isArray(args.ids) ? args.ids : []).map(String))];
     if (ids.length === 0) return text(`action "send" needs ids: the draft ids the user named (from action "list").`, true);
     const picked = await withLock(path, () => {
-      const drafts = readQueue(path);
+      const drafts = readAndSave(path);
       const unknown = ids.filter((id) => !drafts.some((d) => d.id === id));
       if (unknown.length) return { unknown };
       return { drafts: ids.map((id) => drafts.find((x) => x.id === id)) };
@@ -257,7 +271,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       );
     }
 
-    const drafts = readQueue(path);
+    const drafts = readAndSave(path);
 
     if (action === "list") {
       if (drafts.length === 0) return text(`No feedback drafts pending (${path}).`);

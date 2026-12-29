@@ -66,7 +66,9 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   assert.match(t.description, /cannot be withdrawn through this API/);
   assert.match(t.description, /\$0\.0008 per call/);
   const a = annotationsFor(t.name);
-  assert.deepEqual([a.readOnlyHint, a.destructiveHint, a.idempotentHint, a.openWorldHint], [false, false, true, true]);
+  // A second request can be accepted and billed again.
+  assert.deepEqual([a.readOnlyHint, a.destructiveHint, a.idempotentHint, a.openWorldHint], [false, false, false, true]);
+  assert.match(t.description, /repeat usually[^.]*409 already_requested[^.]*billed again/);
   assert.ok(Object.hasOwn(createServer({ apiKey: "k", toolGroups: "writes" }).server._registeredTools, t.name));
   assert.ok(!Object.hasOwn(createServer({ apiKey: "k", toolGroups: "reads" }).server._registeredTools, t.name));
 
@@ -90,6 +92,8 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   const list = text("twitter_dm_list"), conv = text("twitter_dm_conversation"), send = text("twitter_dm_send");
   for (const f of ["account_has_xchat", "xchat_status", "xchat_note"]) assert.ok(list.includes(f), `twitter_dm_list does not describe ${f}`);
   for (const f of ["xchat_status", "xchat_note"]) assert.ok(conv.includes(f), `twitter_dm_conversation does not describe ${f}`);
+  // `compact` keeps the status on every chat.
+  for (const t of [list, readme]) assert.doesNotMatch(t, /compact[^.]{0,20} drops/);
   for (const t of [list, conv]) {
     for (const v of ["eligible", "not_eligible", "unknown"]) assert.match(t, new RegExp(`(?<![_a-z])${v}\\b`), v);
     assert.match(t, /may have moved/);

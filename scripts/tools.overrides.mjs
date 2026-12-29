@@ -1169,7 +1169,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_dm_list",
     endpoint: "/dm/list",
     description:
-      "Lists the authenticated account's Direct Message conversations (inbox) with participants and conversation_id. Requires an authenticated X session behind the API key. Read-only. Message requests may be missing. From 1 January 2027 UTC X moves a 1:1 chat to encrypted X Chat when both accounts have it: the chat may then be missing here, and its new messages show in X's own Chat. xchat_status of each chat: eligible (both have X Chat, so it may have moved), not_eligible (one has none, so it stays here until that changes) or unknown (a group, or not known now). account_has_xchat: true, false (none seen) or null (not known, as with per-call cookies). xchat_note comes with an eligible chat. compact drops xchat_status.",
+      "Lists the authenticated account's Direct Message conversations (inbox) with participants and conversation_id. Requires an authenticated X session behind the API key. Read-only. Message requests may be missing. From 1 January 2027 UTC X moves a 1:1 chat to encrypted X Chat when both accounts have it: the chat may then be missing here, and its new messages show in X's own Chat. xchat_status of each chat: eligible (both have X Chat, so it may have moved), not_eligible (one has none, so it stays here until that changes) or unknown (a group, or not known now). account_has_xchat: true, false (none seen) or null (not known, as with per-call cookies). xchat_note comes with an eligible chat.",
     args: [
       "@INLINE",
       "@PROJECTION",
@@ -1702,7 +1702,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/community/request_join",
     write: true, jsonBody: true,
     description:
-      "Asks to join an X Community whose moderators approve new members, as the authenticated account, by numeric community id. Returns ok, action ('community_request_join'), community_id, status ('requested') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null. Status 'requested' is not membership: a moderator of the community approves or declines the request later, and the answer is not reported here. A sent request cannot be withdrawn through this API. Refusals come back with the same fields plus an error code and are not billed: 409 already_requested (a request is already pending), 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session.",
+      "Asks to join an X Community whose moderators approve new members, as the authenticated account, by numeric community id. Returns ok, action ('community_request_join'), community_id, status ('requested') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null. Status 'requested' is not membership: a moderator of the community approves or declines the request later, and the answer is not reported here. A sent request cannot be withdrawn through this API. A repeat usually answers 409 already_requested, but can be accepted and billed again. Refusals come back with the same fields plus an error code and are not billed: 409 already_requested, 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session.",
     args: [
       { name: "community_id",
         describe:

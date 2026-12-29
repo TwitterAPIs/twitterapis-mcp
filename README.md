@@ -203,7 +203,7 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 - `account_has_xchat` (on `twitter_dm_list`): `true`, `false` when X shows no setup, or `null` when it is not known, as with per-call cookies. With `true`, a chat missing from the list may have moved.
 - `xchat_note`: the same warning in words, present when a chat is `eligible`.
 
-With `fields`, name these to keep them; `compact` drops the `xchat_status` of the chats in a list. When X refuses a `twitter_dm_send` and both accounts have X Chat, the error can carry `xchat_status` and an `xchat_note` that says how to go on. A refused send is not billed. No tool takes an X Chat PIN or private key: do not give either to an assistant.
+With `fields`, name these to keep them. When X refuses a `twitter_dm_send` and both accounts have X Chat, the error can carry `xchat_status` and an `xchat_note` that says how to go on. A refused send is not billed. No tool takes an X Chat PIN or private key: do not give either to an assistant.
 
 ### Drafts and scheduled posts _(require a linked X session)_
 
@@ -401,7 +401,7 @@ count: 50
 
 **`HTTP 404 (not found)`** The user, tweet, or list may have been deleted, suspended, or the id/handle is wrong.
 
-**`HTTP 429 (rate limited)`** or **`HTTP 503`** with `no_capacity`. A read waits the seconds the API asks for and tries again by itself, at most twice and inside the call's own timeout. When the wait is longer than that, the error states it at once: retry after it. When the API gives none, the error says so. A longer `TWITTERAPIS_TIMEOUT_MS` does not raise a rate limit. A write is never sent again for you. The server you run locally (`npx`) sends at most 10 calls at once and queues the rest; the hosted server does not queue.
+**`HTTP 429 (rate limited)`** or **`HTTP 503`** with `no_capacity`. A read waits the seconds the API asks for and tries again by itself, at most twice, when the call's own timeout still leaves enough time for the whole answer. Otherwise the error states the wait at once: retry after it. With the default 30 s, a search, a many-page read and a read as your linked account do not wait; with `TWITTERAPIS_TIMEOUT_MS=60000` they do, if your client allows a call that long. When the API gives none, the error says so. A longer `TWITTERAPIS_TIMEOUT_MS` does not raise a rate limit. A write is never sent again for you. The server you run locally (`npx`) sends at most 10 calls at once and queues the rest; the hosted server does not queue and does not wait.
 
 **`HTTP 503 (temporarily unavailable)`** The error states the wait the same way. With `allow_incomplete: "false"` on a search it can also mean that only a page marked incomplete was available; that call is not billed.
 
