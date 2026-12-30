@@ -12,6 +12,8 @@ const CODE = /^[a-z0-9_]{1,40}$/i;
 // The page ended at its limit. "sample" is the older name for the same thing.
 const PAGE_LIMIT = new Set(["page_limit", "sample"]);
 const HINT_MAX = 200;
+// How the API's hint starts on a user/tweets page that holds the account's own posts only.
+const OWN_POSTS = /^This page holds the account's own posts\./;
 
 const MARKERS = [
   ["incomplete", (v) => v === true],
@@ -56,18 +58,22 @@ export function incompleteNote(bodyText, { allowIncomplete = false, search = fal
   for (const k of REASONS) if (typeof b[k] === "string" && CODE.test(b[k]) && !PAGE_LIMIT.has(b[k])) why.push(`${k}: ${b[k]}`);
 
   const empty = noRows(b);
-  const holds = empty
-    ? "this answer has no rows and is marked unfinished, which is not that there are none"
+  // A list has ended when has_more is false: next_cursor can stay set on its last page.
+  const more = typeof b.next_cursor === "string" && b.next_cursor && b.has_more !== false;
+  const ownPosts = b.incomplete !== true && OWN_POSTS.test(b.coverage_hint);
+  const holds = ownPosts
+    ? empty && !more ? "this list of the account's own posts ends here" : "this page holds the account's own posts"
+    : empty ? "this answer has no rows and is marked unfinished, which is not that there are none"
     : pageLimit ? `this page holds part of the ${search ? "matching posts" : "posts"}` : "this answer holds part of the results";
   const next = [];
   if (unfinished) next.push(`Send the ${unfinished === 1 ? "entry" : `${unfinished} entries`} in unfinished again.`);
-  if (typeof b.next_cursor === "string" && b.next_cursor) next.push("Continue with next_cursor.");
+  if (more) next.push(ownPosts ? "For older posts, continue with next_cursor." : "Continue with next_cursor.");
   else if (empty && /error|budget/.test(b.stop_reason)) next.push("Ask again in a moment.");
   const hint = hintText(b.incomplete_hint);
   if (hint) next.push(`The API adds: ${hint}`);
   else if (search && b.incomplete === true) next.push("For more posts, split the search into shorter time windows.");
   if (typeof b.coverage_hint === "string" && b.coverage_hint) next.push("coverage_hint in the answer says more.");
-  if (allowIncomplete && b.incomplete === true) {
+  if (allowIncomplete && (b.incomplete === true || (ownPosts && !empty))) {
     next.push("With allow_incomplete=false the call ends in an unbilled error with a wait instead of such a page.");
   }
   return [`Note: ${holds} (${why.join(", ")}).`, ...next].join(" ");

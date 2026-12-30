@@ -124,6 +124,36 @@ const DOUBT = /sample|missing|unreliable|may not|not complete|null/i;
   ]) assert.doesNotMatch(await noteOf(body), DOUBT, JSON.stringify(body));
   ok("every marker is worded the same neutral way");
 }
+{
+  // A list has ended when has_more is false: next_cursor can stay set on its last page.
+  const noteOf = async (body, name = "twitter_tweet_replies", args = { id: "20" }) => (await run(name, args, answer(200, body))).content[1].text;
+  for (const more of [{}, { stop_reason: "upstream_stopped" }]) {
+    assert.doesNotMatch(await noteOf({ count: 0, complete: false, next_cursor: "c", has_more: false, tweets: [], ...more }), /next_cursor/);
+  }
+  assert.match(await noteOf({ count: 0, complete: false, next_cursor: "c", has_more: false, stop_reason: "upstream_error", tweets: [] }), /Ask again in a moment/);
+  assert.match(await noteOf({ count: 0, complete: false, next_cursor: "c", has_more: true, tweets: [] }), /Continue with next_cursor/);
+  ok("the note says to continue only while has_more is not false");
+
+  // A user/tweets page of the account's own posts: its hint says to call without a cursor
+  // for reposts, so the note must say what the cursor is for.
+  const USER = ["twitter_user_tweets", { username: "x" }];
+  const own = {
+    count: 1, next_cursor: "c", has_more: true, coverage: "unknown", tweets: [{ id: "1" }],
+    coverage_hint: "This page holds the account's own posts. For reposts too, call again later without `cursor`.",
+  };
+  assert.equal(await noteOf(own, ...USER),
+    "Note: this page holds the account's own posts (coverage: unknown). For older posts, continue with next_cursor. coverage_hint in the answer says more. " +
+    "With allow_incomplete=false the call ends in an unbilled error with a wait instead of such a page.");
+  // The last page of such a list: X has marked the end, so an empty one is not "unfinished".
+  const end = await noteOf({ ...own, count: 0, next_cursor: null, has_more: false, tweets: [] }, ...USER);
+  assert.equal(end, "Note: this list of the account's own posts ends here (coverage: unknown). coverage_hint in the answer says more.");
+  const last = await noteOf({ ...own, next_cursor: null, has_more: false, coverage_hint: `${own.coverage_hint} More.` }, ...USER);
+  assert.doesNotMatch(last, /next_cursor/);
+  // The older case, part of the newest posts, keeps its own words, and so does any other coverage.
+  assert.match(await noteOf({ ...own, incomplete: true, incomplete_reason: "page_limit", coverage_hint: "This page holds part of the account's own newest posts." }, ...USER), /this page holds part of the posts/);
+  assert.match(await noteOf({ ...own, coverage_hint: "Something else." }, ...USER), /holds part of the results \(coverage: unknown\)\. Continue with next_cursor/);
+  ok("a page of own posts says so, what its cursor is for and how to never get one");
+}
 for (const [label, body] of [
   ["partial", { partial: true, incomplete_reason: "article_body_unavailable" }],
   ["is_complete", { is_complete: false }],

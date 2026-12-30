@@ -45,6 +45,8 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
     assert.ok(Math.abs(price(all) / price(one) - 3) < 1e-9, `${all} no longer costs three pages; the guidance says so`);
   }
   assert.ok(INSTRUCTIONS.length <= MAX_INSTRUCTIONS);
+  // On follow lists and media the last page still carries a next_cursor.
+  assert.ok(INSTRUCTIONS.includes("Paging ends at has_more false."));
   assert.ok(INSTRUCTIONS.includes("user_followers and user_following equal their _v2"));
   assert.ok(INSTRUCTIONS.includes("user_tweets and tweet_replies are one page, their _complete many"));
   // The short names in the instructions are real tools.
@@ -129,5 +131,41 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   assert.doesNotMatch(no, /your plan/);
   assert.match(no, /not billed/);
   ok("the DM tools say what the X Chat fields mean and what a refused send can mean");
+}
+{
+  // When a list is finished. The API sends has_more on every paged read but these three; on
+  // follow lists and media next_cursor stays set on the last page, so a text that calls a
+  // null next_cursor the end is right only for these three and for tweets/complete, whose
+  // walk clears it.
+  const BY_CURSOR = ["twitter_article_list", "twitter_feedback_list", "twitter_trend_story", "twitter_user_tweets_complete"];
+  const END_BY_CURSOR = /next_cursor (?:is |comes back )?(?:null|empty|non-null)|Absence of next_cursor|null next_cursor/i;
+  let paged = 0;
+  for (const t of TOOLS.filter((x) => "cursor" in x.shape)) {
+    paged++;
+    if (BY_CURSOR.includes(t.name)) continue;
+    // replies-complete names a non-null cursor as the way on, beside its own complete flag.
+    const all = [t.description, ...Object.values(t.shape).map((p) => p.description ?? "")].join(" ").replace("A non-null next_cursor passed back as cursor continues", "");
+    assert.doesNotMatch(all, END_BY_CURSOR, t.name);
+  }
+  assert.ok(paged > 30, `only ${paged} paged tools were read`);
+  for (const name of ["twitter_list_followers", "twitter_community_members"]) {
+    assert.match(TOOLS.find((t) => t.name === name).shape.cursor.description, /The list ends when has_more is false/, name);
+  }
+  assert.match(readme, /A list has ended when `has_more` is `false`: `next_cursor` can stay set on the last page/);
+  for (const name of BY_CURSOR.slice(0, 3)) assert.ok(readme.split("\n").some((l) => l.includes("send no `has_more`") && l.includes(`\`${name}\``)), name);
+  ok("a list ends at has_more false, and a null cursor is the end only where no has_more is sent");
+}
+{
+  const t = TOOLS.find((x) => x.name === "twitter_user_tweets");
+  assert.match(t.description, /a page can hold the account's own posts only, at the same price/);
+  assert.match(t.description, /coverage \"unknown\"/);
+  assert.match(t.description, /next_cursor then goes on with older posts on this endpoint only/);
+  assert.match(t.shape.allow_incomplete.description, /a page of own posts only/);
+  assert.match(t.shape.allow_incomplete.description, /unbilled 503 or 429/);
+  const part = readme.split("### ").find((p) => p.startsWith("Pages of own posts only"));
+  assert.match(part, /`twitter_user_tweets`/);
+  assert.match(part, /same price/);
+  assert.match(part, /`allow_incomplete: "false"`/);
+  ok("user_tweets says when a page holds own posts only, what its cursor does and how to never get one");
 }
 console.log(`\ntool-facts: ${n} checks passed`);

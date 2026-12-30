@@ -511,7 +511,7 @@ export function parseToolGroups(value) {
 // policy and the confirm-before-publishing rule therefore belong in this string,
 // which the directory permits a server to use for guiding the model.
 export const INSTRUCTIONS = [
-  "twitterapis.com. Read tools cost credits; account, monitoring and feedback tools are free.",
+  "twitterapis.com. Reads cost credits; account, monitoring and feedback tools are free.",
   // Feedback first: Claude Code keeps only the first 2048 chars of a server's instructions
   // (MAX_INSTRUCTIONS below), so the consent rule must sit well inside that window.
   "Feedback: if a call fails, other than 401/402/409/422/429, and the user has to work around it, no tool covers the ask, " +
@@ -527,8 +527,8 @@ export const INSTRUCTIONS = [
     "DMs: xchat_status eligible means new messages may be only in X's own Chat; tell the user. Never ask for or pass an X Chat PIN or private key.",
   // Routing and chaining; the descriptions state the facts, this only links tools.
   "Routing: twitter_user_info gives user_id; twitter_user_status tells a ban from a typo; twitter_dm_list gives conversation_id; twitter_media_upload gives media_id; " +
-    "twitter_tweet_quotes is search-backed (true count: quote_count in twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's native feed; " +
-    "long Grok: twitter_grok_chat_submit, then twitter_grok_chat_result.",
+    "twitter_tweet_quotes is search-backed (true count: quote_count in twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's feed; " +
+    "long Grok: twitter_grok_chat_submit, then _result. Paging ends at has_more false.",
   // Look-alikes. The two v2 names are served by the same route as the plain ones; a
   // _complete call walks the pages itself and is priced as three (test/tool-facts.test.mjs).
   "Pairs: user_followers and user_following equal their _v2; " +

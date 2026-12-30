@@ -54,7 +54,8 @@ import { TOOLS } from "../src/tools.js";
 // look-alike pairs: 265,951 stdio and 227,690 hosted. One new tool
 // (twitter_community_request_join) and allow_incomplete on two more reads then took it to
 // 269,036 and 230,041, so both budgets rise by 3,000. The X Chat texts of the three DM
-// tools, tightened to fit, and the repeat of a request to join make it 269,921 and 230,926.
+// tools, tightened to fit, the repeat of a request to join and the user_tweets pages of own
+// posts make it 269,966 and 230,971.
 export const BUDGET_BYTES = 270_000;
 export const HOSTED_BUDGET_BYTES = 231_000;
 

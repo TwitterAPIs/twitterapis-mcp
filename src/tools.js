@@ -300,7 +300,7 @@ export const TOOLS = [
     name: "twitter_user_tweets",
     path: "/twitter/user/tweets",
     description:
-      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. A first page read by username can be marked incomplete: it then holds part of the newest posts, without replies and reposts. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-tweets",
+      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. A first page read by username can be marked incomplete: it then holds part of the newest posts, without replies and reposts. At busy times a page can hold the account's own posts only, at the same price: coverage is \"unknown\", coverage_hint says how to get reposts too, and next_cursor then goes on with older posts on this endpoint only. Any other page includes retweets and some replies. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/user-reads/user-tweets",
     shape: {
       username: z.string().optional().describe(
         "Twitter/X handle without the leading @ (e.g. \"elonmusk\", \"openai\"). Exactly one of username or user_id is required.",
@@ -315,7 +315,7 @@ export const TOOLS = [
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned.",
       ),
       allow_incomplete: z.enum(["true","false"]).optional().describe(
-        "\"true\" (default) can return a first page marked incomplete when a full one cannot be read right now. With \"false\" the call ends in an unbilled 503 or 429 with a wait instead. Any other value is a 400.",
+        "\"true\" (default) can return a first page marked incomplete, or a page of own posts only, when a full one cannot be read right now. With \"false\" the call ends in an unbilled 503 or 429 with a wait instead. Any other value is a 400.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
@@ -837,7 +837,7 @@ export const TOOLS = [
         "Max items to return for this page. Defaults to 20 and is clamped to 1-100.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page. next_cursor is null once X marks the follower list complete.",
+        "Opaque cursor from a previous response's next_cursor; absent on the first page. The list ends when has_more is false.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",
@@ -992,7 +992,7 @@ export const TOOLS = [
     name: "twitter_community_members",
     path: "/twitter/community/members",
     description:
-      "Lists the member roster of an X Community, cursor-paginated, with each row carrying that member's own role in the community: 'Admin', 'Moderator' or 'Member'. Rows are { user, role }. The user object is REDUCED (id, username, name, profile_image_url, is_blue_verified, verified, is_protected) because X's roster operation sends no bio, no follower or following counts and no created_at. The role on a member ROW is not caller-relative and is returned in full, unlike the role field on the community object itself. Admins and moderators are interleaved through this list at arbitrary positions, so one page filtered by role is not a complete moderator list. Paging is a bare next_cursor with no total count from X; the list ends when members comes back empty or has_more is false. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/communities/community-members",
+      "Lists the member roster of an X Community, cursor-paginated, with each row carrying that member's own role in the community: 'Admin', 'Moderator' or 'Member'. Rows are { user, role }. The user object is REDUCED (id, username, name, profile_image_url, is_blue_verified, verified, is_protected) because X's roster operation sends no bio, no follower or following counts and no created_at. The role on a member ROW is not caller-relative and is returned in full, unlike the role field on the community object itself. Admins and moderators are interleaved through this list at arbitrary positions, so one page filtered by role is not a complete moderator list. Paging is a bare next_cursor with no total count from X; the list ends when has_more is false. Cost: $0.0008 per call. Docs: https://docs.twitterapis.com/docs/reference/communities/community-members",
     shape: {
       community_id: z.string().describe(
         "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1493446837214187523'.",
@@ -1001,7 +1001,7 @@ export const TOOLS = [
         "Max roster rows to return for this page. Defaults to 20 and is clamped to 1-100, so a larger number returns 100 rather than erroring.",
       ),
       cursor: z.string().optional().describe(
-        "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page. Absence of next_cursor is the only end-of-list signal X gives on this operation.",
+        "Opaque cursor from a previous response's next_cursor; absent on the first page. The list ends when has_more is false.",
       ),
       fields: z.string().optional().describe(
         "Optional. Comma-separated dotted paths to keep in each returned object, e.g. \"id,text,author.username\" or \"tweets.id\"; a prefix that lands on an array applies to each element. Paging, error and completeness keys are kept regardless; the rest keeps only the named paths, and a named top-level field that matches nothing on a non-empty page is listed in fields_unmatched.",

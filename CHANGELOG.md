@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.34.0 (2026-12-29)
+## 0.34.0 (2026-12-30)
 
 121 tools: 71 reads and 50 writes, one of them new. A read now waits when the API asks for it, an unfinished answer says how to go on, and the text you write to X never travels in a URL.
 
@@ -17,6 +17,7 @@
 
 - **`twitter_dm_send`, `twitter_create_tweet`, `twitter_draft_create`, `twitter_draft_edit`, `twitter_scheduled_create`, `twitter_list_create`, `twitter_article_update_title` and `twitter_article_publish` send their fields in a JSON body.** The text used to be part of the URL, and a URL ends up in access logs. The arguments are the same, and blank ones are left out as before.
 - **The note beside an unfinished answer** says what the page holds and what to do next: continue with `next_cursor`, or split the search into shorter time windows. It reads `page_limit`, the new name for the reason `sample`, and shows the API's `incomplete_hint`. An empty list marked unfinished no longer reads as "there are none".
+- **`twitter_user_tweets`** says that at busy times a page can hold the account's own posts only, at the same price, with `coverage` `unknown` and a `coverage_hint`. Its `next_cursor` goes on with older posts on this tool only. `allow_incomplete: "false"` ends the call in an unbilled error instead of such a page too, and the note beside such a page says the same.
 - **`twitter_user_followers_v2` and `twitter_user_following_v2`** are described as what they are: the same accounts, fields, cursor and price as the plain names.
 
 ### Fixed
@@ -26,6 +27,7 @@
 - **`twitter_monitor_webhook_list`** names the `paused` status and its reasons, and says that a redrive resumes the webhook.
 - **`twitter_community_join` and `twitter_community_leave`** say that the membership is read before anything is sent, and name `join_request_pending`. Leaving an approval community no longer reads as final: a new request to join can be sent.
 - **The error of a refused DM or post keeps its reason.** A long message, echoed first, could push the reason and `xchat_note` past the cut.
+- **When a list is finished.** `has_more` `false` is the end: on some lists, such as followers, `next_cursor` stays set on the last page. The README, the server instructions, `twitter_list_followers` and `twitter_community_members` now say so, and the note beside an unfinished answer no longer says to continue there. `twitter_article_list`, `twitter_trend_story` and `twitter_feedback_list` send no `has_more` and end with a null `next_cursor` or a page with no rows.
 - **The proxy playbook** said a `proxy_url` without the cookie pair is dropped. It is sent: a write leaves through it as your linked account, and a read ignores it.
 - **The missing-session error** counts the account tools from the catalog, and says that the linking tools are in the `writes` group when `TWITTERAPIS_TOOLS` left them out.
 - **The README** no longer points a caller with a 429 at a longer timeout.
