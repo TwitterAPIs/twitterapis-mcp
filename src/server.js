@@ -15,6 +15,7 @@ import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mc
 import { CallToolRequestSchema, GetPromptRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { TOOLS, buildQuery, resolvePathParams, MissingPathParamError } from "./tools.js";
+import { dropBlank } from "./query.js";
 
 // COUNTS ARE DERIVED FROM THE CATALOG, NEVER TYPED. A review found the paywall
 // payload calling the key-only TOOL count a count of public READS: 65 key-only tools
@@ -46,6 +47,28 @@ export const DEFAULT_TIMEOUT_MS = 30000;
 // The API refuses a key's calls above 20 at once by default, so a client that fires a whole
 // batch in parallel got most of it back as refusals. Later calls wait here for a place.
 export const MAX_IN_FLIGHT = 10;
+
+// WAITS THE API ASKS FOR, READS ONLY. A 503 no_capacity or a 429 names the seconds after
+// which the same call can work. Handed straight on, an agent sends it again at once and is
+// refused again. So a read waits here, when the wait leaves time for a real answer.
+// One deadline covers the queue, every wait and every request of the call: the call's own
+// timeout. No wait ends later than WAIT_END_MS, because a client stops waiting for a tool on
+// its own (60 seconds is a common limit). When less than readNeedMs would be left, the
+// refusal and its wait are handed over instead.
+export const WAIT_END_MS = 45_000;
+export const MAX_WAIT_RETRIES = 2;
+
+// The time a read must still have after a wait. The API gives a search 27 seconds, a profile
+// by id and a read as the account can take about as long, and a many-page read ends its walk
+// after 20 to 26 seconds and then finishes the page it is on.
+// ACCEPTED: any other read can take up to about 27 seconds in the worst case too, and gets
+// 20. With 27, the default timeout of 30 would leave room for a wait of 1 second only, which
+// is no wait at all in practice. So a rare slow answer after a wait of 5 to 9 seconds is
+// still lost to the timeout, and the error then names the refusal that came first.
+const MANY_PAGES = /(complete|\/batch|audience_summary)$/;
+const NEARLY_ALL = /(info_by_id|search|\/quotes|\/mentions|list\/tweets|commentary_video)$/;
+export const readNeedMs = (path, actsAsAccount) =>
+  MANY_PAGES.test(path) ? 40_000 : NEARLY_ALL.test(path) || actsAsAccount ? 28_000 : 20_000;
 
 // PER-TOOL TIMEOUTS, SIZED TO THE OPERATION'S REAL LATENCY.
 //
@@ -241,7 +264,7 @@ export function paywallFor(kind) {
       cannot_retry:
         "A locked, suspended or confirmation-pending account, or an emailed one-time code, has to be cleared on X itself; retrying here does not change those outcomes.",
       unlocks:
-        "the 48 tools that act as the account: posting and deleting, liking, reposting, bookmarking and following with their inverses, DMs, drafts, scheduled posts, articles, list creation and membership, profile, avatar and banner updates, media upload, the home timeline, the bookmark list, folders and bookmark search, the block and mute lists, Grok chat and config, and followers-you-know",
+        `the ${SESSION_TOOLS} tools that act as the account: posting and deleting, liking, reposting, bookmarking and following with their inverses, pinning, DMs, drafts, scheduled posts, articles, communities, list creation and membership, profile, avatar and banner updates, media upload, the home timeline, the bookmark list, folders and bookmark search, the block and mute lists, Grok chat and config, and followers-you-know`,
       playbook: "playbook://link-x-account",
       retry: "same call, after an X session is linked",
     };
@@ -308,8 +331,22 @@ export function echoBody(bodyText) {
   return bodyText;
 }
 
-function paywallResult(kind, detail = "", topUpUrl) {
+// A refused DM or post echoes its text ahead of the reason and xchat_note, so a long one is
+// shortened instead of pushing them past the cut.
+function errorBody(bodyText) {
+  if (bodyText.length <= 1200) return bodyText;
+  const b = jsonObject(bodyText);
+  return (typeof b?.text === "string" ? JSON.stringify({ ...b, text: `${b.text.slice(0, 100)}...` }) : bodyText).slice(0, 1200);
+}
+
+// The linking tools are writes. A server that loaded no writes names tools its caller does
+// not have, so it says where they are.
+const LINKING_NOT_LOADED =
+  " The linking tools are not loaded here: they are in the `writes` group, so add it to TWITTERAPIS_TOOLS and restart the client.";
+
+function paywallResult(kind, detail = "", topUpUrl, writesLoaded = true) {
   const p = paywallFor(kind);
+  if (kind === "x_session" && !writesLoaded) p.message += LINKING_NOT_LOADED;
   if (kind === "credits" && topUpUrl && topUpUrl !== TOP_UP_URL) {
     p.action_url = topUpUrl;
     p.steps = p.steps.map((st) => (st.where === TOP_UP_URL ? { ...st, where: topUpUrl } : st));
@@ -341,6 +378,22 @@ export function waitSeconds(body, retryAfterHeader) {
   const at = /[a-z]{3}/i.test(h) ? Date.parse(h) : NaN;
   return usable(jsonObject(body)?.retry_after_seconds) ?? usable(/^\d+$/.test(h) ? Number(h) : (at - Date.now()) / 1000);
 }
+
+// The seconds a read waits before the same call can work, or null when waiting does not help:
+// no credit or a used-up plan stays refused, and any other failure is not about time.
+function retryWait(status, body, retryAfter) {
+  const b = jsonObject(body);
+  if (status === 503 ? b?.error !== "no_capacity" : status !== 429) return null;
+  if (classifyPaywall(status, body) || (b && "top_up_url" in b) || /credit|quota|plan|payment/i.test(`${b?.error} ${b?.reason}`)) return null;
+  return waitSeconds(body, retryAfter);
+}
+
+// Said only where the API's answer shows it: it had no room for the read, it refused the call
+// at the key's own limits before running it, or it says so itself.
+const notCharged = (status, b, write) =>
+  !write && ((status === 503 && b?.error === "no_capacity") ||
+    (status === 429 && !("top_up_url" in (b ?? {})) && (Number.isFinite(b?.limit_per_minute) || Number.isFinite(b?.limit_concurrent) || /not billed/i.test(b?.message))))
+    ? ". This call was not charged" : "";
 
 // A write that stopped without an answer may have been applied, and sending it again can post
 // or message twice. Said on a timeout, a dropped connection, a cancel and a gateway failure.
@@ -383,6 +436,7 @@ function hint422(path, body, write) {
 export function hintFor(status, path, body, { retryAfter, write = false } = {}) {
   if (status === 401) return " (invalid or missing API key, verify TWITTERAPIS_KEY at https://www.twitterapis.com/dashboard)";
   if (status === 402) return " (insufficient credits, top up at https://www.twitterapis.com/dashboard)";
+  if (status === 403 && jsonObject(body)?.xchat_note) return " (X refused this message, not billed. xchat_note in the body gives a possible cause and how to go on)";
   if (status === 403) return " (access forbidden. The resource may be private or your plan does not include this endpoint)";
   if (status === 404) {
     for (const [re, h] of NOT_FOUND_HINTS) if (re.test(path || "")) return h;
@@ -392,6 +446,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
     // Other 409s (already_member, not_member, join_requires_approval) are about the target,
     // and linking an account would not change them.
     const err = jsonObject(body)?.error;
+    if (err === "join_requires_approval") return " (moderators approve who joins this community, and nothing was submitted. twitter_community_request_join asks them)";
     if (typeof err === "string" && err !== "session_required") return " (conflict with the current state. error in the body names the cause)";
     return " (no authenticated X session for this key. Write actions and account-only reads (likes, bookmarks, DMs, home timeline, follow, post) require linking an X account/session to your key first; see https://www.twitterapis.com/dashboard)";
   }
@@ -400,7 +455,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
   const waitText = wait ? `Wait ${wait} second${wait === 1 ? "" : "s"} before retrying` : "";
   if (status === 429) {
     return wait
-      ? ` (rate limited. ${waitText}; an earlier retry is likely to be refused too)`
+      ? ` (rate limited. ${waitText}; an earlier retry is likely to be refused too${notCharged(status, jsonObject(body), write)})`
       : " (rate limited. The API did not say how long to wait; pause before retrying and send fewer calls at once)";
   }
   if (status === 503) {
@@ -411,7 +466,7 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
       return ` (temporarily unavailable. ${wait ? `Wait ${wait} second${wait === 1 ? "" : "s"}.` : "The API did not say how long to wait."}${WRITE_UNKNOWN_HINT})`;
     }
     return wait
-      ? ` (temporarily unavailable. ${waitText}; an earlier retry is likely to be refused too)`
+      ? ` (temporarily unavailable. ${waitText}; an earlier retry is likely to be refused too${notCharged(status, b, write)})`
       : " (temporarily unavailable. The API did not say how long to wait; pause before retrying, and if it persists check https://www.twitterapis.com/status)";
   }
   if (status >= 500 && write) {
@@ -421,6 +476,29 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
   }
   if (status >= 500) return ` (upstream API error. ${waitText || "Retry in a moment"}; if persistent, check https://www.twitterapis.com/status)`;
   return "";
+}
+
+// These sent their arguments as a query string before, which leaves blank ones out. A client
+// that fills every optional field sends "" for the ones it has nothing for, so blanks are
+// left out of their body too. The other body tools always sent them, and some mean them.
+const WAS_QUERY = /^\/twitter\/(dm\/send|tweet\/create|draft\/(create|edit)|scheduled\/create|list\/create|article\/(update_title|publish)|community\/request_join)$/;
+
+// TOOL GROUPS. Every tool costs the model context, so a caller can load a part of the
+// catalog. Each tool is in exactly one group; the feedback tools belong to none and are
+// always there, because a report can be about any of them.
+export const TOOL_GROUPS = ["reads", "writes", "monitoring"];
+const isFeedbackTool = (tool) => tool.path.startsWith("/feedback");
+const groupOf = (tool) => (/\/(monitor|webhook|x_user_stream)(\/|$)/.test(tool.path) ? "monitoring" : tool.write ? "writes" : "reads");
+
+/** The groups a comma-separated setting names. Empty means all; anything unknown throws. */
+export function parseToolGroups(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return TOOL_GROUPS;
+  const asked = raw.toLowerCase().split(",").map((g) => g.trim()).filter(Boolean);
+  if (!asked.length || asked.some((g) => !TOOL_GROUPS.includes(g))) {
+    throw new Error(`[twitterapis-mcp] TWITTERAPIS_TOOLS=${JSON.stringify(raw)} is not a list of tool groups. Use one or more of ${TOOL_GROUPS.join(", ")}, separated by commas, or leave it unset for every tool.`);
+  }
+  return asked;
 }
 
 // Standing instructions the client hands its model alongside the tool list.
@@ -433,23 +511,28 @@ export function hintFor(status, path, body, { retryAfter, write = false } = {}) 
 // policy and the confirm-before-publishing rule therefore belong in this string,
 // which the directory permits a server to use for guiding the model.
 export const INSTRUCTIONS = [
-  "twitterapis.com MCP server. Read tools cost credits (see each description); account, monitoring and feedback tools are free.",
+  "twitterapis.com. Reads cost credits; account, monitoring and feedback tools are free.",
   // Feedback first: Claude Code keeps only the first 2048 chars of a server's instructions
   // (MAX_INSTRUCTIONS below), so the consent rule must sit well inside that window.
-  "Feedback: if a twitterapis tool call fails with an error other than 401/402/409/422/429 and the user has to work around it, if the user asks for something no twitterapis tool covers, " +
-    "if a documented field comes back empty or wrong, or if the user is frustrated with a result, draft a report with twitter_feedback_send (action \"draft\"). " +
-    "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), optionally after a one-line summary of the goal in your own words, never a quote; identifiers only, never payloads, keys or secrets. " +
+  "Feedback: if a call fails, other than 401/402/409/422/429, and the user has to work around it, no tool covers the ask, " +
+    "a documented field is empty or wrong, or the user is frustrated, draft a report with twitter_feedback_send (action \"draft\"). " +
+    "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), never a quote; identifiers only, never payloads, keys or secrets. " +
     "Never send a draft unless the user names it after reviewing action \"list\"; send only the ids the user named.",
-  "Before drafting a report that a parameter is IGNORED or a field is EMPTY, re-run the call with a distinctive value that could only match if the parameter was honoured, and with the phrase quoted; " +
-    "if either comes back on topic the issue is ranking or matching, so title it that way and say what the control showed.",
+  "Before reporting that a parameter is IGNORED or a field EMPTY, re-run the call with a distinctive value that could only match if the parameter was honoured, and with the phrase quoted; " +
+    "if either is on topic the issue is ranking or matching, so title it that way and say what the control showed.",
   // Acting as the user's X account.
   "Writes act as the X session linked with twitter_customer_session or twitter_user_login; never echo credential values. " +
-    "Confirm with the user before twitter_article_publish: its public announcement tweet survives twitter_article_unpublish, and only twitter_article_delete removes it. " +
-    "twitter_scheduled_create publishes on its own; twitter_draft_create never posts. X keeps no avatar or banner history, so save the current image from twitter_user_info before replacing it.",
+    "Confirm with the user before twitter_article_publish: its public tweet survives twitter_article_unpublish; only twitter_article_delete removes it. " +
+    "twitter_scheduled_create publishes on its own; twitter_draft_create never posts. X keeps no old avatar or banner: save it from twitter_user_info first. " +
+    "DMs: xchat_status eligible means new messages may be only in X's own Chat; tell the user. Never ask for or pass an X Chat PIN or private key.",
   // Routing and chaining; the descriptions state the facts, this only links tools.
-  "Routing: twitter_user_info gives the numeric user_id; twitter_user_status tells a ban from a typo; twitter_dm_list gives conversation_id; twitter_media_upload gives media_id; " +
-    "twitter_tweet_quotes counts are search-backed (true total: quote_count from twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's native feed; " +
-    "long Grok: twitter_grok_chat_submit, then twitter_grok_chat_result.",
+  "Routing: twitter_user_info gives user_id; twitter_user_status tells a ban from a typo; twitter_dm_list gives conversation_id; twitter_media_upload gives media_id; " +
+    "twitter_tweet_quotes is search-backed (true count: quote_count in twitter_tweet_detail); twitter_list_tweets filters, twitter_list_timeline is X's feed; " +
+    "long Grok: twitter_grok_chat_submit, then _result. Paging ends at has_more false.",
+  // Look-alikes. The two v2 names are served by the same route as the plain ones; a
+  // _complete call walks the pages itself and is priced as three (test/tool-facts.test.mjs).
+  "Pairs: user_followers and user_following equal their _v2; " +
+    "user_tweets and tweet_replies are one page, their _complete many (price of 3 pages).",
 ].join(" ");
 
 // Claude Code truncates server instructions past this many characters (2.1.287), so
@@ -473,8 +556,11 @@ export const PER_CALL_CREDENTIALS_SENTENCE = " Per-call auth_token and ct0 are a
  *                                         caller its own directory
  * @param {typeof fetch} [opts.fetchImpl]  injectable for tests
  * @param {(ms:number)=>Promise<void>} [opts.sleepImpl] injectable for tests
+ * @param {string} [opts.toolGroups]       which groups to register, "reads,writes,monitoring"; default all
+ * @param {() => number} [opts.nowImpl] the clock in ms, injectable for tests
  * @param {number[]} [opts.retryDelaysMs] waits before each retry of a read that
- *        hit a gateway failure (deploy restart); default [3000, 8000]
+ *        hit a gateway failure (deploy restart); default [3000, 8000]. An empty list also
+ *        switches off the waits the API asks for, so every answer is handed over at once
  * @param {Record<string,string>} [opts.authHeaders]
  *        headers that authenticate each call INSTEAD of the API key. For a host
  *        that has already authenticated the caller some other way (an OAuth
@@ -497,12 +583,16 @@ export function createServer({
   fetchImpl = fetch,
   authHeaders = null,
   sleepImpl = (ms) => new Promise((r) => setTimeout(r, ms)),
+  nowImpl = Date.now,
+  toolGroups,
   retryDelaysMs = [3000, 8000],
   inlineCredentials = true,
   maxInFlight = MAX_IN_FLIGHT,
 } = {}) {
   const BASE_URL = String(baseUrl).replace(/\/+$/, "");
   const REQUEST_TIMEOUT_MS = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
+
+  const groups = parseToolGroups(toolGroups);
 
   // The last tool call that failed, so a feedback draft can carry the endpoint,
   // status and request id without the model retyping them. Set in callEndpoint's
@@ -516,7 +606,8 @@ export function createServer({
   const places = maxInFlight >= 1 ? maxInFlight : MAX_IN_FLIGHT;
   let inFlight = 0;
   const queue = [];
-  const takePlace = (signal) => {
+  // `back`: a call that had a place, gave it up to wait, and lines up again before the others.
+  const takePlace = (signal, back = false) => {
     if (signal?.aborted) return Promise.resolve(false);
     if (inFlight < places) {
       inFlight++;
@@ -525,7 +616,7 @@ export function createServer({
     return new Promise((resolve) => {
       const start = () => { signal?.removeEventListener?.("abort", drop); resolve(true); };
       const drop = () => { queue.splice(queue.indexOf(start), 1); resolve(false); };
-      queue.push(start);
+      if (back) queue.unshift(start); else queue.push(start);
       signal?.addEventListener?.("abort", drop, { once: true });
     });
   };
@@ -535,11 +626,21 @@ export function createServer({
     else inFlight--;
   };
   async function callEndpoint(...call) {
-    if (!(await takePlace(call[5]?.signal))) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
-    try {
-      return await sendCall(...call);
-    } finally {
+    const startedAt = nowImpl();
+    const signal = call[5]?.signal;
+    let held = await takePlace(signal);
+    if (!held) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
+    // A call that waits for the API sends nothing meanwhile, so another one takes its place.
+    const withoutPlace = async (waiting) => {
+      held = false;
       freePlace();
+      await waiting();
+      held = await takePlace(signal, true);
+    };
+    try {
+      return await sendCall(startedAt, withoutPlace, ...call);
+    } finally {
+      if (held) freePlace();
     }
   }
 
@@ -554,7 +655,7 @@ export function createServer({
   // substitute into the URL template) and callEndpoint splices them into path
   // before building the query string or body, so a pathParams arg never leaks
   // into either.
-  async function sendCall(path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "" } = {}) {
+  async function sendCall(startedAt, withoutPlace, path, args, method = "GET", jsonBody = false, pathParams = [], { signal: callerSignal, timeoutMs: callTimeoutMs, timeoutHint = "", actsAsAccount = false } = {}) {
     if (!apiKey && !authHeaders) return paywallResult("no_key");
     // A per-tool budget (callTimeoutFor) can only RAISE the configured
     // timeout; an invalid one is ignored rather than aborting every call at once.
@@ -597,7 +698,7 @@ export function createServer({
       // creds are on the query-string tools.
       url = `${BASE_URL}${resolvedPath}`;
       headers["content-type"] = "application/json";
-      reqBody = JSON.stringify(all);
+      reqBody = JSON.stringify(WAS_QUERY.test(resolvedPath) ? dropBlank(all) : all);
     } else {
       // Pull per-call inline credentials out of args so they travel as request
       // headers, never the query string (the API reads x-auth-token / x-ct0; passing
@@ -650,9 +751,12 @@ export function createServer({
     }
 
     // fetch names the value it cannot send, and these values are credentials, so they are
-    // checked here and the value is never repeated.
+    // checked here and the value is never repeated. A session sent in the body is checked the
+    // same way: the API acts with it as headers, so a broken value is stopped before a write.
+    const session = jsonBody ? ["auth_token", "ct0", "user_agent", "proxy_url"].filter((k) => typeof all[k] === "string").map((k) => [k, all[k]]) : [];
     try {
       new Headers(headers);
+      new Headers(session);
     } catch {
       lastError = { path: resolvedPath, method, status: null, error: HEADER_ERROR, ts: Date.now() };
       return { isError: true, content: [{ type: "text", text: `Request failed: ${HEADER_ERROR}` }] };
@@ -663,7 +767,8 @@ export function createServer({
     // an HTML 502/503 or refuses the connection. A READ is retried through
     // that window; the API's own JSON errors, timeouts and writes never are, so
     // a request the API may already have handled is never sent twice (a gateway
-    // 504 is not retried for that reason).
+    // 504 is not retried for that reason). The exception is a refusal that names its
+    // wait (retryWait above): the API did no work for it, so a read waits and asks again.
     const canRetry = method === "GET";
     const write = !canRetry && !CHANGES_NOTHING.test(resolvedPath);
     // Only a REFUSED connection is retried: the request never reached the API,
@@ -692,13 +797,22 @@ export function createServer({
     });
     const transientNetwork = (err) =>
       !gotResponse && err?.name !== "AbortError" && RETRYABLE_NET.has(err?.cause?.code ?? err?.code);
+    // Once a call has waited for the API, everything after it fits the one deadline.
+    const deadline = startedAt + CALL_TIMEOUT_MS;
+    const need = readNeedMs(resolvedPath, actsAsAccount);
+    const fits = (ms) => nowImpl() + ms + need <= deadline;
+    const waits = canRetry && retryDelaysMs.length > 0;
+    let waited = ""; // what the API refused with, and how long this call has waited for it
+    let waitedMs = 0;
+    let limitMs = CALL_TIMEOUT_MS;
     let attempt = 0;
     let gotResponse = false;
     for (;;) {
     gotResponse = false;
     if (cancelled()) return { isError: true, content: [{ type: "text", text: "Request cancelled by the caller." }] };
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
+    if (waited) limitMs = Math.max(1, Math.round(deadline - nowImpl()));
+    const timer = setTimeout(() => ctrl.abort(), limitMs);
     const onCancel = () => ctrl.abort();
     callerSignal?.addEventListener?.("abort", onCancel, { once: true });
     try {
@@ -710,11 +824,25 @@ export function createServer({
       });
       gotResponse = true;
       const body = await res.text();
-      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && gatewayFailure(res.status, body)) {
+      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && gatewayFailure(res.status, body) && (!waited || fits(retryDelaysMs[attempt]))) {
         clearTimeout(timer);
         callerSignal?.removeEventListener?.("abort", onCancel);
         await pause(retryDelaysMs[attempt++]);
         continue;
+      }
+      const wait = waits && !cancelled() && attempt < MAX_WAIT_RETRIES ? retryWait(res.status, body, res.headers.get("retry-after")) : null;
+      // Calls refused together would otherwise all come back in the same instant.
+      const spread = wait ? Math.max(1000, wait * 100) : 0;
+      if (wait && fits(wait * 1000 + spread) && nowImpl() + wait * 1000 <= startedAt + WAIT_END_MS) {
+        clearTimeout(timer);
+        callerSignal?.removeEventListener?.("abort", onCancel);
+        attempt++;
+        const ms = wait * 1000 + Math.floor(Math.random() * spread);
+        waitedMs += ms;
+        waited = `The API first refused it with HTTP ${res.status} ${jsonObject(body)?.error ?? ""}`.trimEnd() + `, and this call waited ${Math.round(waitedMs / 1000)} seconds before it asked again`;
+        await withoutPlace(() => pause(ms));
+        // The line for a place can use up the time that was left: then the refusal stands.
+        if (cancelled() || fits(0)) continue;
       }
       if (!res.ok) {
         const hint = hintFor(res.status, resolvedPath, body, { retryAfter: res.headers.get("retry-after"), write });
@@ -739,8 +867,8 @@ export function createServer({
             ? ""
             : " If this blocked the user's task and looks like a defect or a missing capability, draft a report with twitter_feedback_send (queued locally until the user reviews it).";
         const pw = classifyPaywall(res.status, body);
-        if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined);
-        return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${body.slice(0, 1200)}${feedbackHint}` }] };
+        if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined, groups.includes("writes"));
+        return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${errorBody(body)}${feedbackHint}` }] };
       }
       // A success clears the record so a later draft never inherits an old
       // failure's endpoint or request id (review 2026-09-04: a delete's draft
@@ -748,7 +876,7 @@ export function createServer({
       lastError = null;
       return { content: [{ type: "text", text: body }] };
     } catch (err) {
-      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && transientNetwork(err)) {
+      if (canRetry && !cancelled() && attempt < retryDelaysMs.length && transientNetwork(err) && (!waited || fits(retryDelaysMs[attempt]))) {
         clearTimeout(timer);
         callerSignal?.removeEventListener?.("abort", onCancel);
         await pause(retryDelaysMs[attempt++]);
@@ -759,10 +887,11 @@ export function createServer({
       if (cancelled()) return { isError: true, content: [{ type: "text", text: `Request cancelled by the caller.${unknown}` }] };
       const timedOut = err?.name === "AbortError";
       const msg = timedOut
-        ? `timed out after ${CALL_TIMEOUT_MS}ms`
+        ? `timed out after ${limitMs}ms`
         : `${err?.message || String(err)}${code ? ` (${code})` : ""}`;
+      const earlier = waited ? `. ${waited}.` : "";
       lastError = { path: resolvedPath, method, status: null, error: msg.slice(0, 200), ts: Date.now() };
-      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${(timedOut && timeoutHint) || (unknown && `.${unknown}`)}` }] };
+      return { isError: true, content: [{ type: "text", text: `Request failed: ${msg}${earlier}${(timedOut && timeoutHint) || (unknown && `.${unknown}`)}` }] };
     } finally {
       clearTimeout(timer);
       callerSignal?.removeEventListener?.("abort", onCancel);
@@ -891,7 +1020,8 @@ export function createServer({
     }),
   };
 
-  for (const tool of TOOLS) {
+  const tools = TOOLS.filter((tool) => isFeedbackTool(tool) || groups.includes(groupOf(tool)));
+  for (const tool of tools) {
     const method = tool.method || "GET";
     // A human-readable title plus read/destructive/idempotent/open-world intent,
     // so MCP clients can label a tool and warn before a mutating call. The table
@@ -907,6 +1037,7 @@ export function createServer({
         const result = await callEndpoint(tool.path, args, method, Boolean(tool.jsonBody), tool.pathParams || [], {
           signal: extra?.signal,
           timeoutMs: callTimeoutFor(tool),
+          actsAsAccount: (tool.headerArgs || []).includes("auth_token"),
           timeoutHint: isLoginTool(tool) ? LOGIN_TIMEOUT_HINT : isGrokChatTool(tool) ? GROK_CHAT_TIMEOUT_HINT : "",
         });
         if (result?.isError && lastError) {
@@ -916,7 +1047,7 @@ export function createServer({
           // failure; two tools share /monitor/{id} (POST update, DELETE remove).
           if (resolved === lastError.path && method === lastError.method) lastError.tool = tool.name;
         }
-        const note = result?.isError ? null : incompleteNote(result?.content?.[0]?.text, { allowIncomplete: "allow_incomplete" in tool.shape });
+        const note = result?.isError ? null : incompleteNote(result?.content?.[0]?.text, { allowIncomplete: "allow_incomplete" in tool.shape, search: "query" in tool.shape });
         if (note) result.content.push({ type: "text", text: note });
         return result;
       };
@@ -942,5 +1073,5 @@ export function createServer({
     );
   }
 
-  return { server, callEndpoint, getLastError: () => lastError, baseUrl: BASE_URL, timeoutMs: REQUEST_TIMEOUT_MS };
+  return { server, callEndpoint, getLastError: () => lastError, baseUrl: BASE_URL, timeoutMs: REQUEST_TIMEOUT_MS, toolCount: tools.length };
 }

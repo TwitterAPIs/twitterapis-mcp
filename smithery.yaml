@@ -31,6 +31,13 @@ startCommand:
         description: >-
           Per-request timeout in milliseconds. Raise it if you page through
           large follower lists on a slow connection.
+      twitterapisTools:
+        type: string
+        title: Tool groups
+        description: >-
+          Which groups of tools to load, separated by commas: reads, writes,
+          monitoring. Leave it as it is to load every tool.
+        default: reads,writes,monitoring
   commandFunction: |-
     (config) => ({
       command: 'node',
@@ -38,6 +45,7 @@ startCommand:
       env: {
         TWITTERAPIS_KEY: config.twitterapisKey,
         ...(config.twitterapisBaseUrl ? { TWITTERAPIS_BASE_URL: config.twitterapisBaseUrl } : {}),
-        ...(config.twitterapisTimeoutMs ? { TWITTERAPIS_TIMEOUT_MS: String(config.twitterapisTimeoutMs) } : {})
+        ...(config.twitterapisTimeoutMs ? { TWITTERAPIS_TIMEOUT_MS: String(config.twitterapisTimeoutMs) } : {}),
+        ...(config.twitterapisTools ? { TWITTERAPIS_TOOLS: config.twitterapisTools } : {})
       }
     })

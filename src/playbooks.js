@@ -32,7 +32,11 @@
 // for a URI the caller asked for by name, so it names tools freely, the way the
 // server instructions do.
 
+import { TOOLS } from "./tools.js";
+
 export const PLAYBOOK_MIME = "text/markdown";
+// Counted, so the text cannot drift from the catalog.
+const SESSION_TOOLS = TOOLS.filter((t) => (t.headerArgs || []).includes("auth_token")).length;
 
 // ── Playbooks ────────────────────────────────────────────────────────────────
 
@@ -158,7 +162,7 @@ who is actually listening.
 ## Reach
 
 7. \`twitter_audience_summary\` for the aggregate read of the follower base.
-8. \`twitter_user_verified_followers\` and \`twitter_user_followers_v2\` for who
+8. \`twitter_user_verified_followers\` and \`twitter_user_followers\` for who
    those followers are. Page to a null cursor before quoting any share, because a
    share computed on one page is a share of that page.
 9. \`twitter_followers_you_know\` for overlap with your own graph. This one acts
@@ -181,7 +185,7 @@ are two observation windows and do not divide into each other.
 const LINK_X_ACCOUNT = `# Link an X account
 
 Writes and account-only reads (likes, bookmarks, DMs, home timeline, follow, post)
-act as a real X account. Of the catalog's tools, 47 run as the caller's linked
+act as a real X account. Of the catalog's tools, ${SESSION_TOOLS} run as the caller's linked
 account and the rest are public reads that need only the API key. This is the
 sequence that gets one linked, and the states it can end in.
 
@@ -258,9 +262,9 @@ without an error is weaker evidence than the stored state.
 
 ## What a linked session unlocks
 
-The 48 tools that act as the account: posting and deleting, liking, reposting,
-bookmarking and following with their inverses, DMs, drafts, scheduled posts,
-articles, list creation and membership, profile, avatar and banner updates,
+The ${SESSION_TOOLS} tools that act as the account: posting and deleting, liking, reposting,
+bookmarking and following with their inverses, pinning, DMs, drafts, scheduled
+posts, articles, communities, list creation and membership, profile, avatar and banner updates,
 media upload, the home timeline, the bookmark list, folders and bookmark search,
 the block and mute lists, Grok chat and config, and followers-you-know.
 
@@ -292,17 +296,16 @@ already in the catalog.
 2. **At login.** \`twitter_user_login\` takes the same two, and the login itself
    is driven through the proxy, so the cookies are minted from the address they
    will later be used from.
-3. **Per call, together with cookies.** 45 of the 52 session tools take
+3. **Per call, together with cookies.** 37 of the 53 session tools take
    \`auth_token\`, \`ct0\`, \`proxy_url\` and \`user_agent\` directly and send them as
-   request headers rather than in the URL. This route is all or nothing: the
-   headers are attached only when BOTH \`auth_token\` and \`ct0\` are present in
-   the same call. A \`proxy_url\` passed on its own is dropped, and the call
-   leaves over whatever the stored session or the shared address would have used,
-   with no error. So this route is for acting as a different account on one call,
-   not for changing the proxy of the account already linked. The seven remaining
-   session tools (the profile, avatar and banner updates, media upload, the
-   article content update and the two Grok chat tools) send their arguments in
-   the request body instead.
+   request headers rather than in the URL. The other sixteen (sending a DM,
+   creating a post, creating or editing a draft, scheduling a post, creating a
+   List, asking to join a community, the profile, avatar and banner updates,
+   media upload, publishing an article, its title and its content, and the two
+   Grok chat tools) send them in the request body. Both cookies have to be there
+   to act as another account; one of them alone is not used. A \`proxy_url\` is
+   sent even without them: a write then leaves through that proxy while still
+   acting as your linked account, and a read ignores it, with no error.
 
 A hosted deployment can hide the per-call arguments, in which case routes 1 and 2
 are the only ones available.

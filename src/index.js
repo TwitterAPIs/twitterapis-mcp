@@ -16,12 +16,12 @@
 //   TWITTERAPIS_KEY        required. Your key from https://www.twitterapis.com/signup
 //   TWITTERAPIS_BASE_URL   optional. Defaults to https://api.twitterapis.com
 //   TWITTERAPIS_TIMEOUT_MS optional. Per-request timeout (default 30000)
+//   TWITTERAPIS_TOOLS      optional. Tool groups to load (default reads,writes,monitoring)
 //
 // Run:  npx -y @twitterapis/mcp@latest   (stdio transport)
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { TOOLS } from "./tools.js";
-import { createServer, hintFor, DEFAULT_BASE_URL, DEFAULT_TIMEOUT_MS } from "./server.js";
+import { createServer, hintFor, parseToolGroups, DEFAULT_BASE_URL, DEFAULT_TIMEOUT_MS } from "./server.js";
 
 // Re-exported so existing importers of the entry point keep working.
 export { hintFor };
@@ -67,17 +67,28 @@ if (!API_KEY) {
   );
 }
 
+// A misspelled group stops the start: loading nothing, or everything, would look like a
+// server that lost its tools. No stack trace, the sentence is the whole message.
+const TOOL_SETTING = process.env.TWITTERAPIS_TOOLS;
+try {
+  parseToolGroups(TOOL_SETTING);
+} catch (err) {
+  console.error(err.message);
+  process.exit(1);
+}
+
 async function main() {
-  const { server, baseUrl } = createServer({
+  const { server, baseUrl, toolCount } = createServer({
     apiKey: API_KEY,
     baseUrl: BASE_URL,
     timeoutMs: REQUEST_TIMEOUT_MS,
     feedbackEnv: process.env,
+    toolGroups: TOOL_SETTING,
   });
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // Logs go to stderr so they never corrupt the stdio JSON-RPC stream.
-  console.error(`[twitterapis-mcp] ready · ${TOOLS.length} tools · base ${baseUrl}`);
+  console.error(`[twitterapis-mcp] ready · ${toolCount} tools · base ${baseUrl}`);
 }
 
 main().catch((err) => {

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.34.0 (2026-12-30)
+
+121 tools: 71 reads and 50 writes, one of them new. A read now waits when the API asks for it, an unfinished answer says how to go on, and the text you write to X never travels in a URL.
+
+### Added
+
+- **`twitter_community_request_join`** asks to join a community whose moderators approve new members, at $0.0008 per call. The status `requested` is not membership: a moderator approves or declines later. A repeat usually answers 409 `already_requested`, but can be accepted and billed again. A join refused with 409 `join_requires_approval` now names this tool.
+- **A read waits for the time the API asks for.** On a 503 `no_capacity`, or a 429 that names its wait, a read waits (with a small random spread) and tries again, at most twice, when the time left in the call's own timeout after the wait is what such a read usually needs. Otherwise the error states the seconds at once and, where the API's answer shows it, that the call was not charged. With the default timeout of 30 seconds that means short waits on ordinary reads; a search, a profile by id, a many-page read or a read as the linked account can need nearly all of those 30 seconds, so it waits only when `TWITTERAPIS_TIMEOUT_MS` is higher. No wait ends later than 45 seconds into a call, a call that waits leaves its place to another one, and a slow answer can still run out of time after a wait: the timeout then names the refusal that came first. A host that passes `retryDelaysMs: []` gets no waits. A write, an empty balance and a used-up plan are never retried, and a cancel ends a wait at once.
+- **`allow_incomplete` on `twitter_tweet_quotes` and `twitter_user_tweets`**, as on the two search tools: `"false"` ends the call in an unbilled error with a wait instead of returning a page marked incomplete.
+- **The X Chat fields of the DM tools are described.** From 1 January 2027 UTC X moves one-to-one chats to encrypted X Chat when both accounts have it, and new messages in a moved chat are not in the DM reads. `twitter_dm_list` and `twitter_dm_conversation` now say what `account_has_xchat`, `xchat_status` and `xchat_note` mean, and `twitter_dm_send` says that a refusal is a 403 or a 422, is not billed and can carry `xchat_note`. No tool takes an X Chat PIN or private key.
+- **`TWITTERAPIS_TOOLS`** loads only the groups you name: `reads`, `writes`, `monitoring`. Unset loads every tool, as before. A name that is not a group stops the server with a message.
+- **Which of two similar tools to use** is stated for followers, following, user tweets and tweet replies, in the server instructions and the README.
+
+### Changed
+
+- **`twitter_dm_send`, `twitter_create_tweet`, `twitter_draft_create`, `twitter_draft_edit`, `twitter_scheduled_create`, `twitter_list_create`, `twitter_article_update_title` and `twitter_article_publish` send their fields in a JSON body.** The text used to be part of the URL, and a URL ends up in access logs. The arguments are the same, and blank ones are left out as before.
+- **The note beside an unfinished answer** says what the page holds and what to do next: continue with `next_cursor`, or split the search into shorter time windows. It reads `page_limit`, the new name for the reason `sample`, and shows the API's `incomplete_hint`. An empty list marked unfinished no longer reads as "there are none".
+- **`twitter_user_tweets`** says that at busy times a page can hold the account's own posts only, at the same price, with `coverage` `unknown` and a `coverage_hint`. Its `next_cursor` goes on with older posts on this tool only. `allow_incomplete: "false"` ends the call in an unbilled error instead of such a page too, and the note beside such a page says the same.
+- **`twitter_user_followers_v2` and `twitter_user_following_v2`** are described as what they are: the same accounts, fields, cursor and price as the plain names.
+
+### Fixed
+
+- **Values that look like credentials are taken out of a feedback report**, before a draft is stored and again before it is sent: API keys, bearer tokens and JWTs, `auth_token` and `ct0` values, cookies, passwords, TOTP secrets and proxy logins, also when they are percent-encoded. The result says how many went. The check knows common shapes, not every one, so look at the draft before you send it.
+- **`twitter_list_add_member` and `twitter_list_remove_member`** no longer call a null `member_count` a failed write. `ok` says whether the write applied.
+- **`twitter_monitor_webhook_list`** names the `paused` status and its reasons, and says that a redrive resumes the webhook.
+- **`twitter_community_join` and `twitter_community_leave`** say that the membership is read before anything is sent, and name `join_request_pending`. Leaving an approval community no longer reads as final: a new request to join can be sent.
+- **The error of a refused DM or post keeps its reason.** A long message, echoed first, could push the reason and `xchat_note` past the cut.
+- **When a list is finished.** `has_more` `false` is the end: on some lists, such as followers, `next_cursor` stays set on the last page. The README, the server instructions, `twitter_list_followers` and `twitter_community_members` now say so, and the note beside an unfinished answer no longer says to continue there. `twitter_article_list`, `twitter_trend_story` and `twitter_feedback_list` send no `has_more` and end with a null `next_cursor` or a page with no rows.
+- **The proxy playbook** said a `proxy_url` without the cookie pair is dropped. It is sent: a write leaves through it as your linked account, and a read ignores it.
+- **The missing-session error** counts the account tools from the catalog, and says that the linking tools are in the `writes` group when `TWITTERAPIS_TOOLS` left them out.
+- **The README** no longer points a caller with a 429 at a longer timeout.
+
 ## 0.33.0 (2026-12-26)
 
 120 tools: 71 reads and 49 writes. One tool removed, one new parameter on two tools, and calls that used to be sent with a mistake in them are now refused before they are sent.

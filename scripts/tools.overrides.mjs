@@ -36,7 +36,8 @@
 //     open the corresponding route handler in products/twitterapis-backend and
 //     check whether it reads `c.req.json()` directly (needs jsonBody:true here)
 //     or goes through resolveBodyParam/similar dual-mode query-or-body helper
-//     (jsonBody can stay unset). Getting this wrong is NOT caught by any test
+//     (jsonBody can stay unset, unless an arg is text a customer wrote: that
+//     belongs in the body, never in a URL). Getting this wrong is NOT caught by any test
 //     in THIS repo -- gen-tools.mjs and catalog-identity.mjs only check internal
 //     consistency, never whether jsonBody actually matches what the backend
 //     reads. Incident 2026-08-16: 5 tools (twitter_monitor_create/update,
@@ -47,6 +48,13 @@
 //     that happened to trace one call path all the way into the sibling repo.
 //     Verify with a REAL live call (see test/smoke.mjs for the pattern), not
 //     just by reading the route -- a static read is a hypothesis, not proof.
+
+// Same argument, same handler function (allowIncomplete) on the search-backed reads.
+const ALLOW_INCOMPLETE = {
+  name: "allow_incomplete", enum: ["true", "false"], required: false,
+  describe:
+    "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400.",
+};
 
 /** Reusable arg runs. A tool references one as the string "@NAME". */
 export const ARG_GROUPS = {
@@ -150,9 +158,7 @@ export const ARG_GROUPS = {
     { name: "cursor",
       describe:
         "Opaque cursor from a previous response's next_cursor; absent, the first page is returned." },
-    { name: "allow_incomplete", enum: ["true", "false"], required: false,
-      describe:
-        "\"true\" (default) returns a page marked incomplete when that is all there is. With \"false\" the call ends in an unbilled 503 with a wait instead; an empty page is still returned. Any other value is a 400." },
+    ALLOW_INCOMPLETE,
   ],
   // Either-or account reference. The spec marks username required on most of
   // these endpoints because it documents the common call; the catalog accepts
@@ -214,7 +220,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_advanced_search",
     endpoint: "/tweet/advanced_search",
     description:
-      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
+      "Searches recent tweets with X's advanced-search operators: from:, to:, since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, min_retweets:N, filter:links, -filter:replies, lang:en, and free text. Returns tweet text, author info, engagement metrics and a pagination cursor. product='Latest' (the default when omitted) gives chronological results; 'Top' is engagement-ranked. Example queries: 'AI agents min_faves:100', 'from:openai filter:links since:2024-01-01', '#buildinpublic -filter:replies lang:en'. A page with incomplete true holds part of the matching posts: incomplete_reason is page_limit (older name: sample) or upstream_soft_limit, and incomplete_hint, when sent, says how to get more.",
     args: [
       { name: "query",
         describe:
@@ -374,10 +380,13 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_tweets",
     endpoint: "/user/tweets",
     description:
-      "Returns a user's recent posting timeline, cursor-paginated further back. The endpoint does not filter server-side, so the response routinely includes retweets and replies alongside original posts. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end.",
+      "Returns a user's recent posting timeline, cursor-paginated further back. One call returns one page. A first page read by username can be marked incomplete: it then holds part of the newest posts, without replies and reposts. At busy times a page can hold the account's own posts only, at the same price: coverage is \"unknown\", coverage_hint says how to get reposts too, and next_cursor then goes on with older posts on this endpoint only. Any other page includes retweets and some replies. Every item carries is_retweet, is_reply and is_quote booleans, and author.username names who wrote it (a retweet's retweeted_tweet holds the original author). Returns tweet text, id, timestamp and engagement metrics. X's profile timeline serves roughly the newest 800 to 900 posts, so when it ends short of the account's own post total the last page may carry coverage \"unknown\", coverage_hint (an advanced search query that reaches the older posts) and timeline_end.",
     args: [
       "@USER_REF",
       "@PAGINATION",
+      { name: "allow_incomplete", enum: ["true", "false"], required: false,
+        describe:
+          "\"true\" (default) can return a first page marked incomplete, or a page of own posts only, when a full one cannot be read right now. With \"false\" the call ends in an unbilled 503 or 429 with a wait instead. Any other value is a 400." },
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -429,7 +438,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_mentions",
     endpoint: "/user/mentions",
     description:
-      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true is only part of the matches: incomplete_reason is upstream_soft_limit, or sample (some of the matches, with some fields null).",
+      "Returns recent public tweets that mention (@ tag) a user, found with the to: search operator, with author info and metrics, cursor-paginated. Covers brand mentions, replies directed at an account, and public conversations about a person. A page with incomplete true holds part of the matching posts: incomplete_reason is page_limit (older name: sample) or upstream_soft_limit, and incomplete_hint, when sent, says how to get more.",
     args: [
       { name: "username",
         describe:
@@ -481,7 +490,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_followers_v2",
     endpoint: "/user/followers_v2",
     description:
-      "Lists a user's followers in the v2 response shape: richer profile fields and more reliable cursoring for deep follower lists. Takes a username or user_id.",
+      "Lists the accounts that follow a user. Same accounts, fields, cursor and price as the followers endpoint without v2; kept for code written against this path. Takes a username or user_id.",
     args: [
       "@USER_REF",
       "@FOLLOWERS_COUNT",
@@ -493,7 +502,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_user_following_v2",
     endpoint: "/user/following_v2",
     description:
-      "Lists the accounts a user follows in the v2 response shape: richer profile fields and more reliable cursoring for deep following lists. Takes a username or user_id.",
+      "Lists the accounts a user follows. Same accounts, fields, cursor and price as the following endpoint without v2; kept for code written against this path. Takes a username or user_id.",
     args: [
       "@USER_REF",
       "@PAGINATION",
@@ -540,7 +549,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_tweet_replies",
     endpoint: "/tweet/replies",
     description:
-      "Returns replies to a specific tweet, each with author, text and metrics, cursor-paginated. Covers the conversation under a tweet, its sentiment, and notable responses. A first page short of the post's reply_count with nothing left to follow, empty while X still holds a cursor, or empty with no post and no reason carries complete false and stop_reason: upstream_stopped (X sent no more), upstream_error or budget_exhausted. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false.",
+      "Returns replies to a specific tweet, each with author, text and metrics, cursor-paginated. One call returns one page. Covers the conversation under a tweet, its sentiment, and notable responses. A first page short of the post's reply_count with nothing left to follow, empty while X still holds a cursor, or empty with no post and no reason carries complete false and stop_reason: upstream_stopped (X sent no more), upstream_error or budget_exhausted. A post gone for everyone (no such post, deleted, or its account suspended, protected or no longer existing) is a 404 not_found unless X still leaves a cursor, which is followed; any other unavailable answer is a 200 with complete false.",
     args: [
       "@TWEET_REF",
       "@CURSOR",
@@ -603,7 +612,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_tweet_quotes",
     endpoint: "/tweet/quotes",
     description:
-      "Lists the tweets that QUOTE a specific tweet, cursor-paginated as full tweet objects, so each carries the commentary attached rather than just a number. A plain retweet carries no text and a reply is not a quote, so neither appears here. The endpoint is SEARCH-BACKED: X exposes no dedicated quote-tweets operation, so it runs the query quoted_tweet_id:<id> against X's search index. The returned 'count' is how many quotes this search returned, not the tweet's true total; the authoritative total is 'quote_count' on the tweet object, and the two differ because of index lag and because deleted, protected, suspended and region-withheld quotes are absent from search. Every response carries 'source' (\"search\"), 'search_query' (the exact query sent), and 'quote_matched' (how many returned tweets demonstrably quote the requested id). quote_matched equal to count means every row is genuine; quote_matched 0 on a NON-EMPTY page means X stopped honouring the operator and the rows are unrelated to the tweet. An empty first Top page is served from Latest instead of reading as zero quotes: the response then says product_used \"Latest\" and top_fallback true, and its next_cursor pages that Latest list. Search does not return every quote for some accounts, so a page can be empty with has_more false while the tweet has quotes; every response therefore also carries 'quote_count' (the tweet's real total, null when it could not be read or read as 0) and 'coverage': \"complete\" (the search ended on its first page holding at least quote_count rows), \"partial\" (it ended with fewer, plus a 'coverage_hint'; the rest were withheld by search) or \"unknown\" (more pages to walk, a later page, or no total). Count 0 with coverage \"partial\" means quotes exist that search withheld. X serves at most 20 quotes per page, so count above 20 is clamped to 20; 'requested_count' and 'effective_count' echo it. Page with next_cursor for more.",
+      "Lists the tweets that QUOTE a specific tweet, cursor-paginated as full tweet objects, so each carries the commentary attached rather than just a number. A plain retweet carries no text and a reply is not a quote, so neither appears here. The endpoint is SEARCH-BACKED: X exposes no dedicated quote-tweets operation, so it runs the query quoted_tweet_id:<id> against X's search index. The returned 'count' is how many quotes this search returned, not the tweet's true total; the authoritative total is 'quote_count' on the tweet object, and the two differ because of index lag and because deleted, protected, suspended and region-withheld quotes are absent from search. Every response carries 'source' (\"search\"), 'search_query' (the exact query sent), and 'quote_matched' (how many returned tweets demonstrably quote the requested id). quote_matched equal to count means every row is genuine; quote_matched 0 on a NON-EMPTY page means X stopped honouring the operator and the rows are unrelated to the tweet. An empty first Top page is served from Latest instead of reading as zero quotes: the response then says product_used \"Latest\" and top_fallback true, and its next_cursor pages that Latest list. Search does not return every quote for some accounts, so a page can be empty with has_more false while the tweet has quotes; every response therefore also carries 'quote_count' (the tweet's real total, null when it could not be read or read as 0) and 'coverage': \"complete\" (the search ended with at least quote_count rows), \"partial\" (it ended with fewer, plus a 'coverage_hint'; the rest were withheld by search) or \"unknown\" (more pages to walk, no total, or a page marked incomplete, which holds part of the quotes). Count 0 with coverage \"partial\" means quotes exist that search withheld. X serves at most 20 quotes per page, so count above 20 is clamped to 20; 'requested_count' and 'effective_count' echo it. Page with next_cursor for more.",
     args: [
       "@TWEET_REF",
       { name: "product", enum: ["Latest","Top"],
@@ -618,6 +627,7 @@ export const TOOL_OVERRIDES = [
       { name: "cursor",
         describe:
           "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page." },
+      ALLOW_INCOMPLETE,
       "@PROJECTION",
       "@PAID_PROMOTION",
     ],
@@ -649,7 +659,7 @@ export const TOOL_OVERRIDES = [
           "Max items to return for this page. Defaults to 20 and is clamped to 1-100." },
       { name: "cursor",
         describe:
-          "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page. next_cursor is null once X marks the follower list complete." },
+          "Opaque cursor from a previous response's next_cursor; absent on the first page. The list ends when has_more is false." },
       "@PROJECTION",
     ],
   },
@@ -780,7 +790,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_community_members",
     endpoint: "/community/members",
     description:
-      "Lists the member roster of an X Community, cursor-paginated, with each row carrying that member's own role in the community: 'Admin', 'Moderator' or 'Member'. Rows are { user, role }. The user object is REDUCED (id, username, name, profile_image_url, is_blue_verified, verified, is_protected) because X's roster operation sends no bio, no follower or following counts and no created_at. The role on a member ROW is not caller-relative and is returned in full, unlike the role field on the community object itself. Admins and moderators are interleaved through this list at arbitrary positions, so one page filtered by role is not a complete moderator list. Paging is a bare next_cursor with no total count from X; the list ends when members comes back empty or has_more is false.",
+      "Lists the member roster of an X Community, cursor-paginated, with each row carrying that member's own role in the community: 'Admin', 'Moderator' or 'Member'. Rows are { user, role }. The user object is REDUCED (id, username, name, profile_image_url, is_blue_verified, verified, is_protected) because X's roster operation sends no bio, no follower or following counts and no created_at. The role on a member ROW is not caller-relative and is returned in full, unlike the role field on the community object itself. Admins and moderators are interleaved through this list at arbitrary positions, so one page filtered by role is not a complete moderator list. Paging is a bare next_cursor with no total count from X; the list ends when has_more is false.",
     args: [
       { name: "community_id",
         describe:
@@ -790,7 +800,7 @@ export const TOOL_OVERRIDES = [
           "Max roster rows to return for this page. Defaults to 20 and is clamped to 1-100, so a larger number returns 100 rather than erroring." },
       { name: "cursor",
         describe:
-          "Opaque pagination cursor from a previous response's next_cursor field. Absent on the first page. Absence of next_cursor is the only end-of-list signal X gives on this operation." },
+          "Opaque cursor from a previous response's next_cursor; absent on the first page. The list ends when has_more is false." },
       "@PROJECTION",
     ],
   },
@@ -1159,7 +1169,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_dm_list",
     endpoint: "/dm/list",
     description:
-      "Lists the authenticated account's Direct Message conversations (inbox), each with the participant and its conversation_id. Requires an authenticated X session behind the API key. Read-only: sends nothing. It reads X's standard DM inbox, so conversations X has moved to end-to-end encrypted chat may not appear, and conversations still in the message-requests folder may be missing.",
+      "Lists the authenticated account's Direct Message conversations (inbox) with participants and conversation_id. Requires an authenticated X session behind the API key. Read-only. Message requests may be missing. From 1 January 2027 UTC X moves a 1:1 chat to encrypted X Chat when both accounts have it: the chat may then be missing here, and its new messages show in X's own Chat. xchat_status of each chat: eligible (both have X Chat, so it may have moved), not_eligible (one has none, so it stays here until that changes) or unknown (a group, or not known now). account_has_xchat: true, false (none seen) or null (not known, as with per-call cookies). xchat_note comes with an eligible chat.",
     args: [
       "@INLINE",
       "@PROJECTION",
@@ -1169,7 +1179,7 @@ export const TOOL_OVERRIDES = [
     name: "twitter_dm_conversation",
     endpoint: "/dm/conversation",
     description:
-      "Returns the messages in one Direct Message conversation by its conversation_id. Requires an authenticated X session behind the API key. Returns each message with sender id, time, and text, plus min_entry_id and max_entry_id for the page; max_id set to a page's min_entry_id returns the next older page. Read-only: sends nothing.",
+      "Returns the messages in one Direct Message conversation by its conversation_id. Requires an authenticated X session behind the API key. Returns each message with sender id, time, and text, plus min_entry_id (the next max_id) and max_entry_id for the page. Read-only. xchat_status: eligible (both accounts have X Chat, so X may have moved the chat, from 1 January 2027 UTC; newer messages then show only in X's own Chat, so no new one here does not prove that none came; xchat_note says so too), not_eligible (one has none, so the chat stays here until that changes) or unknown (a group, or not known now).",
     args: [
       { name: "conversation_id",
         describe:
@@ -1184,9 +1194,11 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_dm_send",
     endpoint: "/dm/send",
-    write: true,
+    // jsonBody: the text is private or not yet public, and a URL ends up in access logs.
+    // The route reads every field, the session and the proxy from the body too.
+    write: true, jsonBody: true,
     description:
-      "Sends a Direct Message as the authenticated account to a recipient's numeric user id (recipient_id) with the message text. Requires an authenticated X session with write capability behind the API key; X soft-blocks writes from datacenter IPs, and a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A write X refuses for good is a 422, not billed.",
+      "Sends an ordinary, unencrypted Direct Message as the authenticated account to a recipient's numeric user id. Requires an authenticated X session with write capability behind the API key; a residential proxy_url makes delivery more reliable. Returns message_id and conversation_id. Delivers a real DM and is not silently reversible. A refused send is not billed: usually 403 with reason not_authorized, else 422. A chat X moved to encrypted X Chat has no error code of its own. When both accounts have X Chat, the refusal can add xchat_status eligible and xchat_note, which says how to go on; the recipient's message settings can be the cause too. Takes no X Chat PIN or private key.",
     args: [
       { name: "recipient_id",
         describe:
@@ -1201,7 +1213,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_create_tweet",
     endpoint: "/tweet/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Posts a new tweet as the authenticated account. reply_to posts it as a reply, quote as a quote-tweet. It publishes publicly and is not silently reversible; removal is a separate delete. Requires an authenticated X session with write capability behind the API key. Returns the new tweet_id and url. A write X refuses for good is a 422, not billed.",
     args: [
@@ -1303,7 +1315,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_draft_create",
     endpoint: "/draft/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Saves a PRIVATE draft tweet on the authenticated account. Nothing is posted and nobody can see it: the draft lands in X's own composer under Drafts until a person publishes or deletes it. Requires an authenticated X session behind the API key. Returns ok and draft_tweet_id. A null draft_tweet_id means X refused the create; that answers 422 and is not billed.",
     args: [
@@ -1325,7 +1337,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_draft_edit",
     endpoint: "/draft/edit",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Replaces the contents of one existing PRIVATE draft on the authenticated account. The fields sent BECOME the draft rather than merging into it, so any field left out is dropped, including media. Posts nothing. Requires an authenticated X session behind the API key. Returns ok and the draft_tweet_id edited. A write X refuses for good is a 422, not billed.",
     args: [
@@ -1376,7 +1388,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_scheduled_create",
     endpoint: "/scheduled/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Schedules a tweet to POST PUBLICLY at a future instant from the authenticated account. This is NOT a draft: it goes out on its own at execute_at unless it is cancelled first. execute_at is epoch SECONDS, not milliseconds (a Date.now() millisecond value is 1000x too large), and a millisecond value is refused with a message naming the unit rather than scheduling the post tens of thousands of years out. It has to be strictly in the future. Requires an authenticated X session behind the API key. Returns ok, scheduled_tweet_id, and the execute_at sent. A write X refuses for good is a 422, not billed.",
     args: [
@@ -1593,7 +1605,9 @@ export const TOOL_OVERRIDES = [
   // Register once with twitter_customer_session, or pass auth_token and ct0 per
   // call via @INLINE.
   //
-  // jsonBody deliberately UNSET, and this was checked rather than copied: the
+  // jsonBody is set on list_create alone: its name and description are text a person
+  // wrote, and a URL ends up in access logs. On the member writes it is deliberately
+  // unset, and this was checked rather than copied: the
   // backend handlers (listAddMemberRoute / listRemoveMemberRoute /
   // listCreateRoute in twitterapis-backend scraper/src/server/routes/
   // list-write.ts) read every field through resolveBodyParam, the dual-mode
@@ -1601,17 +1615,15 @@ export const TOOL_OVERRIDES = [
   // route-body-modes.json manifest classifies all three as mode "either", which
   // is what test/body-mode-parity.mjs asserts against.
   //
-  // ON member_count: X returns a populated errors[] on 100% of SUCCESSFUL calls
-  // to these three ops, so a caller cannot use the error array to decide whether
-  // the write applied. The List's member_count, read back from X after the
-  // write, is the check that works, which is why every description below points
-  // a model at it instead of at ok alone.
+  // ON ok AND member_count: ok is the verdict the API reaches from X's answer, and a
+  // write that did not apply is a 422 with a reason. member_count is information only:
+  // X can leave it out of the answer to a write that landed, so null is not a failure.
   {
     name: "twitter_list_add_member",
     endpoint: "/list/add_member",
     write: true,
     description:
-      "Adds one account to a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: adding each speaker at a conference to a List as they are announced. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. member_count confirms the change landed; it is null when X returned no list object at all, which is itself the not-applied signal. A write that does not apply (the account is already a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
+      "Adds one account to a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: adding each speaker at a conference to a List as they are announced. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. ok says whether the write applied. member_count is the List's size as X reports it and can be null on a write that applied. A write that does not apply (the account is already a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
     args: [
       { name: "list_id",
         describe:
@@ -1627,7 +1639,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/list/remove_member",
     write: true, destructive: true,
     description:
-      "Removes one account from a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: pruning accounts that have gone quiet from a curated List. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. member_count confirms the removal landed; it is null when X returned no list object at all, which is itself the not-applied signal. A write that does not apply (the account was not a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
+      "Removes one account from a Twitter/X List that the registered X session owns, by numeric list id and numeric user id. Example: pruning accounts that have gone quiet from a curated List. Returns ok, action, list_id, user_id, the List's member_count read back from X after the write, and the full list object. ok says whether the write applied. member_count is the List's size as X reports it and can be null on a write that applied. A write that does not apply (the account was not a member, the List belongs to another account) comes back with the SAME field layout plus a 422 and a machine-readable reason, and is not billed. Reversible.",
     args: [
       { name: "list_id",
         describe:
@@ -1641,7 +1653,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_list_create",
     endpoint: "/list/create",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Creates a new Twitter/X List owned by the registered X session, with a name and an optional description and privacy flag. Returns ok, action, the new list_id, member_count, and the full list object X returned. A List is PUBLIC unless is_private is \"true\", and a private List is not readable through the public List reads (members, tweets, timeline). A write X refuses for good is a 422, not billed.",
     args: [
@@ -1665,17 +1677,19 @@ export const TOOL_OVERRIDES = [
   // jsonBody deliberately UNSET, checked rather than copied: communityWriteRoute
   // in twitterapis-backend scraper/src/server/routes/community-write.ts reads
   // community_id through resolveBodyParam (query string or JSON body), and the
-  // backend's route-body-modes.json classifies both routes as mode "either".
+  // backend's route-body-modes.json classifies the three routes as mode "either".
+  // request_join sends a body; join and leave carry an id alone and keep the query.
   //
   // Status codes are read from COMMUNITY_WRITE_STATUS in the same file. Every
   // non-200 is unbilled. An approval-gated community answers 409
-  // join_requires_approval and nothing else is submitted.
+  // join_requires_approval and nothing else is submitted; request_join is the call
+  // for it. X offers no way to withdraw a request, so the API has none.
   {
     name: "twitter_community_join",
     endpoint: "/community/join",
     write: true,
     description:
-      "Joins an X Community as the authenticated account, by numeric community id. One upstream call, nothing read first. Returns ok, action ('join'), community_id, status ('joined') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 join_requires_approval (the community requires moderator approval; no join request is submitted), 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible.",
+      "Joins an X Community as the authenticated account, by numeric community id. The account's membership is checked before anything is sent. Returns ok, action ('community_join'), community_id, status ('joined') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 join_requires_approval (its moderators approve new members, which takes a separate call that asks to join; nothing is submitted here), 409 join_request_pending, 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible.",
     args: [
       { name: "community_id",
         describe:
@@ -1684,11 +1698,24 @@ export const TOOL_OVERRIDES = [
     ],
   },
   {
+    name: "twitter_community_request_join",
+    endpoint: "/community/request_join",
+    write: true, jsonBody: true,
+    description:
+      "Asks to join an X Community whose moderators approve new members, as the authenticated account, by numeric community id. Returns ok, action ('community_request_join'), community_id, status ('requested') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null. Status 'requested' is not membership: a moderator of the community approves or declines the request later, and the answer is not reported here. A sent request cannot be withdrawn through this API. A repeat usually answers 409 already_requested, but can be accepted and billed again. Refusals come back with the same fields plus an error code and are not billed: 409 already_requested, 409 already_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session.",
+    args: [
+      { name: "community_id",
+        describe:
+          "Numeric X community id, the digits in a x.com/i/communities/<id> URL, e.g. '1601841656147345410'. Digits only; a missing or malformed id is a 400 before any upstream call." },
+      "@INLINE",
+    ],
+  },
+  {
     name: "twitter_community_leave",
     endpoint: "/community/leave",
     write: true, destructive: true,
     description:
-      "Leaves an X Community as the authenticated account, by numeric community id. One upstream call, nothing read first. Returns ok, action ('leave'), community_id, status ('left') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 not_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible for a community open to anyone; a community that requires moderator approval cannot be rejoined through this API, since a join there answers 409 join_requires_approval.",
+      "Leaves an X Community as the authenticated account, by numeric community id. The account's membership is checked before anything is sent. Returns ok, action ('community_leave'), community_id, status ('left') and community, which holds only the keys X sent back among id, name, member_count, role and join_policy, or is null when X sent no community object. Refusals come back with the same fields plus an error code and are not billed: 409 not_member, 404 community_not_found, 403 account_suspended or account_locked, and 422 write_not_applied with X's own reason. Requires an authenticated X session. Reversible for a community open to anyone; one whose moderators approve new members takes a new request to join, which they can decline.",
     args: [
       { name: "community_id",
         describe:
@@ -1870,7 +1897,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_article_update_title",
     endpoint: "/article/update_title",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Sets or replaces the title of a DRAFT article as the authenticated account. Takes the article's entity id and the new title. Edits are verified on drafts only. When X refuses an edit and the article is among the first 100 PUBLISHED articles X lists for the account, the call answers 422 article_published and is not billed; the detail names a path that avoids a published-article edit (unpublish, edit the draft, publish again). That round trip is not verified end to end, so it suits only an article that can stay unpublished if republishing fails. Requires an authenticated X session with write capability behind the API key. Returns the updated article object.",
     args: [
@@ -1902,7 +1929,7 @@ export const TOOL_OVERRIDES = [
   {
     name: "twitter_article_publish",
     endpoint: "/article/publish",
-    write: true,
+    write: true, jsonBody: true,
     description:
       "Publishes a DRAFT article as the authenticated account, transitioning it to Published and posting a REAL, PUBLIC announcement tweet that followers and anyone with the link can see. A consequential, hard-to-fully-undo action, unlike saving a draft: unpublishing reverts the article to Draft but LEAVES the announcement tweet up, and only deleting a published article both unpublishes it and removes the announcement tweet, by which time the content was public for however long it stayed up. Takes the article's entity id; audience accepts only 'Everyone' (or 'Public') and reply_control only 'Everyone', both the default when omitted, and any other value is refused with a 400; caption is optional text that becomes the announcement post's text. Requires an authenticated X session with write capability behind the API key. Returns the updated (Published) article object. A write X refuses for good is a 422, not billed.",
     args: [
@@ -2157,7 +2184,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/webhook",
     method: "GET",
     description:
-      "Lists every webhook registered on the account: id, url, status ('active' delivers, 'disabled' means the endpoint returned a 410 Gone and needs re-registering to reactivate), and created_at. The signing secret is not returned here; it is returned at creation alone. Takes no arguments.",
+      "Lists every webhook registered on the account: id, url, status, paused_reason, paused_at, consecutive_failures and created_at. status is 'active' (delivers), 'paused' (delivery stopped by itself, with paused_reason rate_limited for an endpoint that kept answering 429, config_fault for one that kept answering 404, or consecutive_failures after 20 failed deliveries in a row; a redrive of the webhook resumes it) or 'disabled' (the endpoint returned a 410 Gone; it takes re-registering to reactivate). The signing secret is not returned here; it is returned at creation alone. Takes no arguments.",
     args: [],
   },
   {
@@ -2194,7 +2221,7 @@ export const TOOL_OVERRIDES = [
     // body-mode-parity, which reads the backend's own generated manifest.
     jsonBody: true,
     description:
-      "Replays deliveries that dead-lettered while the endpoint was down. A delivery is dead-lettered after it fails all 8 attempts across 21 minutes, so an outage longer than that window loses those events; this re-queues them with a full retry budget, oldest first. Bounded by default so a recovered endpoint is not flooded: max_age_hours defaults to 24 and limit to 100. Returns requeued and skipped_permanent. A delivery that died for a permanent reason (a 410 Gone, a deleted webhook, or a URL egress refused) is not replayed, because it would fail the same way and spend the budget again. Replayed events carry the same signature and payload as the original, so a receiver idempotent on the event id sees no duplicate effect. Returns 409 if the webhook is disabled, which happens after the endpoint answers 410 Gone; a disabled webhook has to be re-registered.",
+      "Replays deliveries that dead-lettered while the endpoint was down. A delivery is dead-lettered after it fails all 8 attempts across 21 minutes, so an outage longer than that window loses those events; this re-queues them with a full retry budget, oldest first. Bounded by default so a recovered endpoint is not flooded: max_age_hours defaults to 24 and limit to 100. Returns requeued, skipped_permanent and resumed. A paused webhook is active again after this call and new events resume, even with nothing to replay; resumed is then true. A delivery that died for a permanent reason (a 410 Gone, a deleted webhook, or a URL egress refused) is not replayed, because it would fail the same way and spend the budget again. Replayed events carry the same signature and payload as the original, so a receiver idempotent on the event id sees no duplicate effect. Returns 409 if the webhook is disabled, which happens after the endpoint answers 410 Gone; a disabled webhook has to be re-registered.",
     args: [
       { name: "id",
         describe:

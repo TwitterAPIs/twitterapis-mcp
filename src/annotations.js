@@ -136,8 +136,11 @@ const ROWS = {
   twitter_list_remove_member: ["Remove List Member", false, true, true, true],
   twitter_list_create: ["Create List", false, false, false, true],
   // A repeat join answers 409 already_member and a repeat leave 409 not_member,
-  // so neither has a further effect when repeated.
+  // so neither has a further effect when repeated. A repeat request to join usually
+  // answers 409 already_requested, but can be accepted and billed again. Only leaving
+  // gives something up.
   twitter_community_join: ["Join Community", false, false, true, true],
+  twitter_community_request_join: ["Request to Join Community", false, false, false, true],
   twitter_community_leave: ["Leave Community", false, true, true, true],
 
   // X session linking. Registering replaces any stored session and validates it

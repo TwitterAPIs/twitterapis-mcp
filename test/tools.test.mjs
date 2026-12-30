@@ -81,9 +81,10 @@ const writes = TOOLS.filter((t) => t.write);
 // 2026-11-05: twitter_pin_tweet and twitter_unpin_tweet, two writes. 120, 71, 49.
 // 2026-11-20: twitter_trend_story, one read (trends/story). 121, 72, 49.
 // 2026-12-26: twitter_community_memberships retired, one read. 120, 71, 49.
-const EXPECTED_TOOLS = 120;
+// 2026-12-29: twitter_community_request_join, one write. 121, 71, 50.
+const EXPECTED_TOOLS = 121;
 const EXPECTED_READS = 71;
-const EXPECTED_WRITES = 49;
+const EXPECTED_WRITES = 50;
 check(`${EXPECTED_TOOLS} tools (got ${TOOLS.length})`, TOOLS.length === EXPECTED_TOOLS);
 check(`${EXPECTED_READS} reads (got ${reads.length})`, reads.length === EXPECTED_READS);
 check(`${EXPECTED_WRITES} writes (got ${writes.length})`, writes.length === EXPECTED_WRITES);
@@ -162,6 +163,12 @@ const JSON_BODY_WRITES = [
   // (Array.isArray(body.messages)), so the query string drops it silently.
   "twitter_grok_chat",
   "twitter_grok_chat_submit",
+  // Their routes read the query or the body. The body is used because the text is
+  // private or not yet public, and a URL ends up in access logs (body-text.test.mjs).
+  "twitter_dm_send", "twitter_create_tweet", "twitter_draft_create", "twitter_draft_edit",
+  "twitter_scheduled_create",
+  "twitter_list_create", "twitter_article_update_title", "twitter_article_publish",
+  "twitter_community_request_join",
 ];
 check("json-body writes present: POST + write + jsonBody", JSON_BODY_WRITES.every((n) => {
   const t = TOOLS.find((x) => x.name === n);
@@ -200,7 +207,7 @@ check("list/timeline takes NO search filters, only list_id + paging (+ the share
 })());
 check("list writes are POST writes on the customer's own session (inline creds exposed)", ["twitter_list_add_member", "twitter_list_remove_member", "twitter_list_create"].every((n) => {
   const t = TOOLS.find((x) => x.name === n);
-  return t && t.method === "POST" && t.write === true && !t.jsonBody && t.shape.auth_token && t.shape.ct0;
+  return t && t.method === "POST" && t.write === true && Boolean(t.jsonBody) === (n === "twitter_list_create") && t.shape.auth_token && t.shape.ct0;
 }));
 // Community join/leave (#206): POST writes on the customer's own session, the
 // backend reads community_id query-or-body (route-body-modes "either"), and

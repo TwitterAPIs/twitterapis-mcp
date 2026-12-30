@@ -3,7 +3,7 @@
   "name": "io.github.TwitterAPIs/twitterapis-mcp",
   "title": "TwitterAPIs",
   "description": "Official MCP server for twitterapis.com. Twitter/X search, users, DMs, Grok, monitoring and writes.",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "websiteUrl": "https://www.twitterapis.com/mcp",
   "repository": {
     "url": "https://github.com/TwitterAPIs/twitterapis-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@twitterapis/mcp",
-      "version": "0.33.0",
+      "version": "0.34.0",
       "transport": {
         "type": "stdio"
       },
@@ -36,6 +36,13 @@
           "description": "Per-request timeout in milliseconds. Raise it if you page through large follower lists on a slow link.",
           "isRequired": false,
           "isSecret": false
+        },
+        {
+          "name": "TWITTERAPIS_TOOLS",
+          "description": "Which groups of tools to load, separated by commas: reads, writes, monitoring. Leave it as it is to load every tool.",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "reads,writes,monitoring"
         }
       ]
     }

@@ -122,6 +122,8 @@ function manifestProvenance(repoDir, relPath) {
 // comparison — a gate that checks less than it appears to.
 const toRouterPath = (p) => String(p).replace(/\{([^}]+)\}/g, ":$1");
 
+const PER_CALL_SESSION = new Set(["auth_token", "ct0", "user_agent", "proxy_url"]);
+
 function main() {
   const manifestPath = findManifest();
   if (!manifestPath) {
@@ -183,6 +185,7 @@ function main() {
   const problems = [];
   const notInManifest = [];
   const cannotAssert = [];
+  const noArguments = [];
   let asserted = 0;
 
   for (const t of writes) {
@@ -204,11 +207,16 @@ function main() {
             `string and fail with 400. Fix in scripts/tools.overrides.mjs, then npm run build.`,
         );
       }
+    } else if (entry.mode === "unknown" && Object.keys(t.shape).every((a) => PER_CALL_SESSION.has(a))) {
+      // The handler reads no parameter, so there is nothing in it to classify, and the tool
+      // sends none: only the per-call session, which every handler takes either way.
+      noArguments.push(t.name);
     } else if (entry.mode === "unknown") {
       cannotAssert.push(`${t.name} -> ${key} (${entry.handler})`);
     }
   }
 
+  if (noArguments.length > 0) console.log(`  no arguments to carry, so either way of sending is right: ${noArguments.join(", ")}`);
   for (const n of cannotAssert) {
     console.log(`  \x1b[33m~ cannot assert: ${n}\x1b[0m`);
   }

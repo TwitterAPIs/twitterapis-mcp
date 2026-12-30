@@ -5,13 +5,16 @@
 // a generated file should contain no behaviour a reviewer has to read. It is
 // re-exported from src/tools.js so callers keep a single import path.
 
+/** The args without undefined, null and empty values. */
+export function dropBlank(args) {
+  return Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v !== undefined && v !== null && String(v).length > 0));
+}
+
 // Drops undefined/null/empty values, URL-encodes the rest. A dumb stringifier,
 // not a validator: Zod has already validated by the time args reach here.
 export function buildQuery(args) {
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(args || {})) {
-    if (v !== undefined && v !== null && String(v).length > 0) qs.set(k, String(v));
-  }
+  for (const [k, v] of Object.entries(dropBlank(args))) qs.set(k, String(v));
   return qs.toString();
 }
 

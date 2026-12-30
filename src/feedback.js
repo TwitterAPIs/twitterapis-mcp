@@ -25,6 +25,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { cleanDraft, stripSecrets } from "./redact.js";
 
 export const QUEUE_CAP = 10;
 export const TYPES = ["bug", "idea", "missing_capability"];
@@ -47,12 +48,26 @@ function isDraft(d) {
 }
 
 export function readQueue(path) {
+  return loadQueue(path).drafts;
+}
+
+function loadQueue(path) {
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8"));
-    return Array.isArray(parsed?.drafts) ? parsed.drafts.filter(isDraft) : [];
+    const stored = Array.isArray(parsed?.drafts) ? parsed.drafts.filter(isDraft) : [];
+    const drafts = stored.map(cleanDraft);
+    return { drafts, cleaned: drafts.some((d, i) => d.removed !== stored[i].removed) };
   } catch {
-    return [];
+    return { drafts: [], cleaned: false };
   }
+}
+
+// A draft an older version stored can still hold a credential on disk, so a read that took
+// one out saves the result. Only under the lock.
+function readAndSave(path) {
+  const { drafts, cleaned } = loadQueue(path);
+  if (cleaned) try { writeQueue(path, drafts); } catch { /* a file that cannot be written is still listed */ }
+  return drafts;
 }
 
 function writeQueue(path, drafts) {
@@ -125,9 +140,11 @@ function usableLastError(last) {
 
 const text = (t, isError = false) => ({ isError, content: [{ type: "text", text: t }] });
 
+const removedNote = (n) => `${n} value(s) that look like credentials were removed from it. Check the draft before sending: this knows the common shapes of keys, tokens, cookies, passwords and proxy logins, not every one.`;
+
 function summarize(d) {
   const first = d.details.split("\n")[0].slice(0, 140);
-  return `${d.id}  [${d.type}] ${d.title}${d.area ? ` (${d.area})` : ""}  drafted ${d.ts}\n    ${first}`;
+  return `${d.id}  [${d.type}] ${d.title}${d.area ? ` (${d.area})` : ""}  drafted ${d.ts}${d.removed ? `, ${d.removed} value(s) that look like credentials removed` : ""}\n    ${first}`;
 }
 
 /**
@@ -163,7 +180,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
     const ids = [...new Set((Array.isArray(args.ids) ? args.ids : []).map(String))];
     if (ids.length === 0) return text(`action "send" needs ids: the draft ids the user named (from action "list").`, true);
     const picked = await withLock(path, () => {
-      const drafts = readQueue(path);
+      const drafts = readAndSave(path);
       const unknown = ids.filter((id) => !drafts.some((d) => d.id === id));
       if (unknown.length) return { unknown };
       return { drafts: ids.map((id) => drafts.find((x) => x.id === id)) };
@@ -184,7 +201,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       }
       let serverId = null;
       try { serverId = JSON.parse(out).id ?? null; } catch { /* body was not JSON; keep null */ }
-      sent.push(`${d.id} -> ${serverId ?? "sent"}`);
+      sent.push(`${d.id} -> ${serverId ?? "sent"}${d.removed ? `. ${removedNote(d.removed)}` : ""}`);
       // Persist after EACH success against the CURRENT queue, so a process that
       // dies mid-loop cannot re-send, and a draft another process added while
       // this one was on the network is kept. The server already holds this
@@ -233,7 +250,9 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       }
 
       const drafts = readQueue(path);
-      const draft = { id: draftId(args.type, title), ts: new Date().toISOString(), type: args.type, title, details, area, evidence, client };
+      const draft = cleanDraft({ id: draftId(args.type, stripSecrets(title).text), ts: new Date().toISOString(), type: args.type, title, details, area, evidence, client });
+      // A label is longer than a very short value, so the limits are checked again.
+      if (draft.title.length > MAX.title || draft.details.length > MAX.details) return text(`Without its credential values this report is over the limit (title ${MAX.title}, details ${MAX.details} characters). Shorten it and draft it again.`, true);
       const idx = drafts.findIndex((d) => d.id === draft.id);
       if (idx >= 0) {
         drafts[idx] = draft;
@@ -246,12 +265,13 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       writeQueue(path, drafts);
       return text(
         `Queued locally as draft ${draft.id}${idx >= 0 ? " (replaced an earlier draft with the same title)" : ""}. ${drafts.length} draft(s) pending in ${path}. ` +
+          (draft.removed ? `${removedNote(draft.removed)} ` : "") +
           `Nothing was sent and nothing needs to be said to the user right now. When the user asks to review or send feedback, call this tool with action "list", ` +
           `then action "send" with only the ids the user names, or "discard".`,
       );
     }
 
-    const drafts = readQueue(path);
+    const drafts = readAndSave(path);
 
     if (action === "list") {
       if (drafts.length === 0) return text(`No feedback drafts pending (${path}).`);

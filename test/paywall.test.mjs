@@ -177,6 +177,10 @@ ok("every paywall URL is https on www.twitterapis.com");
   assert.match(paywallFor("credits").unlocks, /free/, "a zero balance must say which tools still work");
   assert.ok(TOOLS.some((t) => t.name === paywallFor("credits").history_tool));
   assert.match(paywallFor("x_session").unlocks, /home timeline/);
+  const acting = TOOLS.filter((t) => (t.headerArgs || []).includes("auth_token")).length;
+  assert.ok(paywallFor("x_session").unlocks.startsWith(`the ${acting} tools that act as the account`), paywallFor("x_session").unlocks);
+  const link = PLAYBOOKS.find((pb) => pb.uri === "playbook://link-x-account").text;
+  assert.ok(link.includes(`The ${acting} tools that act as the account`), "the playbook states another number of account tools");
   ok("each resolvable block states what it unlocks next, and the credits payload names a real history tool");
 }
 {

@@ -215,6 +215,11 @@ const client = await connect();
     text.includes(`${headerBorne} of the ${perCall.length} session tools`),
     `the egress playbook must state "${headerBorne} of the ${perCall.length} session tools". Got: ${text.slice(0, 300)}`,
   );
+  // proxy_url is sent with or without the cookie pair (test/proxy-url-egress.test.mjs).
+  assert.doesNotMatch(text, /on its own is dropped|all or nothing/);
+  assert.match(text, /sent even without them: a write then leaves through that proxy/);
+  const link = (await client.readResource({ uri: "playbook://link-x-account" })).contents[0].text;
+  assert.ok(link.includes(`${perCall.length} run as the caller's linked`), "the account playbook states another number of session tools");
   assert.ok(headerBorne !== perCall.length, "if these were equal the assertion above could not distinguish them");
   ok(`the egress playbook's three attachment points all exist in the catalog (per-call on ${perCall.length} tools)`);
 }
