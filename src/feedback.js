@@ -25,13 +25,16 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { cleanDraft, stripSecrets } from "./redact.js";
+import { CHECK_VERSION, cleanDraft, stripSecrets } from "./redact.js";
 
 export const QUEUE_CAP = 10;
 export const TYPES = ["bug", "idea", "missing_capability"];
 export const ACTIONS = ["draft", "list", "send", "discard"];
 const MAX = { title: 120, details: 8000, area: 80 };
 const EVIDENCE_MAX_BYTES = 4096;
+// The queue file is indented, so 4 kB of brackets inside brackets would be written as 1 MB.
+const EVIDENCE_MAX_DEPTH = 20;
+const deeperThan = (levels, v) => Boolean(v) && typeof v === "object" && (levels === 0 || Object.values(v).some((x) => deeperThan(levels - 1, x)));
 
 /** Where drafts live. TWITTERAPIS_FEEDBACK_DIR overrides the default ~/.twitterapis. */
 export function queuePath(env = process.env) {
@@ -47,6 +50,15 @@ function isDraft(d) {
     && typeof d.title === "string" && typeof d.details === "string";
 }
 
+// A draft is cleaned once, not on every later list and draft. The mark covers the text, so a
+// draft that was edited by hand, or cleaned by an older check, is cleaned again.
+const checkMark = (d) => createHash("sha256").update(JSON.stringify([CHECK_VERSION, d.title, d.details, d.area, d.evidence])).digest("hex").slice(0, 16);
+function cleaned(draft) {
+  if (draft.checked === checkMark(draft)) return draft;
+  const clean = cleanDraft(draft);
+  return { ...clean, checked: checkMark(clean) };
+}
+
 export function readQueue(path) {
   return loadQueue(path).drafts;
 }
@@ -55,18 +67,18 @@ function loadQueue(path) {
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8"));
     const stored = Array.isArray(parsed?.drafts) ? parsed.drafts.filter(isDraft) : [];
-    const drafts = stored.map(cleanDraft);
-    return { drafts, cleaned: drafts.some((d, i) => d.removed !== stored[i].removed) };
+    const drafts = stored.map(cleaned);
+    return { drafts, changed: drafts.some((d, i) => d !== stored[i]) };
   } catch {
-    return { drafts: [], cleaned: false };
+    return { drafts: [], changed: false };
   }
 }
 
-// A draft an older version stored can still hold a credential on disk, so a read that took
-// one out saves the result. Only under the lock.
+// A draft an older version stored can still hold a credential on disk, so a read that cleaned
+// one saves the result. Only under the lock.
 function readAndSave(path) {
-  const { drafts, cleaned } = loadQueue(path);
-  if (cleaned) try { writeQueue(path, drafts); } catch { /* a file that cannot be written is still listed */ }
+  const { drafts, changed } = loadQueue(path);
+  if (changed) try { writeQueue(path, drafts); } catch { /* a file that cannot be written is still listed */ }
   return drafts;
 }
 
@@ -235,6 +247,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
 
       const client = clientString(getClientInfo?.(), version);
       const evidence = { ...(args.evidence && typeof args.evidence === "object" && !Array.isArray(args.evidence) ? args.evidence : {}) };
+      if (deeperThan(EVIDENCE_MAX_DEPTH, evidence)) return text(`evidence may be nested at most ${EVIDENCE_MAX_DEPTH} levels deep. Send identifiers (tool, endpoint, status, request id), never payloads.`, true);
       const last = usableLastError(getLastError?.());
       // Fill only what the model did not supply: its own evidence wins.
       if (last) {
@@ -250,7 +263,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       }
 
       const drafts = readQueue(path);
-      const draft = cleanDraft({ id: draftId(args.type, stripSecrets(title).text), ts: new Date().toISOString(), type: args.type, title, details, area, evidence, client });
+      const draft = cleaned({ id: draftId(args.type, stripSecrets(title).text), ts: new Date().toISOString(), type: args.type, title, details, area, evidence, client });
       // A label is longer than a very short value, so the limits are checked again.
       if (draft.title.length > MAX.title || draft.details.length > MAX.details) return text(`Without its credential values this report is over the limit (title ${MAX.title}, details ${MAX.details} characters). Shorten it and draft it again.`, true);
       const idx = drafts.findIndex((d) => d.id === draft.id);

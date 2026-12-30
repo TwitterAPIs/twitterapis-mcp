@@ -6,9 +6,15 @@
 // words around it stay. This is a check for known shapes, not a proof: the results say what
 // went and ask for a look at the draft. Where a value could be either, it goes.
 //
-// Every search is bounded or moves forward only, so a long text cannot make this slow.
+// The time grows in step with the length of the text. A pattern here is bounded, or what it
+// passes over is not read again: a value may start at each of a thousand names and end at the
+// same place, so where runs and values end is looked up once and kept (reader()).
+// test/feedback-redact-time.test.mjs holds the texts that were worst.
 
 const GONE = "[removed]";
+
+/** Raise this when a text is cleaned differently: stored drafts are then cleaned once more. */
+export const CHECK_VERSION = 1;
 
 // ── Names ────────────────────────────────────────────────────────────────────
 const TOKEN_NAME = String.raw`(?:(?:api|app|consumer|access|auth|authentication|refresh|session|bearer|oauth|csrf|xsrf|bot|login|private|secret|signing|webhook|encryption)[ _-]?(?:key|token|secret|cookie)s?|twitterapis_key|_twitter_sess|(?:totp|2fa|mfa|otp)(?:[ _-]?(?:secret|seed|key|code))?|secrets?|(?<![a-z0-9])(?:ct0|kdt|twid|jwt)|(?<![a-z0-9])(?<!(?:next|prev|previous|page|pagination|continuation|sync)[ _-]?)token)`;
@@ -26,44 +32,78 @@ const OPEN = /[<({[]{0,3}\s{0,3}(?:(?:\\*["'`])?(?:value|raw)(?:\\*["'`])?\s{0,3
 
 // Words that say something about a credential and are not one.
 const STATE = /^(?:missing|required|null|none|nil|undefined|empty|invalid|incorrect|wrong|expired|rejected|refused|ignored|dropped|failed|not|no|is|was|are|be|it|unset|set|true|false|yes|hidden|blank|optional|unknown|unchanged|changed|reset|sent|ok|valid|accepted|redacted|removed|omitted|absent|present|given|provided|supplied|and|or|but|the|a|an|by|in|on|to|if|when|then|for|with|without|from|see|string|text|value|field|param|parameter|argument|must|too|n\/a|x+|\*+|\.+|-+|user(?:name)?|login|email|name|id|proxy_url|user_agent)$/i;
-const stateOnly = (v) => /^(?:must be|too) [\w ]+$/i.test(v) || v.split(/\s+/).every((w) => !w || STATE.test(w.replace(/[.,;:!?)\]}>]+$/, "")) || new RegExp(`^${NAMED.source}$`, "i").test(w));
+const NAME_ONLY = new RegExp(`^${NAMED.source}$`, "i");
+const stateOnly = (v) => /^(?:must be|too) [\w ]+$/i.test(v) || v.split(/\s+/).every((w) => !w || STATE.test(w.slice(0, endWithout(w, ".,;:!?)]}>"))) || NAME_ONLY.test(w));
 // $PASSWORD, ${TOKEN} and $password stand for a value; $ecret99x is one.
 const placeholder = (v) => /^(?:\$[{(]|%[sd]$|\{\{|<[a-zA-Z _-]*>?$|\$[A-Z_][A-Z0-9_]*\W*$)/.test(v) || (v[0] === "$" && SECRET_KEY.test(v.slice(1)));
 // Made by a machine: long, or shorter with a digit in it, or a base32 seed.
 const machine = (v) => v.length >= 20 || (v.length >= 8 && /\d/.test(v)) || /^[A-Z2-7]{16,}$/.test(v);
+
+/** Where `text` ends without the run of `marks` at its end. A /[marks]+$/ would try that run
+ *  again from each of its characters. */
+function endWithout(text, marks, end = text.length) {
+  while (end > 0 && marks.includes(text[end - 1])) end--;
+  return end;
+}
 
 function at(re, text, i) {
   re.lastIndex = i;
   return re.exec(text)?.[0].length ?? -1;
 }
 
+// The next field, or the end of what the value sits in, is not part of it.
+const VALUE_END = /[&,;](?:\\*["'`])?[\w.-]{1,40}(?:\\*["'`])?(?:=|:)|(?<!\\)\\*["'`](?=[\])},;:\s]|$)|(?<!\\)\\+[nrt]|\s|$/g;
+
+/** Look-ups on one text, for positions that mostly move forward. Each keeps its last answer,
+ *  which holds for every position between where it was asked and what it found. */
+function reader(text) {
+  const ahead = (find) => {
+    let asked = 0, found = -1;
+    return (i) => {
+      if (i < asked || i > found) { asked = i; found = find(i); }
+      return found;
+    };
+  };
+  const next = (re) => ahead((i) => { re.lastIndex = i; return re.exec(text)?.index ?? text.length; });
+  const gone = ahead((i) => { const at = text.indexOf(GONE, i); return at < 0 ? text.length : at; });
+  // Where the run of closing marks that ends at `end` begins. Kept for the last end asked.
+  let end = -1, start = -1;
+  const trimmed = (to) => {
+    if (to !== end) { end = to; start = endWithout(text, ",;.)]}>\"'`\\", to); }
+    return start;
+  };
+  return { valueEnd: next(VALUE_END), digit: next(/\d/g), line: next(/\n|$/g), unquoted: next(/[\s"'`]|$/g), gone, trimmed };
+}
+
+/** How many backslashes stand before `i`, none before `from`. */
+function slashes(text, from, i) {
+  let k = i;
+  while (k > from && text[k - 1] === "\\") k--;
+  return i - k;
+}
+
 /** Where the value that starts at `i` begins and ends, quotes left out. A quote inside a
  *  quoted value carries more backslashes than the quote that opened it. */
-function valueAt(text, i) {
-  const open = /(\\*)(["'`])/y;
-  open.lastIndex = i;
-  const q = open.exec(text);
-  const from = q ? open.lastIndex : i;
-  if (q) {
-    const depth = q[1].length;
-    const next = new RegExp(String.raw`(\\*)${q[2]}|\n`, "g");
-    next.lastIndex = from;
-    for (let m; (m = next.exec(text)); ) {
-      if (m[0] === "\n") break;
-      if (m[1].length % (2 * depth + 2) !== 2 * depth + 1) return { from, to: Math.max(from, next.lastIndex - 1 - Math.min(depth, m[1].length)), quoted: true };
+function valueAt(text, i, read) {
+  let q = i;
+  while (text[q] === "\\") q++;
+  const mark = text[q];
+  const open = mark === '"' || mark === "'" || mark === "`";
+  const from = open ? q + 1 : i;
+  if (open) {
+    const depth = q - i;
+    const line = read.line(from);
+    for (let c = from - 1; (c = text.indexOf(mark, c + 1)) >= 0 && c < line; ) {
+      const k = slashes(text, from, c);
+      if (k % (2 * depth + 2) !== 2 * depth + 1) return { from, to: Math.max(from, c - Math.min(depth, k)), quoted: true };
     }
   }
-  const run = /\S*/y;
-  run.lastIndex = from;
-  let v = run.exec(text)[0];
-  // The next field, or the end of what the value sits in, is not part of it.
-  const end = v.search(/[&,;](?:\\*["'`])?[\w.-]{1,40}(?:\\*["'`])?(?:=|:)|\\*["'`](?=[\])},;:\s]|$)|\\+[nrt]/);
-  if (end >= 0) v = v.slice(0, end);
-  return { from, to: from + v.replace(/[,;.)\]}>"'`\\]+$/, "").length, quoted: false };
+  return { from, to: Math.max(from, read.trimmed(read.valueEnd(from))), quoted: false };
 }
 
 /** Values that follow a credential's name. */
 function stripNamed(text, count) {
+  const read = reader(text);
   let out = "", done = 0;
   NAMED.lastIndex = 0;
   for (let m; (m = NAMED.exec(text)); ) {
@@ -87,16 +127,18 @@ function stripNamed(text, count) {
     if (text.startsWith(GONE, i)) continue;
     if (kind !== "loose" && text[i] !== "<") i += Math.max(0, at(OPEN, text, i));
     else if (kind !== "loose" && !placeholder(text.slice(i, i + 60).split(/[\s,;"']/)[0])) i += 1;
-    const { from, to, quoted } = valueAt(text, i);
+    const { from, to, quoted } = valueAt(text, i, read);
+    // Before anything that reads the value: many names can share one long value refused here.
+    // The cell beside "password" is often its description.
+    if (read.gone(from) + GONE.length <= to || (password && kind === "cell" && read.digit(from) >= to)) continue;
     const v = text.slice(from, to);
-    if (!v || v.includes(GONE) || placeholder(v) || stateOnly(v)) continue;
+    if (!v || placeholder(v) || stateOnly(v)) continue;
     const query = /[?&][\w-]{0,40}$/.test(text.slice(Math.max(0, m.index - 42), m.index));
     const newline = !quoted && /\n\s*$/.test(text.slice(after, from));
     let hit;
     if (kind === "loose") hit = /^[0-9a-f]{16,}$/i.test(v) || (/^[\w~+=-]{16,}$/.test(v) && /\d/.test(v) && /[a-z]/i.test(v)) || (password && /^(?=\S*\d)(?=\S*[a-z])\S{6,}$/i.test(v));
     else if (!password) hit = machine(v) || (query && v.length >= 4 && /\d/.test(v));
-    // The cell beside "password" is often its description.
-    else if (kind === "cell") hit = /\d/.test(v) && v.length >= 3;
+    else if (kind === "cell") hit = v.length >= 3;
     else hit = (quoted || v.length >= 3) && !(newline && (/^\W+$/.test(v) || text[to] === ":"));
     if (!hit) continue;
     out += text.slice(done, from) + GONE;
@@ -119,6 +161,33 @@ const isPort = (s) => /^\d{1,5}(?:[/?#]|$)/.test(s);
 // ("auth_token id ..."), and one longer than any common hash.
 const BESIDE_NAME = new RegExp(String.raw`(?:(?:${TOKEN_NAME})(?:[^a-z0-9]{1,5}[a-z0-9-]{1,10})?|(?:session|cookie)[^a-z0-9]{0,3}ids?)[^a-z0-9]{0,6}$`, "i");
 const HASH_LABEL = /(?:(?<![a-z])(?:commit|show|checkout|sha-?\d{0,3}|hash|digest|checksum|rev(?:ision)?|ref|head|tree|parent|blob|object|merged?|etag|at|(?:[a-z]{1,30}[_-])?ids?)s?\\*["'`]?\s{0,3}[:=@#(/]{0,2}\s{0,3}\[?\\*["'`]?|@)$/i;
+
+// user:pass@host, as /(user):(pass)@(?=host)/ would find it, the pass up to the last such "@"
+// within reach. Every user in a row of them would read the same thousand characters for that
+// "@", so the places of the "@"s are looked up first, and those of the "://"s before a login.
+const LOGIN_USER = /(?<![\w.%+-])([\w.%+-]{1,200}):/g;
+const LOGIN_SCHEME = /(?<=[a-z][a-z0-9+.-]{1,20}):\/\//gi;
+const LOGIN_HOST = new RegExp(String.raw`@(?=${HOST})`, "gi");
+function replaceLogins(text, to) {
+  const ats = [...text.matchAll(LOGIN_HOST)].map((m) => m.index);
+  if (!ats.length) return text;
+  const urls = [...text.matchAll(LOGIN_SCHEME)].map((m) => m.index + 3);
+  const read = reader(text), url = reader(text);
+  let out = "", done = 0, k = 0, u = 0;
+  LOGIN_USER.lastIndex = 0;
+  for (let m; (m = LOGIN_USER.exec(text)); ) {
+    const from = LOGIN_USER.lastIndex;
+    const end = Math.min(from + 1000, read.unquoted(from));
+    while (k < ats.length && ats[k] <= end) k++;
+    const at = ats[k - 1] ?? -1;
+    if (at <= from) continue;
+    while (u < urls.length && urls[u] <= m.index) u++;
+    const inUrl = u > 0 && m.index - urls[u - 1] <= 400 && url.unquoted(urls[u - 1]) >= m.index;
+    out += text.slice(done, m.index) + to(text.slice(m.index, at + 1), m[1], text.slice(from, at), m.index, text, inUrl);
+    done = LOGIN_USER.lastIndex = at + 1;
+  }
+  return out + text.slice(done);
+}
 
 const SHAPES = [
   // Cookie: a=b; c=d
@@ -144,8 +213,7 @@ const SHAPES = [
     return !login || login === "git" || login === GONE ? m : `${scheme}${GONE}${rest.slice(end)}`;
   }],
   // user:pass@host, with or without a port
-  [new RegExp(String.raw`(?<![\w.%+-])([\w.%+-]{1,200}):([^\s"'\x60]{1,1000})@(?=${HOST})`, "gi"), (m, user, pass, i, all) => {
-    const inUrl = /[a-z][a-z0-9+.-]{1,20}:\/\/[^\s"'`]{0,400}$/i.test(all.slice(Math.max(0, i - 420), i));
+  [{ [Symbol.replace]: replaceLogins }, (m, user, pass, i, all, inUrl) => {
     const port = /^[\w.-]{1,300}:\d/.test(all.slice(i + m.length, i + m.length + 310));
     // "host:443/path?q=a@b" is an address, "12:30@b" a time, "bob:12345@host:port" a login.
     const address = isPort(pass) && (/[/?#]/.test(pass) || (/^\d+$/.test(user) && !port));

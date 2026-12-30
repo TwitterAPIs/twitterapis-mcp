@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1 (2026-12-30)
+
+### Fixed
+
+- **Feedback drafts are checked faster.** A long feedback text no longer takes seconds to check, and a stored draft is not checked again unless its text changed. Evidence may be nested at most 20 levels deep.
+
 ## 0.34.0 (2026-12-30)
 
 121 tools: 71 reads and 50 writes, one of them new. A read now waits when the API asks for it, an unfinished answer says how to go on, and the text you write to X never travels in a URL.
