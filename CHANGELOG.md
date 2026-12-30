@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- **Feedback drafts are checked faster.** A long feedback text no longer takes seconds to check, and a stored draft is not checked again unless its text changed. Evidence may be nested at most 20 levels deep.
+- **Feedback drafts are checked faster.** A long feedback text no longer takes seconds to check, and a stored draft is checked again only when its text changes. Evidence may be nested at most 20 levels deep.
 
 ## 0.34.0 (2026-12-30)
 
