@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.34.2 (2027-01-01)
+
+### Changed
+
+- **Feedback asks first.** The server instructions and the text beside a failed call now say to offer a report in one short sentence and to draft it only after the user says yes. Sending still needs the user to name the draft.
+- **`twitter_feedback_send` action `list` shows each draft in full**, exactly as `send` would post it. It used to show the first line only. With `ids` it shows only those drafts.
+- **Feedback answers no longer call a draft local or print a file path**, because the hosted server keeps drafts itself.
+- **The README has one list of what is free**, under Pricing.
+- **Every tool that changes something is marked `destructiveHint: true`.** 23 tools, such as the ones that post, like, follow, send a direct message or create a monitor, said `false`. A client may now ask before running them.
+- **The README names every tool that changes something** and what each does, and says what a feedback report sends. The desktop manifest names the write tools too, and the README says what is stored and where: feedback drafts are on your machine with the npm package and on the twitterapis.com server with the hosted one.
+
 ## 0.34.1 (2026-12-30)
 
 ### Fixed

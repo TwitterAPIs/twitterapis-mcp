@@ -69,7 +69,7 @@ ok("a List write is judged by ok, and a null member_count is not called a failur
   assert.match(t.description, /\$0\.0008 per call/);
   const a = annotationsFor(t.name);
   // A second request can be accepted and billed again.
-  assert.deepEqual([a.readOnlyHint, a.destructiveHint, a.idempotentHint, a.openWorldHint], [false, false, false, true]);
+  assert.deepEqual([a.readOnlyHint, a.destructiveHint, a.idempotentHint, a.openWorldHint], [false, true, false, true]);
   assert.match(t.description, /repeat usually[^.]*409 already_requested[^.]*billed again/);
   assert.ok(Object.hasOwn(createServer({ apiKey: "k", toolGroups: "writes" }).server._registeredTools, t.name));
   assert.ok(!Object.hasOwn(createServer({ apiKey: "k", toolGroups: "reads" }).server._registeredTools, t.name));

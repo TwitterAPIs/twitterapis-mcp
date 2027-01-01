@@ -1,11 +1,10 @@
-// src/feedback.js, the local half of twitter_feedback_send.
+// src/feedback.js, the draft queue behind twitter_feedback_send.
 //
-// Claude Code's own feedback tool works like this: the model drafts a report at
-// a high-signal moment, the harness writes it to a LOCAL queue, and nothing
-// leaves the machine until the user reviews the queue and approves. That
-// consent step is what makes it safe to let a model draft freely. This module
-// gives twitterapis.com customers the same loop inside whatever MCP client
-// they already use: action "draft" appends to ~/.twitterapis/feedback-queue.json
+// The user is asked twice. The model offers to write a report and drafts it only
+// after a yes, because a draft summarises what the user was doing. Nothing is
+// submitted until the user has reviewed the queue and named the draft to send. The
+// queue is on the user's machine for the npm package, on the host for a hosted server.
+// Action "draft" appends to ~/.twitterapis/feedback-queue.json
 // and sends nothing; "list" shows the drafts; "send" posts ONLY the ids the user
 // named to POST /feedback (free, not metered); "discard" drops them.
 //
@@ -118,7 +117,7 @@ async function withLock(path, fn) {
       try {
         if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS) { rmSync(lock, { recursive: true, force: true }); continue; }
       } catch { /* vanished between checks; retry */ }
-      if (Date.now() > deadline) throw new Error(`feedback queue is locked by another process (${lock}); retry in a moment`);
+      if (Date.now() > deadline) throw new Error(`feedback queue is locked by another process; retry in a moment`);
       await new Promise((r) => setTimeout(r, 25 + Math.floor(Math.random() * 50)));
     }
   }
@@ -154,9 +153,29 @@ const text = (t, isError = false) => ({ isError, content: [{ type: "text", text:
 
 const removedNote = (n) => `${n} value(s) that look like credentials were removed from it. Check the draft before sending: this knows the common shapes of keys, tokens, cookies, passwords and proxy logins, not every one.`;
 
-function summarize(d) {
-  const first = d.details.split("\n")[0].slice(0, 140);
-  return `${d.id}  [${d.type}] ${d.title}${d.area ? ` (${d.area})` : ""}  drafted ${d.ts}${d.removed ? `, ${d.removed} value(s) that look like credentials removed` : ""}\n    ${first}`;
+// The one place that builds what POST /feedback receives, so a list shows exactly what a
+// send would post.
+function reportBody(d) {
+  const body = { type: d.type, title: d.title, details: d.details, evidence: d.evidence, client: d.client };
+  if (d.area) body.area = d.area;
+  return body;
+}
+
+// Ten long drafts are more than a client shows at once, so past this size a list names the
+// rest, and a list with their ids shows them.
+const LIST_MAX_CHARS = 40_000;
+function showDrafts(drafts) {
+  const shown = [];
+  const rest = [];
+  let size = 0;
+  for (const d of drafts) {
+    const body = JSON.stringify(reportBody(d), null, 2);
+    size += body.length;
+    if (shown.length && size > LIST_MAX_CHARS) { rest.push(d.id); continue; }
+    shown.push(`Draft ${d.id}, drafted ${d.ts}${d.removed ? `, ${d.removed} value(s) that look like credentials removed` : ""}:\n${body}`);
+  }
+  if (rest.length) shown.push(`Not shown, to keep this answer short: ${rest.join(", ")}. Action "list" with these ids shows them in full.`);
+  return shown.join("\n\n");
 }
 
 /**
@@ -203,9 +222,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
     const failed = [];
     const stuck = [];
     for (const d of picked.drafts) {
-      const body = { type: d.type, title: d.title, details: d.details, evidence: d.evidence, client: d.client };
-      if (d.area) body.area = d.area;
-      const res = await callEndpoint("/feedback", body, "POST", true);
+      const res = await callEndpoint("/feedback", reportBody(d), "POST", true);
       const out = res?.content?.[0]?.text ?? "";
       if (res?.isError) {
         failed.push(`${d.id}: ${out.slice(0, 300)}`);
@@ -231,7 +248,7 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
     const lines = [];
     if (sent.length) lines.push(`Sent ${sent.length} report(s) to twitterapis.com (free, not metered):\n  ${sent.join("\n  ")}\nCheck one later with twitter_feedback_get using the server id.`);
     if (failed.length) lines.push(`${failed.length} draft(s) stayed in the queue because the send failed:\n  ${failed.join("\n  ")}`);
-    if (stuck.length) lines.push(`${stuck.length} report(s) WERE posted but the local draft could not be removed (the queue was locked). Do not send these ids again; remove them with action "discard":\n  ${stuck.join("\n  ")}`);
+    if (stuck.length) lines.push(`${stuck.length} report(s) WERE posted but the draft could not be removed (the queue was locked). Do not send these ids again; remove them with action "discard":\n  ${stuck.join("\n  ")}`);
     lines.push(`${remaining} draft(s) still pending.`);
     return text(lines.join("\n\n"), sent.length === 0);
   }
@@ -271,33 +288,33 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
         drafts[idx] = draft;
       } else {
         if (drafts.length >= QUEUE_CAP) {
-          return text(`The local feedback queue already holds ${QUEUE_CAP} drafts. Ask the user to review them (action "list", then "send" or "discard") before drafting more.`, true);
+          return text(`The feedback queue already holds ${QUEUE_CAP} drafts. Ask the user to review them (action "list", then "send" or "discard") before drafting more.`, true);
         }
         drafts.push(draft);
       }
       writeQueue(path, drafts);
       return text(
-        `Queued locally as draft ${draft.id}${idx >= 0 ? " (replaced an earlier draft with the same title)" : ""}. ${drafts.length} draft(s) pending in ${path}. ` +
+        `Saved as draft ${draft.id}${idx >= 0 ? " (replaced an earlier draft with the same title)" : ""}. ${drafts.length} draft(s) pending. ` +
           (draft.removed ? `${removedNote(draft.removed)} ` : "") +
-          `Nothing was sent and nothing needs to be said to the user right now. When the user asks to review or send feedback, call this tool with action "list", ` +
-          `then action "send" with only the ids the user names, or "discard".`,
+          `Nothing was sent to the twitterapis.com team. Tell the user the draft is saved. Action "list" shows it for review; action "send" posts only the ids the user names, and "discard" drops them.`,
       );
     }
 
     const drafts = readAndSave(path);
 
-    if (action === "list") {
-      if (drafts.length === 0) return text(`No feedback drafts pending (${path}).`);
+    const ids = [...new Set((Array.isArray(args.ids) ? args.ids : []).map(String))];
+    if (action === "list" && ids.length === 0) {
+      if (drafts.length === 0) return text("No feedback drafts pending.");
       return text(
-        `${drafts.length} feedback draft(s) pending in ${path}. Show these to the user and send only the ids they name:\n\n` +
-          drafts.map(summarize).join("\n"),
+        `${drafts.length} feedback draft(s) pending. Each is shown in full, exactly as it would be sent. Show them to the user and send only the ids they name:\n\n${showDrafts(drafts)}`,
       );
     }
 
-    const ids = [...new Set((Array.isArray(args.ids) ? args.ids : []).map(String))];
     if (ids.length === 0) return text(`action "${action}" needs ids: the draft ids the user named (from action "list").`, true);
     const unknown = ids.filter((id) => !drafts.some((d) => d.id === id));
     if (unknown.length) return text(`Unknown draft id(s): ${unknown.join(", ")}. Run action "list" to see the current ids.`, true);
+
+    if (action === "list") return text(showDrafts(drafts.filter((d) => ids.includes(d.id))));
 
     if (action === "discard") {
       const kept = drafts.filter((d) => !ids.includes(d.id));

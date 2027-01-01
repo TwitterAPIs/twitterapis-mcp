@@ -1303,10 +1303,10 @@ export const TOOLS = [
     local: "feedback",
     localArgs: ["action","ids"],
     description:
-      "Reports a product problem or gap in twitterapis.com to its team from inside this session. A report is first drafted to a local queue (action \"draft\", the default), which sends nothing; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows the pending drafts with their ids, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. Evidence fields left out are filled from the last failing call in this session (tool, endpoint, HTTP status, request id), and mcp_version and client are attached to every report. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-post",
+      "Reports a product problem or gap in twitterapis.com to its team. A report is first saved as a draft where this MCP server runs (action \"draft\", the default), which does not submit it; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows each pending draft in full, as it would be sent, with its id, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. Evidence fields left out are filled from the last failing call in this session (tool, endpoint, HTTP status, request id), and mcp_version and client are attached to every report. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-post",
     shape: {
       action: z.enum(["draft","list","send","discard"]).optional().describe(
-        "What to do. \"draft\" (default) queues a new report locally and sends nothing. \"list\" shows the pending drafts with their ids. \"send\" posts the drafts named in ids to twitterapis.com. \"discard\" drops the drafts named in ids.",
+        "What to do. \"draft\" (default) saves a new report without submitting it. \"list\" shows each pending draft in full with its id. \"send\" posts the drafts named in ids to twitterapis.com. \"discard\" drops the drafts named in ids.",
       ),
       type: z.enum(["bug","idea","missing_capability"]).optional().describe(
         "Required for a draft. \"bug\": a tool or endpoint misbehaved. \"idea\": a change that would have made the task easier. \"missing_capability\": the user needed something no tool provides.",
@@ -1324,7 +1324,7 @@ export const TOOLS = [
         "Optional identifiers only, not payloads: {tool, endpoint, status, request_id}. Fields left out are filled from the last failing call in this session; mcp_version and client are attached to every report.",
       ),
       ids: z.array(z.string()).optional().describe(
-        "For action \"send\" or \"discard\": the draft ids to act on, exactly as shown by action \"list\".",
+        "For action \"send\" or \"discard\": the draft ids to act on, as shown by action \"list\". Optional for \"list\", to show only those.",
       ),
     },
   },
@@ -1336,7 +1336,7 @@ export const TOOLS = [
       "Returns a feedback report this account sent earlier, by its server id: its details and evidence, status new, triaged, shipped or declined, the team's response text if any, and updated_at, which moves only when the team acts on it. 404 if the id is not on this account. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-id",
     shape: {
       id: z.string().describe(
-        "The server id of a sent report (a UUID), as returned when the report was sent. Not a local draft id.",
+        "The server id of a sent report (a UUID), as returned when the report was sent. Not a draft id.",
       ),
     },
   },
@@ -1344,7 +1344,7 @@ export const TOOLS = [
     name: "twitter_feedback_list",
     path: "/feedback",
     description:
-      "Lists the feedback reports this account has already SENT to twitterapis.com, newest first: server-side reports, not local drafts that are still unsent. Each item carries id, type, title, area, status (new, triaged, shipped or declined), the team's response if any, created_at and updated_at; details and evidence are not included, so paging this cannot bulk-export a report's body. Cursor-paginated while next_cursor is non-null. Feedback calls share a 10-per-minute rate limit. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-get",
+      "Lists the feedback reports this account has already SENT to twitterapis.com, newest first: reports the team has, not drafts that are still unsent. Each item carries id, type, title, area, status (new, triaged, shipped or declined), the team's response if any, created_at and updated_at; details and evidence are not included, so paging this cannot bulk-export a report's body. Cursor-paginated while next_cursor is non-null. Feedback calls share a 10-per-minute rate limit. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-get",
     shape: {
       limit: z.number().int().min(1).max(100).optional().describe(
         "Max reports to return, 1 to 100. Defaults to 25. Anything outside that range is rejected with 400 naming limit.",

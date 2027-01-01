@@ -1000,11 +1000,11 @@ export const TOOL_OVERRIDES = [
     write: true, jsonBody: true,
     local: "feedback",
     description:
-      "Reports a product problem or gap in twitterapis.com to its team from inside this session. A report is first drafted to a local queue (action \"draft\", the default), which sends nothing; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows the pending drafts with their ids, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. Evidence fields left out are filled from the last failing call in this session (tool, endpoint, HTTP status, request id), and mcp_version and client are attached to every report.",
+      "Reports a product problem or gap in twitterapis.com to its team. A report is first saved as a draft where this MCP server runs (action \"draft\", the default), which does not submit it; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows each pending draft in full, as it would be sent, with its id, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. Evidence fields left out are filled from the last failing call in this session (tool, endpoint, HTTP status, request id), and mcp_version and client are attached to every report.",
     args: [
       { name: "action", local: true, type: "enum", enum: ["draft", "list", "send", "discard"], required: false,
         describe:
-          "What to do. \"draft\" (default) queues a new report locally and sends nothing. \"list\" shows the pending drafts with their ids. \"send\" posts the drafts named in ids to twitterapis.com. \"discard\" drops the drafts named in ids." },
+          "What to do. \"draft\" (default) saves a new report without submitting it. \"list\" shows each pending draft in full with its id. \"send\" posts the drafts named in ids to twitterapis.com. \"discard\" drops the drafts named in ids." },
       { name: "type", type: "enum", enum: ["bug", "idea", "missing_capability"], required: false,
         describe:
           "Required for a draft. \"bug\": a tool or endpoint misbehaved. \"idea\": a change that would have made the task easier. \"missing_capability\": the user needed something no tool provides." },
@@ -1022,7 +1022,7 @@ export const TOOL_OVERRIDES = [
           "Optional identifiers only, not payloads: {tool, endpoint, status, request_id}. Fields left out are filled from the last failing call in this session; mcp_version and client are attached to every report." },
       { name: "ids", local: true, type: "strings",
         describe:
-          "For action \"send\" or \"discard\": the draft ids to act on, exactly as shown by action \"list\"." },
+          "For action \"send\" or \"discard\": the draft ids to act on, as shown by action \"list\". Optional for \"list\", to show only those." },
     ],
     omit: {
       client: "filled by the handler from the MCP handshake clientInfo plus this package's version, never typed by a model",
@@ -1036,7 +1036,7 @@ export const TOOL_OVERRIDES = [
     args: [
       { name: "id",
         describe:
-          "The server id of a sent report (a UUID), as returned when the report was sent. Not a local draft id." },
+          "The server id of a sent report (a UUID), as returned when the report was sent. Not a draft id." },
     ],
   },
   // GET /feedback (List Feedback) shipped upstream after 0.9.7 and had no tool,
@@ -1051,7 +1051,7 @@ export const TOOL_OVERRIDES = [
     endpoint: "/feedback",
     method: "GET",
     description:
-      "Lists the feedback reports this account has already SENT to twitterapis.com, newest first: server-side reports, not local drafts that are still unsent. Each item carries id, type, title, area, status (new, triaged, shipped or declined), the team's response if any, created_at and updated_at; details and evidence are not included, so paging this cannot bulk-export a report's body. Cursor-paginated while next_cursor is non-null. Feedback calls share a 10-per-minute rate limit.",
+      "Lists the feedback reports this account has already SENT to twitterapis.com, newest first: reports the team has, not drafts that are still unsent. Each item carries id, type, title, area, status (new, triaged, shipped or declined), the team's response if any, created_at and updated_at; details and evidence are not included, so paging this cannot bulk-export a report's body. Cursor-paginated while next_cursor is non-null. Feedback calls share a 10-per-minute rate limit.",
     args: [
       { name: "limit", type: "int", min: 1, max: 100,
         describe:
