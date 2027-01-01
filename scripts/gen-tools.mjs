@@ -378,7 +378,7 @@ function zodExpr(a) {
   // The description on the null side keeps the published schema an anyOf of two single types.
   // Without it zod writes "type": ["string", "null"], and a client that wants one type per
   // field may refuse the tool.
-  if (a.nullable) e = `z.union([${e}, z.null().describe("Clears it")])`;
+  if (a.nullable) e = `z.union([${e}, z.null().describe("Clears it")], { error: "Invalid input: expected text or null" })`;
   if (!a.required) e += ".optional()";
   return `${e}.describe(\n        ${q(a.describe)},\n      )`;
 }

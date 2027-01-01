@@ -2995,7 +2995,7 @@ export const TOOLS = [
       webhook_ids: z.string().optional().describe(
         "Optional. Comma-separated webhook id(s) to restrict delivery to. An empty string clears the restriction back to 'deliver to every active webhook'. Absent: unchanged.",
       ),
-      domain_filter: z.union([z.string(), z.null().describe("Clears it")]).optional().describe(
+      domain_filter: z.union([z.string(), z.null().describe("Clears it")], { error: "Invalid input: expected text or null" }).optional().describe(
         "Optional. A bare hostname or full URL to restrict delivery to, with the same shape and normalization as on monitor creation. An empty string (or null) clears an existing filter back to 'deliver every new post'. Absent: the current filter stays. Rejected with a 400 if a non-empty value does not normalize to a valid hostname.",
       ),
       include_replies: z.string().optional().describe(
