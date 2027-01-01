@@ -3253,13 +3253,9 @@
      "type": "string"
     },
     "domain_filter": {
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "null"
-      }
+     "type": [
+      "string",
+      "null"
      ]
     },
     "include_replies": {
@@ -6032,13 +6028,9 @@
      "type": "string"
     },
     "domain_filter": {
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "null"
-      }
+     "type": [
+      "string",
+      "null"
      ]
     },
     "include_replies": {

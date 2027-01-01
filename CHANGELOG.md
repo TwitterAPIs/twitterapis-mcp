@@ -13,6 +13,10 @@
 - **Every tool that changes something is marked `destructiveHint: true`.** 23 tools, such as the ones that post, like, follow, send a direct message or create a monitor, said `false`. A client may now ask before running them.
 - **The README names every tool that changes something** and what each does, and says what a feedback report sends. It also says what the npm package adds to a report by itself and the hosted server does not. The desktop manifest names the write tools too, and the README says what is stored and where: feedback drafts are on your machine with the npm package and on the twitterapis.com server with the hosted one. It no longer says that the server holds no state.
 
+### Security
+
+- **Dependencies with known vulnerabilities are closed.** The MCP SDK is now at least 1.32.3 and zod at least 4.6.6; zod 3 is no longer accepted. With them, a wrong argument is named in one plain line, a call that leaves out `arguments` counts as an empty one, and a message over 10 MB ends the connection. `domain_filter` of `twitter_monitor_update` still takes text or null; its schema spells that `"type": ["string", "null"]`.
+
 ## 0.34.1 (2026-12-30)
 
 ### Fixed

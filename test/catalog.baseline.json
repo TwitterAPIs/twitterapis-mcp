@@ -5972,13 +5972,9 @@
           },
           "domain_filter": {
             "description": "Optional. A bare hostname or full URL to restrict delivery to, with the same shape and normalization as on monitor creation. An empty string (or null) clears an existing filter back to 'deliver every new post'. Absent: the current filter stays. Rejected with a 400 if a non-empty value does not normalize to a valid hostname.",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "include_replies": {
