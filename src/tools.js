@@ -1303,7 +1303,7 @@ export const TOOLS = [
     local: "feedback",
     localArgs: ["action","ids"],
     description:
-      "Reports a product problem or gap in twitterapis.com to its team. A report is first saved as a draft where this MCP server runs (action \"draft\", the default), which does not submit it; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows each pending draft in full, as it would be sent, with its id, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. Evidence fields left out are filled from the last failing call in this session (tool, endpoint, HTTP status, request id), and mcp_version and client are attached to every report. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-post",
+      "Reports a product problem or gap in twitterapis.com to its team. A report is first saved as a draft where this MCP server runs (action \"draft\", the default), which does not submit it; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows each pending draft in full, as it would be sent, with its id, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. mcp_version is attached to every report. The npm package also adds the client name and fills evidence left out from the last failing call (tool, endpoint, HTTP status, request id); the hosted server does not. Cost: Free per call. Docs: https://docs.twitterapis.com/docs/reference/account/feedback-post",
     shape: {
       action: z.enum(["draft","list","send","discard"]).optional().describe(
         "What to do. \"draft\" (default) saves a new report without submitting it. \"list\" shows each pending draft in full with its id. \"send\" posts the drafts named in ids to twitterapis.com. \"discard\" drops the drafts named in ids.",
@@ -1321,7 +1321,7 @@ export const TOOLS = [
         "Optional. The endpoint or feature the report is about, e.g. \"tweet/thread\" or \"monitoring\". At most 80 characters.",
       ),
       evidence: z.record(z.string(), z.unknown()).optional().describe(
-        "Optional identifiers only, not payloads: {tool, endpoint, status, request_id}. Fields left out are filled from the last failing call in this session; mcp_version and client are attached to every report.",
+        "Optional identifiers only, not payloads: {tool, endpoint, status, request_id}. The npm package fills fields left out from the last failing call; the hosted server does not.",
       ),
       ids: z.array(z.string()).optional().describe(
         "For action \"send\" or \"discard\": the draft ids to act on, as shown by action \"list\". Optional for \"list\", to show only those.",

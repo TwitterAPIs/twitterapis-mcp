@@ -94,7 +94,7 @@ try {
   const details = ["What happened: first line", "Repro: second line", `Evidence: ${"long ".repeat(200)}the last words`].join("\n");
   const drafted = await say("twitter_feedback_send", { type: "bug", title: "t", details, area: "user/info", evidence: { status: 500, request_id: "req-1" } }, "draft");
   check("a saved draft: the user is told", /Nothing was sent to the twitterapis\.com team\. Tell the user the draft is saved\./.test(drafted), drafted);
-  const id = drafted.match(/draft ([0-9a-f]{8})/)?.[1];
+  const id = drafted.match(/draft ([0-9a-f]{12})/)?.[1];
   const shownBody = (text) => JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   const listed = shownBody(await say("twitter_feedback_send", { action: "list" }, "list"));
   const listedById = shownBody(await say("twitter_feedback_send", { action: "list", ids: [id] }, "list by id"));
@@ -107,10 +107,13 @@ try {
 
   // Ten drafts of the largest size: what does not fit is named, never cut, and a list by id shows it.
   const big = [];
-  for (let i = 0; i < 10; i++) big.push((await say("twitter_feedback_send", { type: "idea", title: `big ${i}`, details: `${i} `.repeat(3900) }, "draft")).match(/draft ([0-9a-f]{8})/)[1]);
+  for (let i = 0; i < 10; i++) big.push((await say("twitter_feedback_send", { type: "idea", title: `big ${i}`, details: `${i} `.repeat(3900) }, "draft")).match(/draft ([0-9a-f]{12})/)[1]);
   await say("twitter_feedback_send", { type: "idea", title: "one too many", details: "d" }, "queue full");
   const long = await say("twitter_feedback_send", { action: "list" }, "long list");
-  const left = long.match(/Not shown[^:]*: ([^.]*)\./)?.[1].split(", ") ?? [];
+  const left = long.match(/did not fit: action "list" with ids shows them in full too \(([^)]*)\)/)?.[1].split(", ") ?? [];
+  const whole = [...long.matchAll(/^Draft ([0-9a-f]{12}), .*:\n(\{\n[\s\S]*?\n\})$/gm)].map((m) => [m[1], JSON.parse(m[2])]);
+  check("a long list says how many it shows, claims no more, and cuts none", long.includes(`${whole.length} of them are shown below in full`) && !/Each is shown/.test(long)
+    && whole.length + left.length === 10 && whole.every(([d, body]) => big.includes(d) && !left.includes(d) && body.details.length > 7000), `${whole.length} shown, ${left.length} left`);
   check("a long list names the drafts it leaves out", left.length > 0 && left.length < 10 && long.length < 60_000 && big.every((d) => long.includes(d)), `${left.length} left out, ${long.length} characters`);
   const rest = await say("twitter_feedback_send", { action: "list", ids: left.slice(0, 1) }, "list by id");
   check("a list by id shows a draft that was left out", rest.includes(`Draft ${left[0]}`) && shownBody(rest).details.length > 7000);
@@ -139,10 +142,11 @@ const extra = [...named].filter((n) => !writes.includes(n));
 check(`README: the section names all ${writes.length} tools that change something`, writes.length > 0 && unnamed.length === 0, unnamed.join(", "));
 check("README: the section names nothing that only reads", extra.length === 0, extra.join(", "));
 check("README: the section states the right count", section.includes(`Of its ${TOOLS.length} tools, ${writes.length} change something`));
-check("README: feedback asks first and says what is sent", /\*\*Feedback asks first:\*\*.*only after you say yes.*only when you name the draft; what is sent is/.test(section));
+check("README: feedback asks first and says what is sent", /\*\*Feedback asks first:\*\*.*only after you say yes.*only when you name the draft; what is sent is .*this package's version\. The npm package fills in those call details and adds your client's name and version; the hosted server does neither\./.test(section));
 
 check("README: says where drafts are kept, on your machine and on the hosted server", /hosted server[^.]*draft[^.]*twitterapis\.com server/.test(readme) && readme.includes("~/.twitterapis/feedback-queue.json"));
 
+check("README: no claim that the server holds no state", !/holds no state|stateless server/i.test(readme));
 check("README: no promise that a client always asks", !/\bclients? (?:will|always) (?:ask|prompt)/i.test(readme));
 // What is free is listed once, under Pricing, and the list is the catalog's.
 const pricing = readme.match(/^## Pricing\n([\s\S]*?)(?=^## )/m)?.[1] ?? "";

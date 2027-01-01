@@ -1000,7 +1000,7 @@ export const TOOL_OVERRIDES = [
     write: true, jsonBody: true,
     local: "feedback",
     description:
-      "Reports a product problem or gap in twitterapis.com to its team. A report is first saved as a draft where this MCP server runs (action \"draft\", the default), which does not submit it; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows each pending draft in full, as it would be sent, with its id, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. Evidence fields left out are filled from the last failing call in this session (tool, endpoint, HTTP status, request id), and mcp_version and client are attached to every report.",
+      "Reports a product problem or gap in twitterapis.com to its team. A report is first saved as a draft where this MCP server runs (action \"draft\", the default), which does not submit it; action \"send\" posts the drafts named in ids to POST /feedback and returns a server id per report. action \"list\" shows each pending draft in full, as it would be sent, with its id, and action \"discard\" drops drafts. A draft carries a type (bug, idea or missing_capability), a title of at most 120 characters, details of at most 8000 characters, an optional area, and optional evidence identifiers. mcp_version is attached to every report. The npm package also adds the client name and fills evidence left out from the last failing call (tool, endpoint, HTTP status, request id); the hosted server does not.",
     args: [
       { name: "action", local: true, type: "enum", enum: ["draft", "list", "send", "discard"], required: false,
         describe:
@@ -1019,7 +1019,7 @@ export const TOOL_OVERRIDES = [
           "Optional. The endpoint or feature the report is about, e.g. \"tweet/thread\" or \"monitoring\". At most 80 characters." },
       { name: "evidence", type: "json",
         describe:
-          "Optional identifiers only, not payloads: {tool, endpoint, status, request_id}. Fields left out are filled from the last failing call in this session; mcp_version and client are attached to every report." },
+          "Optional identifiers only, not payloads: {tool, endpoint, status, request_id}. The npm package fills fields left out from the last failing call; the hosted server does not." },
       { name: "ids", local: true, type: "strings",
         describe:
           "For action \"send\" or \"discard\": the draft ids to act on, as shown by action \"list\". Optional for \"list\", to show only those." },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// feedback.test.mjs: the local draft queue behind twitter_feedback_send.
+// feedback.test.mjs: the draft queue behind twitter_feedback_send.
 // No network: callEndpoint is a recorder. The queue lives in a temp dir via
 // TWITTERAPIS_FEEDBACK_DIR so a run never touches the developer's real queue.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -41,7 +41,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   check("draft made no network call", calls.length === 0);
   const q = queue();
   check("one draft on disk", q.length === 1);
-  check("draft id is stable", q[0].id === draftId("bug", "thread 502 on deleted root"));
+  check("draft id is the hash of the draft", q[0].id === draftId(q[0]) && /^[0-9a-f]{12}$/.test(q[0].id));
   check("client is filled from the handshake and version", q[0].client === "claude-code/2.1.259 via @twitterapis/mcp@9.9.9");
   check("evidence carries mcp_version", q[0].evidence.mcp_version === "9.9.9");
   check("area kept", q[0].area === "tweet/thread");
@@ -91,7 +91,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   check("unknown id is an error", unknown.isError && /Unknown draft id/.test(txt(unknown)));
   check("no call for a refused send", calls.length === 0);
 
-  const id = draftId("bug", "thread 502 on deleted root");
+  const id = queue().find((d) => d.type === "bug").id;
   const r = await tool({ action: "send", ids: [id] });
   check("send is not an error", !r.isError, txt(r));
   check("exactly one POST", calls.length === 1);
@@ -234,6 +234,76 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   check("the first draft was already off disk while the second send was in flight", Array.isArray(duringSecond) && !duringSecond.includes("first") && duringSecond.includes("second"), JSON.stringify(duringSecond));
   check("pending count reports the survivor", /1 draft\(s\) still pending/.test(txt(r4)), txt(r4));
   rmSync(dir4, { recursive: true, force: true });
+}
+
+// ── an id stands for the exact text the user saw ──────────────────────────
+{
+  const dir6 = mkdtempSync(join(tmpdir(), "twapi-feedback-id-"));
+  const env6 = { TWITTERAPIS_FEEDBACK_DIR: dir6 };
+  const posts = [];
+  const t6 = createFeedbackHandler({
+    callEndpoint: async (_path, body) => { posts.push(body); return { content: [{ type: "text", text: '{"id":"srv"}' }] }; },
+    version: "9.9.9", getClientInfo: () => ({ name: "a", version: "1" }), env: env6,
+  });
+  const q6 = () => JSON.parse(readFileSync(queuePath(env6), "utf8")).drafts;
+  const store = (drafts) => writeFileSync(queuePath(env6), JSON.stringify({ version: 1, drafts }));
+  const refused = (r) => r.isError && /Unknown draft id/.test(txt(r)) && /action "list", show the user the current drafts/.test(txt(r));
+
+  // Redrafted after the user saw it: same type and title, other text.
+  await t6({ type: "bug", title: "same title", details: "what the user saw" });
+  const seen = q6()[0].id;
+  await t6({ type: "bug", title: "same title", details: "something else" });
+  check("a redraft changes the id", q6().length === 1 && q6()[0].id !== seen);
+  check("the id of the text before the redraft is refused", refused(await t6({ action: "send", ids: [seen] })) && posts.length === 0);
+  check("discard refuses it too", refused(await t6({ action: "discard", ids: [seen] })) && q6().length === 1);
+
+  // Every field a send posts is part of the id: change one in the file, between list and send.
+  const [base] = q6();
+  for (const [field, value] of Object.entries({ type: "idea", title: "other", details: "other", area: "other", client: "other", evidence: { status: 1 } })) {
+    store([base]);
+    check(`list shows the id before ${field} is edited`, txt(await t6({ action: "list" })).includes(base.id));
+    store([{ ...base, [field]: value }]);
+    check(`${field} edited between list and send is refused`, refused(await t6({ action: "send", ids: [base.id] })) && posts.length === 0);
+  }
+  const now = txt(await t6({ action: "list" })).match(/Draft ([0-9a-f]{12})/)[1];
+  await t6({ action: "send", ids: [now] });
+  check("the id shown after the edit sends the edited text", posts.length === 1 && posts[0].evidence.status === 1 && q6().length === 0);
+
+  // One changed draft stops the whole send: the user named a set.
+  await t6({ type: "bug", title: "one", details: "d" });
+  await t6({ type: "bug", title: "two", details: "d" });
+  const both = q6().map((d) => d.id);
+  store(q6().map((d) => (d.title === "two" ? { ...d, details: "edited" } : d)));
+  check("a send with one changed draft sends none", refused(await t6({ action: "send", ids: both })) && posts.length === 1);
+
+  // A queue from an older version: short ids made from type and title, no check mark.
+  store([{ id: "1a2b3c4d", ts: "t", type: "bug", title: "old", details: "old text", evidence: { status: 500 }, client: "c" }]);
+  check("an old id is refused", refused(await t6({ action: "send", ids: ["1a2b3c4d"] })) && posts.length === 1);
+  const oldId = txt(await t6({ action: "list" })).match(/Draft ([0-9a-f]{12})/)?.[1];
+  const r6 = await t6({ action: "send", ids: [oldId] });
+  check("an old draft lists and sends under its new id", !r6.isError && posts.length === 2 && posts[1].details === "old text", txt(r6));
+
+  // Redrafted while the first text is on the network: what was approved is what went, and the new text stays.
+  let midway;
+  const racing = createFeedbackHandler({
+    callEndpoint: async (_path, body) => { posts.push(body); midway = await t6({ type: "bug", title: "race", details: "new" }); return { content: [{ type: "text", text: "{}" }] }; },
+    version: "9.9.9", getClientInfo: () => ({ name: "a", version: "1" }), env: env6,
+  });
+  await t6({ type: "bug", title: "race", details: "approved" });
+  await racing({ action: "send", ids: [q6()[0].id] });
+  check("a redraft during a send is kept, and the approved text was sent", !midway.isError && posts.at(-1).details === "approved" && q6().length === 1 && q6()[0].details === "new");
+  rmSync(dir6, { recursive: true, force: true });
+}
+
+// ── a file error names no path ─────────────────────────────────────────────
+{
+  const file7 = join(mkdtempSync(join(tmpdir(), "twapi-feedback-path-")), "a-file");
+  writeFileSync(file7, "x");
+  const t7 = createFeedbackHandler({ callEndpoint, version: "9.9.9", env: { TWITTERAPIS_FEEDBACK_DIR: join(file7, "sub") } });
+  for (const args of [{ type: "bug", title: "t", details: "d" }, { action: "list" }, { action: "send", ids: ["a"] }, { action: "discard", ids: ["a"] }]) {
+    const r = await t7(args);
+    check(`${args.action || "draft"}: a file error gives its code and no path`, r.isError && /could not be read or saved \(E[A-Z]+\)/.test(txt(r)) && !txt(r).includes("/") && !txt(r).includes("a-file"), txt(r));
+  }
 }
 
 // ── a posted report whose draft cannot be removed is never re-sendable ─────

@@ -9,14 +9,27 @@ import { cleanDraft, stripSecrets } from "../src/redact.js";
 
 let n = 0;
 const ok = (m) => { n++; console.log(`  ok  ${m}`); };
-// The usual time is 1 to 20 ms. The best of three is held to a limit far above that, so a
-// loaded machine passes, and far below what a text costs that is read again and again.
+// CPU time, not wall time: on a busy machine this process waits for its turn, and the wait
+// says nothing about the check. Measured 2027-01-01 at load 229: the dearest text below took
+// 524 ms on the clock and 39 ms of CPU; before 0.34.1 a slow one took 13 s of CPU. The best
+// of three is held to a limit far from both.
 const LIMIT_MS = 250;
 function best(fn) {
   let ms = Infinity;
-  for (let i = 0; i < 3 && ms > LIMIT_MS; i++) { const t = performance.now(); fn(); ms = Math.min(ms, performance.now() - t); }
+  for (let i = 0; i < 3 && ms > LIMIT_MS; i++) {
+    const t = process.cpuUsage();
+    fn();
+    const { user, system } = process.cpuUsage(t);
+    ms = Math.min(ms, (user + system) / 1000);
+  }
   return ms;
 }
+// Controls: waiting is not counted, and a check that reads the text again from every
+// character is over the limit.
+assert.ok(best(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2 * LIMIT_MS)) < LIMIT_MS, "a wait was counted as work");
+assert.ok(best(() => /a*b/.test("a".repeat(40_000))) > LIMIT_MS, "a slow check was not caught");
+ok("the limit ignores a busy machine and catches a slow check");
+
 const r = (block, length) => block.repeat(Math.max(1, Math.floor(length / block.length)));
 
 // The longest field is 8,000 characters. Most texts are eight times that: a cost that grows

@@ -4,7 +4,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/@twitterapis/mcp)](https://www.npmjs.com/package/@twitterapis/mcp)
 [![license](https://img.shields.io/npm/l/@twitterapis/mcp)](./LICENSE)
 
-@twitterapis/mcp is the official MCP server for TwitterAPIs, built for developers and AI agents that need Twitter / X data inside Claude, Cursor, Windsurf, VS Code or any MCP client, with no X developer account. Your agent can search tweets, read profiles, timelines, followers, threads and lists, and post, reply, like, retweet or follow from an X account you link. Most reads cost $0.0008 per call, about $0.04 per 1,000 tweets since a call returns about 20, and creating a tweet costs $0.0016. New accounts get $0.50 of free credit with no card. Every tool maps to one REST endpoint at api.twitterapis.com, and the server holds no state.
+@twitterapis/mcp is the official MCP server for TwitterAPIs, built for developers and AI agents that need Twitter / X data inside Claude, Cursor, Windsurf, VS Code or any MCP client, with no X developer account. Your agent can search tweets, read profiles, timelines, followers, threads and lists, and post, reply, like, retweet or follow from an X account you link. Most reads cost $0.0008 per call, about $0.04 per 1,000 tweets since a call returns about 20, and creating a tweet costs $0.0016. New accounts get $0.50 of free credit with no card. Every tool maps to one REST endpoint at api.twitterapis.com.
 
 Install: `npx -y @twitterapis/mcp@latest` with `TWITTERAPIS_KEY` from https://www.twitterapis.com/signup
 
@@ -135,7 +135,7 @@ On your twitterapis.com account:
 
 **Cost:** no tool buys anything or moves money. Each priced call, reads included, uses your prepaid credit: see [Pricing](#pricing). Some are free, and Pricing names them.
 
-**Feedback asks first:** the assistant offers, drafts a report only after you say yes, and sends it only when you name the draft; what is sent is the report's type, title, text and area, the failing call's tool, endpoint, status and request id, and your client's name and version.
+**Feedback asks first:** the assistant offers, drafts a report only after you say yes, and sends it only when you name the draft; what is sent is the report's type, title, text and area, any evidence in it (the failing call's tool, endpoint, status and request id) and this package's version. The npm package fills in those call details and adds your client's name and version; the hosted server does neither. If a draft changes after you saw it, its id changes too, and the old id sends nothing.
 
 ### Reads
 
@@ -287,7 +287,7 @@ Watch an X account for new posts and get them pushed to your own HTTPS endpoint,
 
 ### Feedback _(report a bug or a gap to the twitterapis.com team without leaving your session; free)_
 
-When a call fails in a way that is not your key, credits, session or a rate limit, when you ask for something no tool covers, or when a result is plainly wrong, the assistant offers to write a report. Only if you say yes does it **draft** one (at most 10 drafts). With the npm package, drafts are a file on your machine: `~/.twitterapis/feedback-queue.json`, or the directory in `TWITTERAPIS_FEEDBACK_DIR`. With the hosted server, your drafts are kept on the twitterapis.com server, in a folder for your key or sign-in, and sending or discarding a draft removes it. Nothing is submitted to the team until you ask to review the queue and name the drafts to send. API keys, bearer tokens, `auth_token` and `ct0` values, cookies and proxy logins are taken out of a report before it is stored and again before it is sent, and the answer says when that happened. Each report carries the last failing call's endpoint, status and request id, your client name and this package's version, so the team can act on it without a follow-up. Use `twitter_feedback_get` with the returned server id to see whether it was triaged, shipped or declined.
+When a call fails in a way that is not your key, credits, session or a rate limit, when you ask for something no tool covers, or when a result is plainly wrong, the assistant offers to write a report. Only if you say yes does it **draft** one (at most 10 drafts). With the npm package, drafts are a file on your machine: `~/.twitterapis/feedback-queue.json`, or the directory in `TWITTERAPIS_FEEDBACK_DIR`. With the hosted server, your drafts are kept on the twitterapis.com server, in a folder for your key or sign-in, and sending or discarding a draft removes it. Nothing is submitted to the team until you ask to review the queue and name the drafts to send. API keys, bearer tokens, `auth_token` and `ct0` values, cookies and proxy logins are taken out of a report before it is stored and again before it is sent, and the answer says when that happened. Each report carries this package's version. With the npm package it also carries the last failing call's tool, endpoint, status and request id and your client's name; the hosted server does not know them and adds nothing else. Use `twitter_feedback_get` with the returned server id to see whether it was triaged, shipped or declined.
 
 | Tool | What it does |
 |---|---|

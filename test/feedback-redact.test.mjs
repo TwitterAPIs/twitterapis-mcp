@@ -171,9 +171,10 @@ for (const text of [
 ok("ordinary report text is left alone");
 
 {
-  const t0 = Date.now();
+  const t0 = process.cpuUsage(); // not wall time, which a busy machine stretches
   for (const c of ["a", "a:", "a=", "cookie: a=b;", "http://a:", "1.a", "Bearer ", "auth_token\\\"", "a:b:", "a.b:12:", "%25", "auth_token:", "password=\"", "eyJabcde.", "id ", "a@", "-u a:", "Aa2 "]) stripSecrets(c.repeat(8000 / c.length));
-  assert.ok(Date.now() - t0 < 3000, "a hostile text makes the check slow");
+  const { user, system } = process.cpuUsage(t0);
+  assert.ok((user + system) / 1000 < 3000, "a hostile text makes the check slow");
   ok("a long text is checked quickly");
 }
 {
@@ -187,7 +188,7 @@ ok("ordinary report text is left alone");
   assert.match(said(r), /removed/i);
   assert.match(said(r), /credential/);
   assert.equal(drafts()[0].evidence.status, 401);
-  assert.equal(drafts()[0].id, draftId("bug", drafts()[0].title));
+  assert.equal(drafts()[0].id, draftId(drafts()[0]));
   const sent = await tool({ action: "send", ids: [drafts()[0].id] });
   const body = JSON.stringify(calls.at(-1));
   for (const v of [HEX40, HEX160.slice(0, 40), KEY]) assert.ok(!body.includes(v), "sent a credential");
@@ -208,12 +209,13 @@ ok("ordinary report text is left alone");
   for (const v of [KEY, HEX40, HEX160]) assert.ok(!file().includes(v), "a listed draft kept its credential on disk");
   assert.equal(drafts().length, 2);
   assert.equal(said(await tool({ action: "list" })), listed, "the second list reads differently");
-  const r = await tool({ action: "send", ids: ["aaaaaaaa"] });
+  const [oldId, cleanId] = drafts().map((d) => d.id);
+  const r = await tool({ action: "send", ids: [oldId] });
   const body = JSON.stringify(calls.at(-1));
   for (const v of [KEY, HEX40, HEX160]) assert.ok(!body.includes(v), "sent an old draft with its credential");
-  assert.match(said(r), /aaaaaaaa/);
+  assert.ok(said(r).includes(oldId));
   assert.match(said(r), LOOKS_LIKE);
-  const clean = await tool({ action: "send", ids: ["bbbbbbbb"] });
+  const clean = await tool({ action: "send", ids: [cleanId] });
   assert.doesNotMatch(said(clean), /credential/);
   assert.equal(calls.at(-1).details, "d");
   assert.doesNotMatch(said(await tool({ type: "idea", title: "clean too", details: "d" })), /credential/);
