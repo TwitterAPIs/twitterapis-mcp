@@ -6,7 +6,8 @@
 // queue is on the user's machine for the npm package, on the host for a hosted server.
 // Action "draft" appends to ~/.twitterapis/feedback-queue.json
 // and sends nothing; "list" shows the drafts; "send" posts ONLY the ids the user
-// named to POST /feedback (free, not metered); "discard" drops them.
+// named, and only drafts a list has shown in full, to POST /feedback (free, not metered);
+// "discard" drops them.
 //
 // The SERVER INSTRUCTIONS (INSTRUCTIONS in src/server.js) name the trigger moments
 // and the three-bullet format; the tool description states only what the tool does,
@@ -152,6 +153,18 @@ export function draftId(draft) {
 // The same type and title is the same issue: drafting it again replaces the draft.
 const sameIssue = (a, b) => a.type === b.type && a.title.trim().toLowerCase() === b.title.trim().toLowerCase();
 
+// The id under which a list last showed this draft in full. A redraft or an edit changes the
+// id, so the text has to be shown again before it can be sent.
+const wasShown = (d) => d.shown === d.id;
+function markShown(path, all, shownIds) {
+  if (!all.some((d) => shownIds.includes(d.id) && !wasShown(d))) return;
+  try {
+    writeQueue(path, all.map((d) => (shownIds.includes(d.id) ? { ...d, shown: d.id } : d)));
+  } catch { /* still listed; without the mark a send is refused */ }
+}
+
+const notShown = (ids) => text(`Nothing was sent: the full text of draft(s) ${ids.join(", ")} has not been shown yet. Run action "list" with these ids, show the user each draft as it would be sent, and send only the ids they name after that.`, true);
+
 const unknownIds = (ids) => text(`Unknown draft id(s): ${ids.join(", ")}. An id stands for the exact text it was shown with, so a draft that was changed, sent or discarded since has no such id. Nothing was done. Run action "list", show the user the current drafts, and use only the ids they name.`, true);
 
 // A file error names a path on the machine the server runs on, which can be a host's.
@@ -182,18 +195,20 @@ const removedNote = (n) => `${n} value(s) that look like credentials were remove
 const LIST_MAX_CHARS = 40_000;
 function showDrafts(drafts, lead) {
   const shown = [];
+  const shownIds = [];
   const rest = [];
   let size = 0;
   for (const d of drafts) {
     const body = JSON.stringify(reportBody(d), null, 2);
     size += body.length;
     if (shown.length && size > LIST_MAX_CHARS) { rest.push(d.id); continue; }
+    shownIds.push(d.id);
     shown.push(`Draft ${d.id}, drafted ${d.ts}${d.removed ? `, ${d.removed} value(s) that look like credentials removed` : ""}:\n${body}`);
   }
   const how = rest.length
     ? `${shown.length} of them are shown below in full, exactly as they would be sent. The other ${rest.length} did not fit: action "list" with ids shows them in full too (${rest.join(", ")}).`
     : "Each is shown below in full, exactly as it would be sent.";
-  return text(`${lead} ${how} Show them to the user and send only the ids they name.\n\n${shown.join("\n\n")}`);
+  return { shownIds, answer: text(`${lead} ${how} Show them to the user and send only the ids they name.\n\n${shown.join("\n\n")}`) };
 }
 
 /**
@@ -232,9 +247,12 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       const drafts = readAndSave(path);
       const unknown = ids.filter((id) => !drafts.some((d) => d.id === id));
       if (unknown.length) return { unknown };
-      return { drafts: ids.map((id) => drafts.find((x) => x.id === id)) };
+      const named = ids.map((id) => drafts.find((x) => x.id === id));
+      const unseen = named.filter((d) => !wasShown(d)).map((d) => d.id);
+      return unseen.length ? { unseen } : { drafts: named };
     });
     if (picked.unknown) return unknownIds(picked.unknown);
+    if (picked.unseen) return notShown(picked.unseen);
 
     const sent = [];
     const failed = [];
@@ -314,23 +332,28 @@ export function createFeedbackHandler({ callEndpoint, version, getClientInfo, ge
       return text(
         `Saved as draft ${draft.id}${idx >= 0 ? " (replaced an earlier draft with the same title)" : ""}. ${drafts.length} draft(s) pending. ` +
           (draft.removed ? `${removedNote(draft.removed)} ` : "") +
-          `Nothing was sent to the twitterapis.com team. Tell the user the draft is saved. Action "list" shows it for review; action "send" posts only the ids the user names, and "discard" drops them.`,
+          `Nothing was sent to the twitterapis.com team. Tell the user the draft is saved. Action "list" shows it in full for review, which has to come before a send; action "send" posts only the ids the user names, and "discard" drops them.`,
       );
     }
 
     const drafts = readAndSave(path);
+    const show = (some, lead) => {
+      const { shownIds, answer } = showDrafts(some, lead);
+      markShown(path, drafts, shownIds);
+      return answer;
+    };
 
     const ids = [...new Set((Array.isArray(args.ids) ? args.ids : []).map(String))];
     if (action === "list" && ids.length === 0) {
       if (drafts.length === 0) return text("No feedback drafts pending.");
-      return showDrafts(drafts, `${drafts.length} feedback draft(s) pending.`);
+      return show(drafts, `${drafts.length} feedback draft(s) pending.`);
     }
 
     if (ids.length === 0) return text(`action "${action}" needs ids: the draft ids the user named (from action "list").`, true);
     const unknown = ids.filter((id) => !drafts.some((d) => d.id === id));
     if (unknown.length) return unknownIds(unknown);
 
-    if (action === "list") return showDrafts(drafts.filter((d) => ids.includes(d.id)), `${ids.length} of ${drafts.length} pending feedback draft(s).`);
+    if (action === "list") return show(drafts.filter((d) => ids.includes(d.id)), `${ids.length} of ${drafts.length} pending feedback draft(s).`);
 
     if (action === "discard") {
       const kept = drafts.filter((d) => !ids.includes(d.id));

@@ -368,14 +368,17 @@ function zodExpr(a) {
     if (a.minLength !== undefined) e += `.min(${a.minLength})`;
   }
   // Fixed 2026-08-16: a field whose own description promises "pass null to
-  // clear" (domain_filter) needs .nullable() -- without it, z.string().optional()
+  // clear" (domain_filter) needs to accept null -- without it, z.string().optional()
   // accepts only string|undefined, so an MCP client following the documented
   // contract and passing literal null gets a schema-validation rejection
   // before the request is even sent. Only meaningful combined with .optional()
   // (enforced above: nullable requires !required), since the two together are
   // what let a client omit the field (leave unchanged) OR pass null (clear) as
   // two distinct, both-valid states.
-  if (a.nullable) e += ".nullable()";
+  // The description on the null side keeps the published schema an anyOf of two single types.
+  // Without it zod writes "type": ["string", "null"], and a client that wants one type per
+  // field may refuse the tool.
+  if (a.nullable) e = `z.union([${e}, z.null().describe("Clears it")])`;
   if (!a.required) e += ".optional()";
   return `${e}.describe(\n        ${q(a.describe)},\n      )`;
 }

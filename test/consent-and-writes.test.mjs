@@ -95,6 +95,8 @@ try {
   const drafted = await say("twitter_feedback_send", { type: "bug", title: "t", details, area: "user/info", evidence: { status: 500, request_id: "req-1" } }, "draft");
   check("a saved draft: the user is told", /Nothing was sent to the twitterapis\.com team\. Tell the user the draft is saved\./.test(drafted), drafted);
   const id = drafted.match(/draft ([0-9a-f]{12})/)?.[1];
+  await say("twitter_feedback_send", { action: "send", ids: [id] }, "send before a list");
+  check("a draft no list has shown is not sent", posted.length === 0);
   const shownBody = (text) => JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   const listed = shownBody(await say("twitter_feedback_send", { action: "list" }, "list"));
   const listedById = shownBody(await say("twitter_feedback_send", { action: "list", ids: [id] }, "list by id"));
@@ -115,6 +117,9 @@ try {
   check("a long list says how many it shows, claims no more, and cuts none", long.includes(`${whole.length} of them are shown below in full`) && !/Each is shown/.test(long)
     && whole.length + left.length === 10 && whole.every(([d, body]) => big.includes(d) && !left.includes(d) && body.details.length > 7000), `${whole.length} shown, ${left.length} left`);
   check("a long list names the drafts it leaves out", left.length > 0 && left.length < 10 && long.length < 60_000 && big.every((d) => long.includes(d)), `${left.length} left out, ${long.length} characters`);
+  const sentSoFar = posted.length;
+  await say("twitter_feedback_send", { action: "send", ids: left.slice(0, 1) }, "send a draft the list left out");
+  check("a draft a long list left out is not sent", posted.length === sentSoFar);
   const rest = await say("twitter_feedback_send", { action: "list", ids: left.slice(0, 1) }, "list by id");
   check("a list by id shows a draft that was left out", rest.includes(`Draft ${left[0]}`) && shownBody(rest).details.length > 7000);
   await say("twitter_feedback_send", { action: "send" }, "send without ids");

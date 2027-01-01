@@ -189,6 +189,7 @@ ok("ordinary report text is left alone");
   assert.match(said(r), /credential/);
   assert.equal(drafts()[0].evidence.status, 401);
   assert.equal(drafts()[0].id, draftId(drafts()[0]));
+  await tool({ action: "list" });
   const sent = await tool({ action: "send", ids: [drafts()[0].id] });
   const body = JSON.stringify(calls.at(-1));
   for (const v of [HEX40, HEX160.slice(0, 40), KEY]) assert.ok(!body.includes(v), "sent a credential");

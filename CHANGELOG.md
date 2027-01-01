@@ -7,6 +7,7 @@
 - **Feedback asks first.** The server instructions and the text beside a failed call now say to offer a report in one short sentence and to draft it only after the user says yes. Sending still needs the user to name the draft.
 - **`twitter_feedback_send` action `list` shows each draft in full**, exactly as `send` would post it. It used to show the first line only. With `ids` it shows only those drafts, and a list that is too long says which drafts it left out.
 - **A draft's id now stands for its exact text.** If a draft changes after you saw it, the id you named is refused and nothing is sent; list the drafts again. Drafts from older versions still list and send, under new ids.
+- **A draft is sent only after `list` has shown its full text.** A send straight after drafting, or of a draft a long list left out, is refused and nothing is sent.
 - **Feedback answers, errors included, no longer call a draft local or print a file path**, because the hosted server keeps drafts itself.
 - **The speed tests of the credential check measure CPU time**, so a busy machine no longer fails a release.
 - **The README has one list of what is free**, under Pricing.
@@ -15,7 +16,7 @@
 
 ### Security
 
-- **Dependencies with known vulnerabilities are closed.** The MCP SDK is now at least 1.32.3 and zod at least 4.6.6; zod 3 is no longer accepted. With them, a wrong argument is named in one plain line, a call that leaves out `arguments` counts as an empty one, and a message over 10 MB ends the connection. `domain_filter` of `twitter_monitor_update` still takes text or null; its schema spells that `"type": ["string", "null"]`.
+- **Dependencies with known vulnerabilities are closed.** The MCP SDK is now at least 1.32.3 and zod at least 4.6.6; zod 3 is no longer accepted. With them, a wrong argument is named in one plain line, a call that leaves out `arguments` counts as an empty one, and a message over 10 MB ends the connection. `domain_filter` of `twitter_monitor_update` still takes text or null, and its schema is still an `anyOf` of the two.
 
 ## 0.34.1 (2026-12-30)
 

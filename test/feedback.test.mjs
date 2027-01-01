@@ -151,6 +151,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   // Duplicate ids post once; each success is persisted before the next send.
   calls.length = 0;
   const ids = queue().map((d) => d.id);
+  await tool({ action: "list" });
   let n = 0;
   nextResponse = () => (++n === 1
     ? { content: [{ type: "text", text: '{"id":"srv-a"}' }] }
@@ -226,6 +227,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   await slow({ type: "bug", title: "first", details: "- What happened: 1\n- Repro: 3\n- Evidence: 4" });
   await slow({ type: "bug", title: "second", details: "- What happened: 1\n- Repro: 3\n- Evidence: 4" });
   const ids4 = JSON.parse(readFileSync(queuePath(env4), "utf8")).drafts.map((d) => d.id);
+  await slow({ action: "list" });
   const r4 = await slow({ action: "send", ids: ids4 });
   check("slow send is not an error", !r4.isError, txt(r4));
   check("a draft made during the send is accepted, not refused as locked", midSendDraft && !midSendDraft.isError, midSendDraft && txt(midSendDraft));
@@ -247,6 +249,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   });
   const q6 = () => JSON.parse(readFileSync(queuePath(env6), "utf8")).drafts;
   const store = (drafts) => writeFileSync(queuePath(env6), JSON.stringify({ version: 1, drafts }));
+  const idOf = (title) => draftId(q6().find((d) => d.title === title));
   const refused = (r) => r.isError && /Unknown draft id/.test(txt(r)) && /action "list", show the user the current drafts/.test(txt(r));
 
   // Redrafted after the user saw it: same type and title, other text.
@@ -273,6 +276,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   await t6({ type: "bug", title: "one", details: "d" });
   await t6({ type: "bug", title: "two", details: "d" });
   const both = q6().map((d) => d.id);
+  await t6({ action: "list" });
   store(q6().map((d) => (d.title === "two" ? { ...d, details: "edited" } : d)));
   check("a send with one changed draft sends none", refused(await t6({ action: "send", ids: both })) && posts.length === 1);
 
@@ -290,8 +294,33 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
     version: "9.9.9", getClientInfo: () => ({ name: "a", version: "1" }), env: env6,
   });
   await t6({ type: "bug", title: "race", details: "approved" });
+  await t6({ action: "list" });
   await racing({ action: "send", ids: [q6()[0].id] });
   check("a redraft during a send is kept, and the approved text was sent", !midway.isError && posts.at(-1).details === "approved" && q6().length === 1 && q6()[0].details === "new");
+
+  // A draft goes out only after a list has shown its full text.
+  const before = posts.length;
+  const unseen = (r, id) => r.isError && /Nothing was sent/.test(txt(r)) && /action "list"/.test(txt(r)) && txt(r).includes(id) && posts.length === before;
+  store([]);
+  const made = txt(await t6({ type: "bug", title: "never shown", details: "first text" })).match(/draft ([0-9a-f]{12})/)[1];
+  check("a draft sent straight after drafting is refused", unseen(await t6({ action: "send", ids: [made] }), made));
+  check("the refusal does not count as showing it", unseen(await t6({ action: "send", ids: [made] }), made));
+  await t6({ type: "bug", title: "another", details: "d" });
+  const another = idOf("another");
+  await t6({ action: "list", ids: [another] });
+  check("a list of another draft does not show this one", unseen(await t6({ action: "send", ids: [made] }), made));
+  check("one unseen draft stops the whole send", unseen(await t6({ action: "send", ids: [another, made] }), made));
+  await t6({ action: "list", ids: [made] });
+  await t6({ type: "bug", title: "never shown", details: "second text" });
+  const redrafted = idOf("never shown");
+  check("a redraft has to be shown again", unseen(await t6({ action: "send", ids: [redrafted] }), redrafted));
+  store(q6().map((d) => (d.id === another ? { ...d, details: "edited", shown: another } : d)));
+  const edited = idOf("another");
+  check("a mark left on an edited draft does not count", edited !== another && unseen(await t6({ action: "send", ids: [edited] }), edited));
+  await t6({ action: "list" });
+  const sentBoth = await t6({ action: "send", ids: [redrafted, edited] });
+  check("once shown, both are sent, without the mark", !sentBoth.isError && posts.length === before + 2 && posts.at(-2).details === "second text"
+    && posts.slice(-2).every((b) => !("shown" in b) && !("checked" in b)) && q6().length === 0, txt(sentBoth));
   rmSync(dir6, { recursive: true, force: true });
 }
 
@@ -328,6 +357,7 @@ const queue = () => JSON.parse(readFileSync(queuePath(env), "utf8")).drafts;
   });
   await stuck({ type: "bug", title: "stuck one", details: "- What happened: 1\n- Repro: 3\n- Evidence: 4" });
   const id5 = JSON.parse(readFileSync(queuePath(env5), "utf8")).drafts[0].id;
+  await stuck({ action: "list" });
   const t0 = Date.now();
   const r5 = await stuck({ action: "send", ids: [id5] });
   const dt = Date.now() - t0;

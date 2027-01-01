@@ -91,7 +91,11 @@ ok("logins, cookies, addresses and evidence are checked in time too");
   await tool({ type: "bug", title: "one", details: "password: hunter2x used" });
   const { checked } = stored().drafts[0];
   assert.match(checked, /^[0-9a-f]{16}$/);
-  // A checked draft is not checked again: its count and mark stay as they are ...
+  // The first list notes that it showed the draft, and changes nothing else. After that a
+  // checked draft is not checked again: its count and mark stay as they are ...
+  const drafted = stored().drafts[0];
+  await tool({ action: "list" });
+  assert.deepEqual(stored().drafts[0], { ...drafted, shown: drafted.id });
   const before = readFileSync(queuePath(env), "utf8");
   const { mtimeNs } = statSync(queuePath(env), { bigint: true });
   await tool({ action: "list" });
