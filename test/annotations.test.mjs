@@ -67,13 +67,11 @@ for (const t of TOOLS) {
 }
 check("hints agree with the catalog's write and destructive flags", disagree.length === 0, disagree.slice(0, 5).join("; "));
 
-// 4b. Name classes the catalog flags cannot see. The catalog's `destructive`
-// flag marks deletes only, so an overwrite (update, edit, a session or login
-// that replaces the linked one) and a write that creates something new on every
-// call (create, send, upload, publish, chat, test) need their own rules.
+// 4b. What the catalog flags cannot see. The catalog's `destructive` flag marks
+// deletes only, while every tool that is not read-only has to say destructive, and
+// a write that creates something new on every call (create, send, upload, publish,
+// chat, test) has to say it is not idempotent.
 const NON_IDEMPOTENT = /(_create|_send|_upload|_publish|_chat|_login|_redrive|_test|_add_user)$|^twitter_create_tweet$/;
-const DESTRUCTIVE = /update|edit|delete|remove|unfollow|unfavorite|unretweet|unbookmark|unpublish|unpin|_pin_/;
-const DESTRUCTIVE_EXACT = new Set(["twitter_customer_session", "twitter_user_login"]);
 function classViolations(lookup) {
   const out = [];
   const counts = { nonIdempotent: 0, destructive: 0 };
@@ -84,23 +82,22 @@ function classViolations(lookup) {
       counts.nonIdempotent++;
       if (a.idempotentHint !== false) out.push(`${t.name}: creates on every call but idempotentHint ${a.idempotentHint}`);
     }
-    if (DESTRUCTIVE.test(t.name) || DESTRUCTIVE_EXACT.has(t.name)) {
-      counts.destructive++;
-      if (a.destructiveHint !== true) out.push(`${t.name}: overwrites or removes but destructiveHint ${a.destructiveHint}`);
-    }
+    counts.destructive++;
+    if (a.destructiveHint !== true) out.push(`${t.name}: not read-only but destructiveHint ${a.destructiveHint}`);
   }
   return { out, counts };
 }
 const wireLookup = (n) => byName.get(n)?.annotations;
 const real = classViolations(wireLookup);
-check(`class rules cover both classes (${real.counts.nonIdempotent} non-idempotent, ${real.counts.destructive} destructive writes)`, real.counts.nonIdempotent > 0 && real.counts.destructive > 0);
-check("every create/send-style write is non-idempotent and every overwrite/remove write is destructive", real.out.length === 0, real.out.slice(0, 5).join("; "));
+check(`class rules cover both classes (${real.counts.nonIdempotent} non-idempotent, ${real.counts.destructive} destructive writes)`, real.counts.nonIdempotent > 0 && real.counts.destructive === TOOLS.filter((t) => t.write).length);
+check("every create/send-style write is non-idempotent and every tool is read-only or destructive", real.out.length === 0, real.out.slice(0, 5).join("; "));
 
 // In-band mutation check: the class rules must fire on the two regressions the
 // catalog flags miss. Each mutant must differ from the real hints, or the
 // check below proves nothing.
 const mutants = {
   "twitter_update_profile destructiveHint=false": ["twitter_update_profile", { destructiveHint: false }],
+  "twitter_create_tweet destructiveHint=false": ["twitter_create_tweet", { destructiveHint: false }],
   "twitter_dm_send idempotentHint=true": ["twitter_dm_send", { idempotentHint: true }],
 };
 for (const [label, [tool, patch]] of Object.entries(mutants)) {
@@ -111,13 +108,13 @@ for (const [label, [tool, patch]] of Object.entries(mutants)) {
   check(`class rules catch mutant ${label}`, changed && caught, changed ? "mutant passed the class rules" : "mutant did not change the hint");
 }
 
-// 5. Spot assertions: three reads, three writes (one destructive).
+// 5. Spot assertions: three reads, four writes.
 const expect = {
   twitter_advanced_search: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   twitter_user_info: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   twitter_account_me: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  twitter_create_tweet: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-  twitter_follow_user: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  twitter_create_tweet: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  twitter_follow_user: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   twitter_delete_tweet: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   twitter_update_avatar: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
 };

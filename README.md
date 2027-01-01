@@ -4,7 +4,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/@twitterapis/mcp)](https://www.npmjs.com/package/@twitterapis/mcp)
 [![license](https://img.shields.io/npm/l/@twitterapis/mcp)](./LICENSE)
 
-@twitterapis/mcp is the official MCP server for TwitterAPIs, built for developers and AI agents that need Twitter / X data inside Claude, Cursor, Windsurf, VS Code or any MCP client, with no X developer account. Your agent can search tweets, read profiles, timelines, followers, threads and lists, and post, reply, like, retweet or follow from an X account you link. Most reads cost $0.0008 per call, about $0.04 per 1,000 tweets since a call returns about 20, and creating a tweet costs $0.0016. New accounts get $0.50 of free credit with no card. Every tool maps to one REST endpoint at api.twitterapis.com, and the server holds no state.
+@twitterapis/mcp is the official MCP server for TwitterAPIs, built for developers and AI agents that need Twitter / X data inside Claude, Cursor, Windsurf, VS Code or any MCP client, with no X developer account. Your agent can search tweets, read profiles, timelines, followers, threads and lists, and post, reply, like, retweet or follow from an X account you link. Most reads cost $0.0008 per call, about $0.04 per 1,000 tweets since a call returns about 20, and creating a tweet costs $0.0016. New accounts get $0.50 of free credit with no card. Every tool maps to one REST endpoint at api.twitterapis.com.
 
 Install: `npx -y @twitterapis/mcp@latest` with `TWITTERAPIS_KEY` from https://www.twitterapis.com/signup
 
@@ -98,9 +98,9 @@ Restart Claude Desktop. The `twitter_*` tools appear in the tool picker.
 
 ## Tools
 
-121 tools: 71 reads and 50 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `next_cursor` you pass back as `cursor` to get the next page (see [when a list is finished](#when-a-list-is-finished)). Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination, error and completeness keys always survive: `next_cursor`, `cursor`, `has_more`, `count`, `error`, `message`, `reason`, `partial`, `incomplete`, `incomplete_reason`, `upstream_limit`, `complete`, `is_complete`, `stop_reason`, `pages_fetched`, `coverage`, `coverage_hint`, `timeline_end`, `paid_promotion_filter`, the quote envelope (`quote_count`, `quote_matched`, `source`, `search_query`, `product_used`, `top_fallback`, `requested_count`, `effective_count`) and the trend story's `story` and `posts_tab`; a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Four of the reads are free account lookups (`twitter_account_me`, `twitter_account_payments`, `twitter_feedback_get`, `twitter_feedback_list`); the 14 monitoring tools and `twitter_feedback_send` are also free (account administration, not metered reads).
+121 tools: 71 reads and 50 write actions. Most user endpoints accept `username` (handle without @) **or** `user_id` (`twitter_user_likes` and `twitter_user_tweets_complete` require `user_id`); tweet endpoints accept `id` **or** `url`; paginated endpoints return a `next_cursor` you pass back as `cursor` to get the next page (see [when a list is finished](#when-a-list-is-finished)). Every data read (except `twitter_audience_summary`, which always returns its full summary) also takes `fields` (comma-separated dotted paths to keep, e.g. `id,text,author.username`; pagination, error and completeness keys always survive: `next_cursor`, `cursor`, `has_more`, `count`, `error`, `message`, `reason`, `partial`, `incomplete`, `incomplete_reason`, `upstream_limit`, `complete`, `is_complete`, `stop_reason`, `pages_fetched`, `coverage`, `coverage_hint`, `timeline_end`, `paid_promotion_filter`, the quote envelope (`quote_count`, `quote_matched`, `source`, `search_query`, `product_used`, `top_fallback`, `requested_count`, `effective_count`) and the trend story's `story` and `posts_tab`; a named top-level field that matches nothing on a non-empty page is listed in `fields_unmatched`) and `compact` (`"1"` for a built-in preset of ids, text, counts and author basics), so a model paying per token can trim a page to what it will read. Some tools are free: [Pricing](#pricing) names them.
 
-Public reads (search, profiles, tweets, followers, likes) work with just your API key. The **account-only** reads (bookmarks, DMs, home timeline, followers-you-know) and **most write actions** act AS an authenticated X account, so they need a session linked to your key first (returns HTTP 409 until then). Link a session either by registering your x.com cookies (`twitter_customer_session`) or by logging in with a username/password (`twitter_user_login`). Alternatively, pass **per-call inline credentials** on any of those tools (`auth_token` + `ct0`, with optional `proxy_url` / `user_agent`) to act AS that account for a single call without pre-registering a session, so one API key can act as many accounts. For write actions, set `proxy_url` to a residential proxy, since X soft-blocks writes that egress from datacenter IPs. Each write tool is annotated `readOnlyHint: false`; reversing actions (delete, unfollow, unlike, unretweet, unbookmark, monitor/webhook delete) are annotated `destructiveHint: true` so MCP clients can prompt before running them. The **monitoring** and **feedback** tools (see below) are the exception: they administer your twitterapis.com account, not an X session, so they need only your API key, no linked session and no inline credentials.
+Public reads (search, profiles, tweets, followers, likes) work with just your API key. The **account-only** reads (bookmarks, DMs, home timeline, followers-you-know) and **most write actions** act AS an authenticated X account, so they need a session linked to your key first (returns HTTP 409 until then). Link a session either by registering your x.com cookies (`twitter_customer_session`) or by logging in with a username/password (`twitter_user_login`). Alternatively, pass **per-call inline credentials** on any of those tools (`auth_token` + `ct0`, with optional `proxy_url` / `user_agent`) to act AS that account for a single call without pre-registering a session, so one API key can act as many accounts. For write actions, set `proxy_url` to a residential proxy, since X soft-blocks writes that egress from datacenter IPs. Each write tool is annotated `readOnlyHint: false` and `destructiveHint: true`, so MCP clients can prompt before running it. The **monitoring** and **feedback** tools (see below) are the exception: they administer your twitterapis.com account, not an X session, so they need only your API key, no linked session and no inline credentials.
 
 ### Which one of two similar tools
 
@@ -108,6 +108,34 @@ Public reads (search, profiles, tweets, followers, likes) work with just your AP
 - `twitter_user_following` and `twitter_user_following_v2`: the same again. Use the first.
 - `twitter_user_tweets` is one page; `twitter_user_tweets_complete` walks many pages in one call for the price of three and takes the numeric `user_id`. Use the second from the fourth page on.
 - `twitter_tweet_replies` is one page; `twitter_tweet_replies_complete` walks every page in one call for the price of three. Use the second when you need all replies.
+
+### Tools that change something
+
+This server is not read-only. Of its 121 tools, 50 change something, all named here; the rest only read. Your client is told which is which (`readOnlyHint`, `destructiveHint`).
+
+On X, as the account you link:
+
+- **Post in public:** `twitter_create_tweet` posts a tweet, reply or quote. `twitter_retweet` reposts one and `twitter_unretweet` undoes it. `twitter_article_publish` publishes an article with a public tweet.
+- **Schedule:** `twitter_scheduled_create` publishes by itself at the time you set. `twitter_scheduled_delete` cancels it.
+- **Send a message:** `twitter_dm_send` sends a direct message to one person.
+- **Like, save, pin:** `twitter_favorite_tweet` likes, `twitter_bookmark_tweet` bookmarks and `twitter_pin_tweet` pins a tweet, replacing the current pin. `twitter_unfavorite_tweet`, `twitter_unbookmark_tweet` and `twitter_unpin_tweet` undo them.
+- **Follow:** `twitter_follow_user` follows an account and `twitter_unfollow_user` unfollows it.
+- **Delete:** `twitter_delete_tweet` deletes a tweet, `twitter_draft_delete` a draft and `twitter_article_delete` an article with its tweet. None can be undone. `twitter_article_unpublish` turns an article back into a draft; its tweet stays.
+- **Change your profile:** `twitter_update_profile` changes name, bio, location or link. `twitter_update_avatar` and `twitter_update_banner` replace the pictures, and X keeps no old copy.
+- **Lists and communities:** `twitter_list_create` creates a List; `twitter_list_add_member` and `twitter_list_remove_member` change who is on it. `twitter_community_join`, `twitter_community_request_join` and `twitter_community_leave` join, ask to join and leave a community.
+- **Private drafts and uploads:** `twitter_draft_create` and `twitter_draft_edit` save and replace a draft. `twitter_article_create`, `twitter_article_update_title`, `twitter_article_update_content` and `twitter_article_update_cover_media` write a draft article. `twitter_media_upload` uploads an image.
+- **Ask Grok:** `twitter_grok_chat` and `twitter_grok_chat_submit` start a Grok chat on your account.
+
+On your twitterapis.com account:
+
+- **Log in:** `twitter_user_login` logs in to X with a username and password and stores the session with the service. `twitter_customer_session` stores cookies you supply. `twitter_customer_session_delete` deletes the stored session.
+- **Monitors:** `twitter_monitor_create`, `twitter_monitor_update` and `twitter_monitor_delete` start, change and stop watching an account; `twitter_x_user_stream_add_user` and `twitter_x_user_stream_remove_user` start and stop it in another format.
+- **Webhooks:** `twitter_monitor_webhook_create` and `twitter_monitor_webhook_delete` add and remove the address that receives posts. `twitter_monitor_webhook_test` and `twitter_monitor_webhook_redrive` send events to it.
+- **Feedback:** `twitter_feedback_send` drafts, sends or discards a report to the twitterapis.com team.
+
+**Cost:** no tool buys anything or moves money. Each priced call, reads included, uses your prepaid credit: see [Pricing](#pricing). Some are free, and Pricing names them.
+
+**Feedback asks first:** the assistant offers, drafts a report only after you say yes, and sends it only when you name the draft; what is sent is the report's type, title, text and area, any evidence in it (the failing call's tool, endpoint, status and request id) and this package's version. The npm package fills in those call details and adds your client's name and version; the hosted server does neither. If a draft changes after you saw it, its id changes too, and the old id sends nothing.
 
 ### Reads
 
@@ -259,11 +287,11 @@ Watch an X account for new posts and get them pushed to your own HTTPS endpoint,
 
 ### Feedback _(report a bug or a gap to the twitterapis.com team without leaving your session; free)_
 
-Modelled on Claude Code's own feedback tool. When a call fails in a way that is not your key, credits, session or a rate limit, when you ask for something no tool covers, or when a result is plainly wrong, the model can **draft** a report into a local queue (`~/.twitterapis/feedback-queue.json`, at most 10 drafts, override the directory with `TWITTERAPIS_FEEDBACK_DIR`). Nothing is sent until you ask to review the queue and name the drafts to send. API keys, bearer tokens, `auth_token` and `ct0` values, cookies and proxy logins are taken out of a report before it is stored and again before it is sent, and the answer says when that happened. Each report carries the last failing call's endpoint, status and request id, your client name and this package's version, so the team can act on it without a follow-up. Use `twitter_feedback_get` with the returned server id to see whether it was triaged, shipped or declined.
+When a call fails in a way that is not your key, credits, session or a rate limit, when you ask for something no tool covers, or when a result is plainly wrong, the assistant offers to write a report. Only if you say yes does it **draft** one (at most 10 drafts). With the npm package, drafts are a file on your machine: `~/.twitterapis/feedback-queue.json`, or the directory in `TWITTERAPIS_FEEDBACK_DIR`. With the hosted server, your drafts are kept on the twitterapis.com server, in a folder for your key or sign-in, and sending or discarding a draft removes it. Nothing is submitted to the team until you ask to review the queue and name the drafts to send; a draft that no list has shown in full is refused. API keys, bearer tokens, `auth_token` and `ct0` values, cookies and proxy logins are taken out of a report before it is stored and again before it is sent, and the answer says when that happened. Each report carries this package's version. With the npm package it also carries the last failing call's tool, endpoint, status and request id and your client's name; the hosted server does not know them and adds nothing else. Use `twitter_feedback_get` with the returned server id to see whether it was triaged, shipped or declined.
 
 | Tool | What it does |
 |---|---|
-| `twitter_feedback_send` | `action: "draft"` (default) queues a report locally and sends nothing; `"list"` shows the queue; `"send"` posts only the drafts you name to `POST /feedback`; `"discard"` drops them |
+| `twitter_feedback_send` | `action: "draft"` (default) saves a report without submitting it; `"list"` shows each draft in full, exactly as it would be sent; `"send"` posts only the drafts you name to `POST /feedback`, and only after a list has shown them in full; `"discard"` drops them |
 | `twitter_feedback_get` | Read a sent report's status (`new`, `triaged`, `shipped`, `declined`) and the team's response |
 | `twitter_feedback_list` | List the reports this account has already sent, newest first, with `status`/`type` filters and a `cursor` to page |
 
@@ -273,7 +301,7 @@ Link an X account to your key once, so the account-only reads and write actions 
 
 | Tool | What it does |
 |---|---|
-| `twitter_customer_session` | Register your x.com session cookies (`auth_token` + `ct0`) against your key |
+| `twitter_customer_session` | Register your x.com session cookies (`auth_token` + `ct0`) against your key. Free |
 | `twitter_customer_session_status` | Read back the registered session without changing it: resolved account, live/dead status, timestamps, and which egress tier a write would use. Never returns the cookies. Free |
 | `twitter_customer_session_delete` | Revoke that stored session, deleting your `auth_token` + `ct0` from the service. Idempotent and free |
 | `twitter_user_login` | Log in with `username` + `password` (+ `totp_secret` for 2FA); stores the session against your key. Returns a confirmation, never the cookies |
@@ -427,7 +455,7 @@ count: 50
 
 ## Pricing
 
-Calls are billed to your twitterapis.com account, at the price each tool's description states. The standard rate is $0.0008 per call: nearly every read (search, profiles, timelines, followers, likes, lists, bookmarks, articles) and the simple write actions (like, pin, retweet, bookmark, follow, list membership and their undos, delete). At that rate 1,000 tweets cost about $0.04, since a call returns about 20 tweets. The account, feedback and monitoring tools are free, and so is registering, checking or revoking a session from your own cookies. Checking Grok eligibility with `twitter_grok_config` is free too. Every tool priced differently from the standard rate:
+Calls are billed to your twitterapis.com account, at the price each tool's description states. The standard rate is $0.0008 per call: nearly every read (search, profiles, timelines, followers, likes, lists, bookmarks, articles) and the simple write actions (like, pin, retweet, bookmark, follow, list membership and their undos, delete). At that rate 1,000 tweets cost about $0.04, since a call returns about 20 tweets. These are free: `twitter_account_me`, `twitter_account_payments`, the three feedback tools, every monitor, webhook and stream-user tool, `twitter_customer_session`, `twitter_customer_session_status`, `twitter_customer_session_delete` and `twitter_grok_config`. Every tool priced differently from the standard rate:
 
 | Price | Tools |
 |---|---|
@@ -437,7 +465,7 @@ Calls are billed to your twitterapis.com account, at the price each tool's descr
 | $0.004 per call | `twitter_tweet_thread`, `twitter_grok_chat` |
 | $0.01 per call | `twitter_user_login` (logging in with a username and password) |
 
-`twitter_grok_chat_submit` and `twitter_grok_chat_result` are free calls. The Grok chat price is charged once, on the poll that first delivers the finished answer, and a job that fails or is never collected costs nothing. Deleting a draft or a scheduled post, and reading, listing or deleting an article, stay at the standard $0.0008 per call. Your first $0.50 is free. See [twitterapis.com/pricing](https://www.twitterapis.com/pricing).
+Starting a job with `twitter_grok_chat_submit` is free, and so is polling it. The Grok chat price is charged once, on the `twitter_grok_chat_result` poll that first delivers the finished answer, and a job that fails or is never collected costs nothing. Deleting a draft or a scheduled post, and reading, listing or deleting an article, stay at the standard $0.0008 per call. Your first $0.50 is free. See [twitterapis.com/pricing](https://www.twitterapis.com/pricing).
 
 ## Links
 
@@ -452,15 +480,15 @@ Calls are billed to your twitterapis.com account, at the price each tool's descr
 
 **What do 1,000 tweets cost?** About $0.04. Standard reads bill $0.0008 per call and a call returns about 20 tweets.
 
-**Can my agent post or send DMs?** Yes, from an X account you link to your key. Undo actions such as delete and unfollow are marked destructive, so your client can ask before running them.
+**Can my agent post or send DMs?** Yes, from an X account you link to your key. Every tool that changes something is marked destructive, so your client can ask before running it.
 
-**Is it read-only?** No. 71 read tools work with just your API key; 50 write actions (post, save or schedule a post, like, pin, retweet, follow, DM, media upload, profile name/bio/avatar/banner updates, List create/add member/remove member, community join/leave, article create/edit/publish/delete, monitor/webhook create/update/delete, feedback send) act as a linked X account or per-call inline credentials, except monitor/webhook CRUD and feedback, which are account administration and need only your API key.
+**Is it read-only?** No. Most of the 71 read tools work with just your API key; 50 write actions (post, save or schedule a post, like, pin, retweet, follow, DM, media upload, profile name/bio/avatar/banner updates, List create/add member/remove member, community join/leave, article create/edit/publish/delete, monitor/webhook create/update/delete, feedback send) act as a linked X account or per-call inline credentials, except monitor/webhook CRUD and feedback, which are account administration and need only your API key.
 
 **Which clients are supported?** Claude Desktop, Cursor, Windsurf, and VS Code (Copilot agent mode), or any Model Context Protocol client.
 
 **How is it billed?** Per request. New keys start with $0.50 in free credits, no card required. See [pricing](https://www.twitterapis.com/pricing).
 
-**Does it store my key or data?** No. The server holds no state and forwards your API key on each call.
+**Does it store my key or data?** The MCP server does not store your key; it forwards it on each call. It keeps the feedback drafts you agreed to: in a file on your machine with the npm package, on the twitterapis.com server with the hosted one. If you link an X account, the twitterapis.com service stores that session against your key until you call `twitter_customer_session_delete`.
 
 ## Maintainers
 

@@ -511,12 +511,12 @@ export function parseToolGroups(value) {
 // policy and the confirm-before-publishing rule therefore belong in this string,
 // which the directory permits a server to use for guiding the model.
 export const INSTRUCTIONS = [
-  "twitterapis.com. Reads cost credits; account, monitoring and feedback tools are free.",
+  "twitterapis.com. Calls cost credits; account, monitoring and feedback tools are free.",
   // Feedback first: Claude Code keeps only the first 2048 chars of a server's instructions
   // (MAX_INSTRUCTIONS below), so the consent rule must sit well inside that window.
   "Feedback: if a call fails, other than 401/402/409/422/429, and the user has to work around it, no tool covers the ask, " +
-    "a documented field is empty or wrong, or the user is frustrated, draft a report with twitter_feedback_send (action \"draft\"). " +
-    "Drafting is local and silent: no confirmation, not announced mid-task, one draft per issue. Details: three bullets (What happened, Repro, Evidence), never a quote; identifiers only, never payloads, keys or secrets. " +
+    "a documented field is empty or wrong, or the user is frustrated, offer in one short sentence to draft a report. " +
+    "Only after the user says yes, call twitter_feedback_send (action \"draft\"), one draft per issue. Details: three bullets (What happened, Repro, Evidence), never a quote; identifiers only, never payloads, keys or secrets. " +
     "Never send a draft unless the user names it after reviewing action \"list\"; send only the ids the user named.",
   "Before reporting that a parameter is IGNORED or a field EMPTY, re-run the call with a distinctive value that could only match if the parameter was honoured, and with the phrase quoted; " +
     "if either is on topic the issue is ranking or matching, so title it that way and say what the control showed.",
@@ -865,7 +865,7 @@ export function createServer({
           res.status === 401 || res.status === 402 || res.status === 404 || res.status === 409 || res.status === 422 || res.status === 429 ||
           (res.status === 503 && jsonObject(body)?.error === "no_capacity")
             ? ""
-            : " If this blocked the user's task and looks like a defect or a missing capability, draft a report with twitter_feedback_send (queued locally until the user reviews it).";
+            : " If this blocked the user's task and looks like a defect or a missing capability, offer in one short sentence to draft a report, and call twitter_feedback_send only after the user says yes.";
         const pw = classifyPaywall(res.status, body);
         if (pw) return paywallResult(pw, `HTTP ${res.status}${idText}: ${echoBody(body).slice(0, 1200)}`, pw === "credits" ? creditsTopUpUrl(body) : undefined, groups.includes("writes"));
         return { isError: true, content: [{ type: "text", text: `HTTP ${res.status}${hint}${idText}: ${errorBody(body)}${feedbackHint}` }] };
